@@ -1,0 +1,38 @@
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Authentication and service credentials
+credentials.json
+service-account*.json
+secrets.*
+!secrets.example.*
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Editor and local workspace files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+.cache/
+
+# Local data and exports
+*.sqlite
+*.sqlite3
+local-data/
+private-data/
