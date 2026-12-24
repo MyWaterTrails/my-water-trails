@@ -29,9 +29,19 @@ Early product definition, research, UX design, and prototype development. The ap
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 
-## Repository setup
+## The app
 
-This repository currently contains product documentation only. Application folders, framework-specific configuration, automated testing, and deployment workflows will be added after the technical approach is selected.
+The NYC Harbor testing build of My Water Trails (Explore). Not for navigation.
+
+- `src/`: source (plain JavaScript modules); `src/data/` data adapters, `src/ui/` interface.
+- `index.html`: the built, self-contained page. Rebuild with `node tools/build.mjs`; `node tools/build.mjs --check` confirms it matches the source.
+- `tests/`: browser tests with local fixture data (Playwright, Python), for example `python3 tests/explore_test.py`.
+
+Live sources: NOAA CO-OPS (currents, tides, water temperature), NOAA harbor model NYOFS, NOAA National Blend of Models (hourly rain), NWS api.weather.gov (grid forecast, hourly text, alerts), NDBC buoy 44065 via NERACOOS ERDDAP, OpenFreeMap and OpenStreetMap basemap, MapLibre GL JS. Data prepared by MWT's scheduled jobs is published from the `my-water-trails-data` repository.
+
+## How changes are made
+
+`main` is the app. Each change is made on one short-lived branch, reviewed, merged into `main`, then deleted.
 
 ## Private information
 

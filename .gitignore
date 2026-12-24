@@ -36,3 +36,8 @@ temp/
 *.sqlite3
 local-data/
 private-data/
+
+# Build and test output
+node_modules/
+tests/out/
+__pycache__/
