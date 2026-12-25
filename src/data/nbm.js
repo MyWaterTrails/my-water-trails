@@ -3,7 +3,7 @@
 // accurate"). Published every 10 minutes by the GitHub Action nbm-data.yml (tools/nbm/nbm_extract.py). Forecast · Point.
 import { getJSON, cached, HOUR } from '../util.js';
 
-export const NBM_URL = 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/nbm-data/nbm.json';
+export const NBM_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/nbm-data/nbm.json';
 const MAX_RUN_AGE = 6 * HOUR; // an older run is not used; the NWS grid stays in place
 
 export function loadNbm() {

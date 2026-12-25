@@ -2,7 +2,7 @@
 // Extracted by the GitHub Action on the model-data branch (tools/model/nyofs_extract.py). Forecast · Area.
 import { getJSON, cached, nm } from '../util.js';
 
-export const MODEL_URL = 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/model-data/nyofs.json';
+export const MODEL_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json';
 
 export async function loadModel() {
   const j = await cached('mwt14-nyofs', 3 * 3600e3, () => getJSON(MODEL_URL));
