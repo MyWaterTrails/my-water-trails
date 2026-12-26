@@ -1,6 +1,7 @@
-"""Rain Now (MWT-045, corrected Dec 25): on today's Precipitation chart the top line says what is falling now.
-Order: the radar estimate at the launch (radar first), with a recent station report alongside; then the station
-report; then this hour's forecast, labelled as a forecast. The source and age sit below the chart. Fixture data only.
+"""Rain Now (MWT-045, corrected Dec 25; summary standard and bar-chart rule, owner Dec 26): today's Precipitation
+summary, one regular block below the chart, starts with what is falling now. Order: the radar estimate at the launch
+(its own type: rain, snow or hail), with a recent station report in the source line; then the station's past-hour
+amount; then this hour's forecast. No "Now" or "This hour" heading, no ring on the bars. Fixture data only.
 Run: python3 tests/rain_now_test.py"""
 import asyncio, sys
 sys.path.insert(0, 'tests')
@@ -28,80 +29,103 @@ async def read(pg):
     return await pg.evaluate("""(()=>{
       const ch=document.querySelector('#ch-rain'); if(!ch) return null;
       const sec=ch.closest('section'), ro=sec.querySelector('.readout'), src=sec.querySelector('.nowsrc'), wl=sec.querySelector('.wline');
-      const ring=[...ch.querySelectorAll('svg circle')].find(c=>c.getAttribute('r')==='4.5');
+      const rings=[...ch.querySelectorAll('svg circle')].filter(c=>getComputedStyle(c).visibility!=='hidden' && c.closest('g')?.getAttribute('visibility')!=='hidden');
       const late=new Date().getHours()>=23;
-      return {late, head: ro&&ro.querySelector('strong')?ro.querySelector('strong').innerText:'', sub: ro&&ro.querySelector('span')?ro.querySelector('span').innerText:'',
-              src: src?src.innerText:null, wline: wl?wl.innerText:null, ring: ring?{cy:+ring.getAttribute('cy'), title:(ring.querySelector('title')||{}).textContent||''}:null};
+      return {late, top: ro?ro.innerText.trim():'', src: src?src.innerText:null, wline: wl?wl.innerText:null, rings: rings.length,
+              wfs: wl?getComputedStyle(wl).fontSize:null, lfs: getComputedStyle(sec.querySelector('.legend')).fontSize,
+              sfs: src?getComputedStyle(src).fontSize:null, nfs: getComputedStyle(sec.querySelector('.legend .sub')).fontSize};
     })()""")
+
+def first(r): return (r and r['wline'] or '').split('. ')[0]
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'])
+        R = F.rain_now_fixture
 
-        # 1. Radar current, light rain, no station report: radar leads
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.06}))
+        # 1. Radar current, light rain: radar leads the summary below the chart
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}))
         r = await read(pg)
-        check('radar leads: top line "Now · Light rain"', r and r['head'] == 'Now · Light rain', r)
-        check('radar: source below the chart says radar and its time', r and r['src'] and r['src'].startswith('Now: radar '), r and r['src'])
-        check('radar: ring at Now on the chart', r and r['ring'] is not None, r)
-        check('radar: no second summary line repeating the forecast', r and r['wline'] is None, r and r['wline'])
-        check('radar: the second top line is the forecast for the rest of the day (when hours remain)', r and (r['sub'] != '' or r['late']), r and r['sub'])
+        check('radar: summary starts "Light rain."', first(r) == 'Light rain', r)
+        check('radar: no heading above the chart (readout empty until tapped)', r and r['top'] == '', r and r['top'])
+        check('radar: no "Now ·" or "This hour ·" anywhere', r and 'Now ·' not in (r['wline'] or '') and 'This hour ·' not in (r['wline'] or ''), r)
+        check('radar: rest of the day follows in the same block (when hours remain)', r and (len(r['wline'].split('. ')) > 1 or r['late']), r and r['wline'])
+        check('radar: source line "Radar {time}"', r and r['src'] and r['src'].startswith('Radar '), r and r['src'])
+        check('bar chart: no ring at rest', r and r['rings'] == 0, r and r['rings'])
+        check('summary text matches the legend size ("Expected rain")', r and r['wfs'] == r['lfs'], r and (r['wfs'], r['lfs']))
+        check('source line matches the legend note size', r and r['sfs'] == r['nfs'], r and (r['sfs'], r['nfs']))
+        svg = pg.locator('#ch-rain svg').first; bb = await svg.bounding_box()
+        await pg.mouse.click(bb['x'] + bb['width'] * 0.7, bb['y'] + bb['height'] * 0.5); await pg.wait_for_timeout(400)
+        r2 = await read(pg)
+        dot = await pg.evaluate("(()=>{const c=[...document.querySelectorAll('#ch-rain svg g circle')].pop(); return c?c.getAttribute('visibility'):null})()")
+        check('bar chart: tapping shows the label but no ring', dot == 'hidden', dot)
         check('no page errors (radar)', not errs, errs); await ctx.close()
 
-        # 2. Radar current, no rain
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.0}))
-        r = await read(pg)
-        check('radar dry: "Now · No rain"', r and r['head'] == 'Now · No rain', r)
-        check('radar dry: ring on the baseline', r and r['ring'] is not None, r); await ctx.close()
+        # 2. Radar current, dry
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.0}))
+        r = await read(pg); check('radar dry: "No rain."', first(r) == 'No rain', r); await ctx.close()
 
-        # 3. Intensity words follow the official limits
-        for rate, word in ((0.20, 'Moderate'), (0.50, 'Heavy'), (0.10, 'Light'), (0.11, 'Moderate'), (0.30, 'Moderate'), (0.31, 'Heavy')):
-            ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: rate}))
-            r = await read(pg)
-            check(f'radar {rate:.2f} in/h reads "{word} rain"', r and r['head'] == f'Now · {word} rain', r and r['head']); await ctx.close()
+        # 3. Intensity words follow the official limits; light trace
+        for rate, word in ((0.004, 'No rain'), (0.01, 'Light rain'), (0.10, 'Light rain'), (0.11, 'Moderate rain'), (0.30, 'Moderate rain'), (0.31, 'Heavy rain'), (0.50, 'Heavy rain')):
+            ctx, pg, errs = await open_rain(b, rain=R({PIER4: rate}))
+            r = await read(pg); check(f'radar {rate:.3f} in/h reads "{word}"', first(r) == word, first(r)); await ctx.close()
 
-        # 4. Radar current and a recent station report: the station is shown alongside
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.06}), obs={'KNYC': (20, 1.27)})
+        # 4. Radar type (NOAA MRMS PrecipFlag): snow, hail, other rain codes, unknown code, no coverage
+        for flag, rate, word in ((3, 0.20, 'Snow'), (3, 0.0, 'No precipitation'), (7, 0.20, 'Rain with hail'), (6, 0.20, 'Moderate rain'),
+                                 (10, 0.05, 'Light rain'), (91, 0.4, 'Heavy rain'), (96, 0.2, 'Moderate rain'), (2, 0.2, 'Moderate precipitation')):
+            ctx, pg, errs = await open_rain(b, rain=R({PIER4: [rate, flag]}))
+            r = await read(pg); check(f'radar flag {flag} at {rate} in/h reads "{word}"', first(r) == word, first(r)); await ctx.close()
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: [0.0, -3]}), obs={'KNYC': (20, 0.0)})
+        r = await read(pg); check('radar flag -3 (no coverage) is not used: station leads', r and r['src'] and r['src'].startswith('Station '), r); await ctx.close()
+
+        # 5. Radar current and a recent station report: the station is in the source line
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}), obs={'KNYC': (20, 1.27)})
         r = await read(pg)
-        check('radar still leads with a station report', r and r['head'] == 'Now · Light rain', r)
-        check('station shown alongside: "Central Park ... 0.05 in past hour"', r and r['src'] and 'Central Park' in r['src'] and '0.05 in past hour' in r['src'] and r['src'].startswith('Now: radar '), r and r['src'])
+        check('radar still leads with a station report', first(r) == 'Light rain', r)
+        check('station in the source line: "Central Park ... 0.05 in past hour"', r and r['src'] and r['src'].startswith('Radar ') and 'Central Park' in r['src'] and '0.05 in past hour' in r['src'], r and r['src'])
         await ctx.close()
 
-        # 5. Radar too old (45 min): the station report leads
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.40}, age_min=45), obs={'KNYC': (20, 2.54)})
+        # 6. Radar too old: the station's past-hour amount leads, as a past amount (Ace review, Dec 26)
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.40}, age_min=45), obs={'KNYC': (20, 12.7)})
         r = await read(pg)
-        check('old radar is not used: station leads with "Now · Light rain"', r and r['head'] == 'Now · Light rain', r)
-        check('station lead: source names the station, its time and amount', r and r['src'] and r['src'].startswith('Now: Central Park ') and '0.10 in past hour' in r['src'], r and r['src'])
-        check('station lead: ring at Now', r and r['ring'] is not None, r); await ctx.close()
+        check('old radar not used: "0.50 in in the past hour at Central Park"', first(r) == '0.50 in in the past hour at Central Park', first(r))
+        check('station lead: never "Heavy rain" now', 'Heavy' not in (r and r['wline'] or '').split('. ')[0], r and r['wline'])
+        check('station lead: source line "Station {time}"', r and r['src'] and r['src'].startswith('Station '), r and r['src'])
+        check('station lead: no ring', r and r['rings'] == 0, r); await ctx.close()
 
-        # 6. Radar missing for this launch, nearest station down, second nearest reporting
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({'some-other-launch': 0.2}), obs={'KLGA': (10, 0.0)})
+        # 7. Launch missing from the radar file, nearest station down, second nearest reporting
+        ctx, pg, errs = await open_rain(b, rain=R({'some-other-launch': 0.2}), obs={'KLGA': (10, 0.0)})
         r = await read(pg)
-        check('launch not in radar file: next station leads, "Now · No rain"', r and r['head'] == 'Now · No rain', r)
-        check('second station named, "no rain in the past hour"', r and r['src'] and 'LaGuardia' in r['src'] and 'no rain in the past hour' in r['src'], r and r['src'])
-        await ctx.close()
+        check('launch not in radar file: "No rain in the past hour at LaGuardia"', first(r) == 'No rain in the past hour at LaGuardia', first(r)); await ctx.close()
 
-        # 7. Nothing observed in time: this hour's forecast, labelled, never empty
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.2}, age_min=40), obs={'KNYC': (50, 3.0), 'KLGA': (55, 3.0)})
+        # 8. Nothing observed in time: this hour's forecast, described as forecast in the source line
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}, age_min=40), obs={'KNYC': (50, 3.0), 'KLGA': (55, 3.0)})
         r = await read(pg)
-        check('forecast fallback: top line starts "This hour · "', r and r['head'].startswith('This hour · '), r)
-        check('forecast fallback: second line labelled "Forecast"', r and r['sub'].startswith('Forecast'), r and r['sub'])
-        check('forecast fallback: source says Forecast', r and r['src'] and r['src'].startswith('Forecast: '), r and r['src'])
-        check('forecast fallback: no ring (nothing observed)', r and r['ring'] is None, r)
-        check('forecast fallback: rest-of-day summary kept below (when hours remain)', r and (r['wline'] or r['late']), r and r['wline'])
+        check('forecast fallback: summary present, no heading', r and r['wline'] and r['top'] == '', r)
+        check('forecast fallback: source line "Forecast: ..."', r and r['src'] and r['src'].startswith('Forecast: '), r and r['src'])
+        check('forecast fallback: no ring', r and r['rings'] == 0, r)
         check('no page errors (forecast)', not errs, errs); await ctx.close()
 
-        # 8. No radar file at all and no stations: still never empty
+        # 9. No radar file, no stations: still never empty
         ctx, pg, errs = await open_rain(b, rain=None, obs={})
-        r = await read(pg)
-        check('no radar, no station: top line still shown', r and r['head'].startswith('This hour · '), r); await ctx.close()
+        r = await read(pg); check('no radar, no station: summary still shown', r and r['wline'], r); await ctx.close()
 
-        # 9. Another day: no Now, the day summary as before
-        ctx, pg, errs = await open_rain(b, rain=F.rain_now_fixture({PIER4: 0.2}), day=1)
+        # 10. Another day: no source line, the day summary as before
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}), day=1)
         r = await read(pg)
-        check('tomorrow: no Now line or source line', r and r['head'] == '' and r['src'] is None, r)
+        check('tomorrow: no source line', r and r['src'] is None, r)
         check('tomorrow: day summary shown', r and r['wline'], r and r['wline'])
         check('no page errors (tomorrow)', not errs, errs); await ctx.close()
+
+        # 11. Line charts: the ring rests at Now (owner, Dec 26)
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}))
+        t = pg.locator('[role=tablist][aria-label=Weather] button', has_text='Wind').first; await t.click(); await pg.wait_for_timeout(700)
+        ring = await pg.evaluate("""(()=>{const s=document.querySelector('#ch-wind svg'); if(!s) return null; const g=[...s.querySelectorAll(':scope > g')].pop();
+          const c=g&&g.querySelector('circle'), l=g&&g.querySelector('line'), now=s.querySelector('.nowline');
+          return {g:g&&g.getAttribute('visibility'), c:c&&c.getAttribute('visibility'), cx:c&&+c.getAttribute('cx'), nx: now&&+now.getAttribute('x1'), rule:l&&l.getAttribute('visibility')}})()""")
+        check('wind line chart: ring visible at rest', ring and ring['g'] == 'visible' and ring['c'] == 'visible', ring)
+        check('wind line chart: ring on the Now line, no cursor rule', ring and abs((ring['cx'] or 0) - (ring['nx'] or -99)) < 1 and ring['rule'] == 'hidden', ring)
+        check('no page errors (wind)', not errs, errs); await ctx.close()
         await b.close()
     print('\nall checks passed' if not FAILS else f'\n{len(FAILS)} failed')
     sys.exit(1 if FAILS else 0)

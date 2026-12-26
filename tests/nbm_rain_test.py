@@ -45,7 +45,7 @@ async def main():
         check('blend hour with 0.18 in reads Moderate, its own 60% chance', t1.endswith('· 60%\nModerate'), t1)
         check('blend hour with 0.45 in reads Heavy, 90% chance', t2.endswith('· 90%\nHeavy'), t2)
         check('blend hour with no rain reads No rain, 10% chance', t3.endswith('· 10%\nNo rain'), t3)
-        check('this hour uses the blend (Light, 30%), labelled Forecast', 'This hour · Light rain' in summ and 'Forecast, 30% chance' in summ, summ[:200])
+        check('this hour uses the blend (Light, 30%), source says Forecast: NOAA blend', 'Light rain this hour, 30% chance' in summ and 'Forecast: NOAA blend' in summ, summ[:200])
         check('no page errors with the blend', not errs, errs)
         await ctx.close()
         # 2. Blend run too old (8 hours): the NWS grid is kept

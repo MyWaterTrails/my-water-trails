@@ -139,11 +139,16 @@ export function timeChart(host, o) {
   host.style.position = 'relative';
   const tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); host.appendChild(tip);
   function select(t, announce) {
-    if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview'); return; }
+    if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview');
+      // line charts: the ring rests at Now when nothing is selected (owner, Dec 26, as in Apple Weather); bar charts have none
+      const rv = !o.bars && o.nowT && o.nowT > o.t0 && o.nowT < o.t1 ? (o.readout(o.nowT) || {}).v : null;
+      if (rv != null) { cur.setAttribute('visibility', 'visible'); rule.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', X(o.nowT)); dot.setAttribute('cy', Y(clamp(rv, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); }
+      return; }
+    rule.setAttribute('visibility', 'visible');
     sel = clamp(t, o.t0, o.t1);
     const r = o.readout(sel) || {}; const x = X(sel);
     rule.setAttribute('x1', x); rule.setAttribute('x2', x);
-    if (r.v != null) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
+    if (r.v != null && !o.bars) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
     cur.setAttribute('visibility', 'visible');
     if (out) out.innerHTML = o.summary ? o.summary() : '';
     tip.innerHTML = `<span>${r.top ?? timeLabel(sel)}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false; // time and value only
