@@ -11,7 +11,7 @@
 <body data-sheet="partial">
 <div id="app">
   <div id="map" role="region" aria-label="Map of New York Harbor"></div>
-  <div id="map-badge" hidden>NOAA chart · Not for navigation</div>
+  <div id="map-badge" hidden>NOAA chart · Not for navigation<br>Depths in feet at low water (MLLW)</div>
   <div id="map-status" role="status" hidden></div>
   <div id="net" role="status" aria-live="polite" hidden></div>
   <div class="ctrls">
@@ -34,6 +34,7 @@
   <dialog id="dlg" aria-labelledby="dialog-title" class="dlg"></dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script>/*JS*/</script>
 </body>
 </html>

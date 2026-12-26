@@ -168,8 +168,23 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
 
     async def maplib(route):
-        f = ML / route.request.url.rsplit('/', 1)[-1]
+        name = route.request.url.rsplit('/', 1)[-1]
+        # the chart library (pmtiles.js) comes from PMTILES_DIR; without it the chart layer reports that it could not load
+        f = (pathlib.Path(os.environ['PMTILES_DIR']) / name) if 'pmtiles@' in route.request.url and os.environ.get('PMTILES_DIR') else ML / name
+        if not f.exists(): return await route.abort()
         await route.fulfill(status=200, body=f.read_bytes(), content_type='text/css' if f.suffix == '.css' else 'application/javascript')
+
+    # Nautical Chart file (PMTiles, read in byte ranges): served from MWT_CHART_FILE when set, otherwise not available
+    CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes() if os.environ.get('MWT_CHART_FILE') else None
+    async def chartfile(route):
+        if mode == 'all-down' or CHART is None: return await route.abort()
+        h = {'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Type': 'application/octet-stream'}
+        rng = route.request.headers.get('range')
+        if rng:
+            a, z = rng.split('=', 1)[1].split('-'); a = int(a); z = int(z) if z else len(CHART) - 1
+            h['Content-Range'] = f'bytes {a}-{z}/{len(CHART)}'
+            return await route.fulfill(status=206, headers=h, body=CHART[a:z + 1])
+        await route.fulfill(status=200, headers=h, body=CHART)
 
     model = json.load(open('tests/fixtures/nyofs.json')) if os.path.exists('tests/fixtures/nyofs.json') else None
     if model:
@@ -184,6 +199,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(model), headers={'Access-Control-Allow-Origin': '*'})
 
     await pg.route('https://cdn.jsdelivr.net/**', maplib)
+    await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chartfile)
     await pg.route('https://tiles.openfreemap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(STYLE)) if 'styles' in r.request.url else r.abort())
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)
     await pg.route('https://api.weather.gov/**', nws)

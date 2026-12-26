@@ -1,6 +1,7 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
-import { initMap, renderMap, applyBase, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { CHART_THUMB } from './ui/thumbs.js';
+import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
 import VERIFY from './data/verify.json';
@@ -10,7 +11,7 @@ import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js'
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
+window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -153,7 +154,7 @@ const LAYERS = [
 // Map type thumbnails (approved, Dec 21, adapted from the v2.5 review design). Satellite and Nautical Chart show a
 // real tile of the harbor; if it can't load, the label still works.
 const TILE_SAT = 'https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox=-8240523.15,4967795.34,-8238077.16,4970241.33&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image';
-const TILE_CHART = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export?bbox=-8240523.15,4967795.34,-8238077.16,4970241.33&bboxSR=102100&imageSR=102100&size=256,256&format=png&transparent=false&f=image';
+const TILE_CHART = CHART_THUMB; // the hybrid chart (MWT-039), not NOAA's chart images
 const BASE_OPTS = [
   ['standard', 'Standard', '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" fill="#2A6C8C"/><path d="M0 0h58l-10 22 14 8-6 34H0z" fill="#E7ECE6"/><path d="M48 22h22v5H47zM46 34h24v5H45zM44 46h26v5H43z" fill="#E7ECE6"/><path d="M8 0v64M0 20h52M30 0l-6 64" stroke="#fff" stroke-width="2"/><path d="M62 0h34v20H70z" fill="#CFE3C4"/></svg>'],
   ['satellite', 'Satellite', `<img src="${TILE_SAT}" alt="" loading="lazy" onerror="this.remove()">`],
