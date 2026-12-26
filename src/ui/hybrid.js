@@ -191,10 +191,14 @@ export async function showChart(m, on, top) {
   if (on && !built) built = (async () => {
     if (!window.pmtiles) throw new Error('chart library not loaded');
     if (!m.__mwtPmt) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); m.__mwtPmt = true; }
-    const style = await (await fetch(LIBERTY)).json();
+    const res = await fetch(LIBERTY); if (!res.ok) throw new Error('street map style ' + res.status);
+    const style = await res.json();
     const first = streetBase(m, style, top);
     pmtChart(m, first || top, top);
-  })().catch((e) => { built = null; throw e; });
+  })().catch((e) => { // a partial build is removed, so the next try starts clean
+    for (const id of ids) if (m.getLayer(id)) m.removeLayer(id);
+    for (const s of ['hc-pmt-mwt', 'hc-pmt']) if (m.getSource(s)) m.removeSource(s);
+    ids = []; built = null; throw e; });
   if (built) await built;
   for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   return ids.length;

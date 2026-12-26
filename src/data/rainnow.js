@@ -15,7 +15,8 @@ export function loadRainNow() {
  *  is older than the limit. {t, rate (in/h), flag, rqi} */
 export function radarAt(j, id, now = Date.now()) {
   const pt = j && j.points && id ? j.points[id] : null, t = j ? Date.parse(j.valid) : NaN;
-  if (!pt || pt.rate_in_hr == null || !Number.isFinite(t)) return null;
+  // a missing, negative or non-number rate is unknown, never dry (MWT-032; the radar job already writes NOAA's missing codes as null)
+  if (!pt || !Number.isFinite(pt.rate_in_hr) || pt.rate_in_hr < 0 || !Number.isFinite(t)) return null;
   if (now - t > RAIN_MAX_AGE || t - now > 5 * 60e3) return null;
   return { t, rate: pt.rate_in_hr, flag: pt.flag ?? null, rqi: pt.rqi ?? null };
 }

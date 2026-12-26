@@ -30,7 +30,7 @@ async def main():
         await pg.goto(F.BASE + '#notifications'); await pg.wait_for_timeout(500)
         await pg.wait_for_function("() => /alerts could not be loaded/.test(document.querySelector('#screen').textContent)", timeout=20000)
         print('alerts down shows Try again:', await pg.locator('#screen [data-retry=nws]').is_visible())
-        await pg.screenshot(path='/tmp/alerts_down.png')
+        await pg.screenshot(path='tests/out/alerts_down.png')
         down['on'] = False
         await pg.locator('#screen [data-retry=nws]').click()
         await pg.wait_for_function("() => !/could not be loaded|Loading NWS alerts/.test(document.querySelector('#screen').textContent)", timeout=15000)

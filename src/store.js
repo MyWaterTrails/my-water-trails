@@ -24,7 +24,7 @@ export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
   focus: null, // inspected location; null = the reference
-  rainNow: null, // rain Now for the place in view: radar reading and station report (MWT-045)
+  rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
   day: 0, // 0 = today, up to 14
@@ -227,7 +227,8 @@ const RAIN_NWS = [{ id: 'KNYC', name: 'Central Park', lat: 40.78333, lon: -73.96
 export async function loadRainNow(p = loc()) {
   if (!p) return;
   const id = p.id || null, now = Date.now(), key = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
-  if ((S.rainNow && S.rainNow.key === key && now - S.rainNow.at < 60e3) || pending.has('r' + key)) return;
+  const had = S.rainNow[key];
+  if ((had && now - had.at < 60e3) || pending.has('r' + key)) return;
   pending.add('r' + key);
   let radar = null, station = null;
   try { radar = radarAt(await fetchRainNow(), id, now); } catch (e) { /* no radar: the next source leads */ }
@@ -235,10 +236,11 @@ export async function loadRainNow(p = loc()) {
     try { const r = await nws.stationRain(st.id); if (r && now - r.t <= RAIN_MAX_AGE) { station = { ...r, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ }
   }
   pending.delete('r' + key);
-  S.rainNow = { key, radar, station, at: now };
+  // stored per place, so a slower answer for a place left behind never replaces the answer for the place in view
+  if (!S.rainNow[key] || S.rainNow[key].at <= now) S.rainNow = Object.fromEntries([...Object.entries(S.rainNow).filter(([k]) => k !== key).slice(-19), [key, { key, radar, station, at: now }]]); // last 20 places
   emit();
 }
-export const rainNowFor = (p) => (S.rainNow && p && S.rainNow.key === p.lat.toFixed(3) + ',' + p.lon.toFixed(3) ? S.rainNow : null);
+export const rainNowFor = (p) => (p && S.rainNow[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)]) || null;
 // ---------- observed wind (decisions, Dec 19) ----------
 // Past hours of today show measured wind. First choice: the nearest NOAA station on the water that is reporting
 // (wind and gust every 6 minutes). If none within 15 nmi is reporting: NWS LaGuardia, then JFK. Testing: ?obs=airport

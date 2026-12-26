@@ -7,10 +7,9 @@
 //  4. Open-Meteo Marine API (decision, Dec 19): hourly wave model output (NOAA GFS-Wave, DWD, ECMWF and others,
 //     "best match") for the nearest sea cell, with swell and wind waves separated. Model ≈ · Area. Free without a key
 //     for non-commercial use; a commercial MWT would need Open-Meteo's paid plan. Data licence CC BY 4.0 (attribution).
-// Wave Energy (decision, Dec 19; MWT-035): energy in one wavelength per metre of wave crest, in kJ, the
-// convention Surf-Forecast's published kJ values follow: E = rho g^2 H^2 T^2 / (16 pi) = 1.962 * H^2 * T^2 kJ, with
-// H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). Checked against six
-// Surf-Forecast readings. It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
+// Wave Energy (decision, Dec 19; MWT-035): energy in one wavelength per metre of wave crest, in kJ:
+// E = rho g^2 H^2 T^2 / (16 pi) = 1.962 * H^2 * T^2 kJ, with
+// H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
 
