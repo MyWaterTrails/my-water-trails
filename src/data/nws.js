@@ -142,6 +142,20 @@ export async function stationTemps(id, since) {
     return by.size ? { id, rows: [...by].map(([t, o]) => ({ t, f: o.f / o.n })).sort((a, b) => a.t - b.t) } : null;
   });
 }
+/** The newest measured rain at an NWS station in the past 2 hours: {id, t, inches (past hour), text}. Only reports that
+ *  carry a past-hour amount count (routine hourly reports, and special reports when they include one). Null if none. */
+export async function stationRain(id) {
+  return cached(`mwt14-nwsrain-${id}-${Math.floor(Date.now() / (5 * 60e3))}`, 5 * 60e3, async () => {
+    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(Date.now() - 2 * HOUR).toISOString()}`, NWS);
+    let best = null;
+    for (const f of j.features || []) {
+      const p = f.properties, t = Date.parse(p.timestamp), mm = p.precipitationLastHour && p.precipitationLastHour.value;
+      if (!Number.isFinite(t) || mm == null) continue;
+      if (!best || t > best.t) best = { id, t, inches: mm / 25.4, text: p.textDescription || '' };
+    }
+    return best;
+  });
+}
 export async function stationWind(id, since) {
   return cached(`mwt14-nwsobs-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
     const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, NWS);

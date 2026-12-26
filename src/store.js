@@ -6,6 +6,7 @@ const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
 import { loadNbm, withNbm } from './data/nbm.js';
+import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
@@ -23,6 +24,7 @@ export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
   focus: null, // inspected location; null = the reference
+  rainNow: null, // rain Now for the place in view: radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
   day: 0, // 0 = today, up to 14
@@ -120,6 +122,7 @@ export const tidePred = (id) => (S.thl[id] ? { hilo: S.thl[id], series: S.tser[i
 // ---------- weather, waves, notices ----------
 export async function ensureWx(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  loadRainNow(p); // rain Now has its own 1-minute limit, so it stays current even while the forecast is fresh
   if ((S.wx[k] && Date.now() - S.wx[k].at < FRESH) || pending.has('w' + k)) return S.wx[k]; pending.add('w' + k);
   try {
     const pt = await nws.point(p.lat, p.lon);
@@ -216,6 +219,26 @@ export async function loadOnce() {
   ];
   await Promise.allSettled(tasks); emit();
 }
+// ---------- rain now (MWT-045, corrected Dec 25) ----------
+// Rain Now is led by the NOAA MRMS radar at the launch (every 2 minutes). A recent rain report from the nearest NWS
+// station is kept alongside it, and leads when the radar is missing or too old. Both are dropped after RAIN_MAX_AGE.
+const RAIN_NWS = [{ id: 'KNYC', name: 'Central Park', lat: 40.78333, lon: -73.96667 }, { id: 'KLGA', name: 'LaGuardia', lat: 40.77917, lon: -73.88 },
+  { id: 'KJFK', name: 'JFK', lat: 40.63915, lon: -73.76393 }, { id: 'KEWR', name: 'Newark', lat: 40.6825, lon: -74.16944 }];
+export async function loadRainNow(p = loc()) {
+  if (!p) return;
+  const id = p.id || null, now = Date.now(), key = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  if ((S.rainNow && S.rainNow.key === key && now - S.rainNow.at < 60e3) || pending.has('r' + key)) return;
+  pending.add('r' + key);
+  let radar = null, station = null;
+  try { radar = radarAt(await fetchRainNow(), id, now); } catch (e) { /* no radar: the next source leads */ }
+  for (const st of [...RAIN_NWS].sort((a, b) => nm(p, a) - nm(p, b)).slice(0, 2)) {
+    try { const r = await nws.stationRain(st.id); if (r && now - r.t <= RAIN_MAX_AGE) { station = { ...r, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ }
+  }
+  pending.delete('r' + key);
+  S.rainNow = { key, radar, station, at: now };
+  emit();
+}
+export const rainNowFor = (p) => (S.rainNow && p && S.rainNow.key === p.lat.toFixed(3) + ',' + p.lon.toFixed(3) ? S.rainNow : null);
 // ---------- observed wind (decisions, Dec 19) ----------
 // Past hours of today show measured wind. First choice: the nearest NOAA station on the water that is reporting
 // (wind and gust every 6 minutes). If none within 15 nmi is reporting: NWS LaGuardia, then JFK. Testing: ?obs=airport
@@ -258,6 +281,8 @@ export function refreshIfStale() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });
 addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
 setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale(); }, 10 * 60e3);
+// the radar updates every 2 minutes, so rain Now is read again every 2 minutes while the app is open (MWT-045)
+setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }, 2 * 60e3);
 
 // ---------- area reading ----------
 /** Nearest current stations to p within maxNm, nearest first. */
