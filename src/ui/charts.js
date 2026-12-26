@@ -140,7 +140,7 @@ export function timeChart(host, o) {
   const tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); host.appendChild(tip);
   function select(t, announce) {
     if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview');
-      // line charts: the ring rests at Now when nothing is selected (owner, Dec 26, as in Apple Weather); bar charts have none
+      // line charts: the ring rests at Now when nothing is selected (owner, Dec 26); bar charts have none
       const rv = !o.bars && o.nowT && o.nowT > o.t0 && o.nowT < o.t1 ? (o.readout(o.nowT) || {}).v : null;
       if (rv != null) { cur.setAttribute('visibility', 'visible'); rule.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', X(o.nowT)); dot.setAttribute('cy', Y(clamp(rv, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); }
       return; }

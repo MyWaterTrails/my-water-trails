@@ -602,7 +602,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   else if (mz && !mz.zone) li.push(`Waves here: no NWS marine zone covers the water at ${esc(p.name)}.`);
   const wh = wavesFor(p);
   if (wh && wh.src === 'om') li.push(`Waves here (chart): Open-Meteo Marine API, best-match wave models (NOAA GFS-Wave, DWD, ECMWF and others), the nearest sea cell (${wh.at.lat.toFixed(3)}, ${wh.at.lon.toFixed(3)}), ${wh.at.dist.toFixed(1)} nmi ${card(wh.at.dir)}. Model values on a grid of several kilometres, so narrow waterways and sheltered shore are not resolved. Swell and wind waves are shown separately. Weather data by Open-Meteo.com (CC BY 4.0), free for non-commercial use.`);
-  if (ov) li.push(`Outside the harbor: NWS gridded wave forecast at the harbor entrance (near buoy 44065), every 3 hours. Height is the significant wave height. Wave Energy (kJ) is 1.962 × height² (m) × period² (s), the convention Surf-Forecast uses; it is a deep-water figure.`);
+  if (ov) li.push(`Outside the harbor: NWS gridded wave forecast at the harbor entrance (near buoy 44065), every 3 hours. Height is the significant wave height. Wave Energy (kJ) is 1.962 × height² (m) × period² (s); it is a deep-water figure.`);
   if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point), ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(S.ref.name)}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
@@ -628,7 +628,7 @@ function sourcesHTML(p, st, nt, w, wv) {
     ['Wind from', 'Wind is named by the direction it comes from. G13 kt is the strongest gust.'],
     ['Significant wave height', 'The average of the highest third of waves. Some waves are taller.'],
     ['Period', 'Seconds between wave crests. Longer periods carry more energy.'],
-    ['Wave Energy (kJ)', 'The energy in one wavelength per metre of wave crest. It grows with height squared and period squared, so a long-period swell carries far more energy than a short chop of the same height. Same convention as Surf-Forecast.'],
+    ['Wave Energy (kJ)', 'The energy in one wavelength per metre of wave crest. It grows with height squared and period squared, so a long-period swell carries far more energy than a short chop of the same height.'],
     ['Warning, Watch, Advisory, Statement', 'NWS alert types. A Warning is the most serious, a Statement is information.'],
   ];
   return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>

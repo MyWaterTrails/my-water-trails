@@ -78,6 +78,26 @@ async def main():
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: [0.0, -3]}), obs={'KNYC': (20, 0.0)})
         r = await read(pg); check('radar flag -3 (no coverage) is not used: station leads', r and r['src'] and r['src'].startswith('Station '), r); await ctx.close()
 
+        # 4b. A negative or missing radar value is unknown, never dry (MWT-032): the station or forecast leads
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: [-0.04, -1]}), obs={'KNYC': (20, 1.27)})
+        r = await read(pg)
+        check('negative radar value: not "No rain"; station leads', first(r) == '0.05 in in the past hour at Central Park' and r['src'].startswith('Station '), r and (first(r), r['src']))
+        await ctx.close()
+
+        # 4c. Switching place quickly: each place shows its own radar reading
+        ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.40, 'pier-2-kayak-dock': 0.0}))
+        P2 = "{kind:'place',id:'pier-2-kayak-dock',name:'Pier 2 Kayak dock',sub:'East River · Brooklyn',lat:40.699963,lon:-73.997871}"
+        await pg.evaluate("window.__mwt.set({focus:%s})" % P2); await pg.wait_for_timeout(150)
+        await pg.evaluate("window.__mwt.set({focus:null})"); await pg.wait_for_timeout(150)
+        await pg.evaluate("window.__mwt.set({focus:%s})" % P2); await pg.wait_for_timeout(2500)
+        r = await read(pg)
+        check('after quick switches, Pier 2 shows its own reading ("No rain")', first(r) == 'No rain', first(r))
+        await pg.evaluate("window.__mwt.set({focus:null})"); await pg.wait_for_timeout(2500)
+        r = await read(pg)
+        check('back at Pier 4 Beach: its own reading ("Heavy rain")', first(r) == 'Heavy rain', first(r))
+        check('no page errors (place switch)', not errs, errs)
+        await ctx.close()
+
         # 5. Radar current and a recent station report: the station is in the source line
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}), obs={'KNYC': (20, 1.27)})
         r = await read(pg)
@@ -85,7 +105,7 @@ async def main():
         check('station in the source line: "Central Park ... 0.05 in past hour"', r and r['src'] and r['src'].startswith('Radar ') and 'Central Park' in r['src'] and '0.05 in past hour' in r['src'], r and r['src'])
         await ctx.close()
 
-        # 6. Radar too old: the station's past-hour amount leads, as a past amount (Ace review, Dec 26)
+        # 6. Radar too old: the station's past-hour amount leads, as a past amount (review, Dec 26)
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.40}, age_min=45), obs={'KNYC': (20, 12.7)})
         r = await read(pg)
         check('old radar not used: "0.50 in in the past hour at Central Park"', first(r) == '0.50 in in the past hour at Central Park', first(r))

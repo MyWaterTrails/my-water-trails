@@ -48,7 +48,6 @@ function supArrowImage() {
 
 /* Map selection (approved, Dec 21). One base map at a time; the Standard vector map stays loaded underneath,
  *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
-const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
 // Each map type is one or more raster layers, drawn in order. Satellite: USGS imagery everywhere (to source zoom 16), with
 // New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers, from zoom 13.
 // Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
