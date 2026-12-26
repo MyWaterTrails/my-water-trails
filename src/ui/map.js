@@ -6,6 +6,7 @@ import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
+import { showChart } from './hybrid.js';
 
 let map = null, ready = false, userMoved = false;
 const markers = { model: new Map(), cur: new Map(), tide: new Map(), data: new Map(), place: new Map(), water: null };
@@ -50,14 +51,11 @@ function supArrowImage() {
 const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
 // Each map type is one or more raster layers, drawn in order. Satellite: USGS imagery everywhere (to source zoom 16), with
 // New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers, from zoom 13.
-// Chart: NOAA ENC Online (ECDIS Display Service), rendered on request.
+// Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
 export const BASES = {
   satellite: [
     { id: 'usgs', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
     { id: 'nys', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
-  ],
-  chart: [
-    { id: 'enc', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 },
   ],
 };
 function addBases() {
@@ -71,7 +69,10 @@ function addBases() {
 export function applyBase() {
   if (!map || !ready) return;
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
+  if (S.base === 'chart' || chartBuilt) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; chartState = 'ok'; }, (e) => { chartState = String(e && e.message || e); handlers.chartFail && handlers.chartFail(chartState); });
 }
+let chartBuilt = false, chartState = 'not loaded';
+export const chartStatus = () => chartState;
 
 export function initMap(status) {
   if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
