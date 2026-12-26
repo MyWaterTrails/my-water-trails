@@ -1,7 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
+import { S, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
@@ -66,8 +66,8 @@ export function renderExpanded(force) {
   const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)]].join('|');
-  if (!force && s2 === sig) return; sig = s2;
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
+  if (!force && s2 === sig) { patchRainNow(p, w); return; } sig = s2;
   const panel = innerWidth >= 900 ? $('#sheet') : $('#exp');
   const scroll = panel.scrollTop;
   // Keep a shortcut aligned through late data, but leave manual scrolling alone.
@@ -186,7 +186,8 @@ function weatherHTML(p, w) {
     panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || 'Description not available')}</div>${fl != null ? `<div class="sub" style="margin-top:2px">Feels like ${Math.round(fl)}°F</div>` : ''}</div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Today' : esc(weekday(dayStart()))}</div></div>
       <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
-    panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rainSummary(w)}`;
+    const rn = rainNow(loc(), w);
+    panel = `<div class="readout${rn ? ' wsum' : ''}"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rn ? `<p class="nowsrc">${rn.src}</p>${rn.lead === 'forecast' ? rainSummary(w, false) : ''}` : rainSummary(w)}`;
   }
   return head + `<div class="tabs-in" role="tablist" aria-label="Weather">${tabs}</div><section role="tabpanel">${panel}</section>`;
 }
@@ -295,13 +296,37 @@ export function rainIntensity(q) {
   const r = Math.round(q * 100) / 100;
   return q < 0.005 ? 'No rain' : r <= 0.10 ? 'Light' : r <= 0.30 ? 'Moderate' : 'Heavy';
 }
-function rainSummary(w) {
+/** Rain Now for today (MWT-045, corrected Dec 25): what is falling at the place now, observed, never empty.
+ *  Order: the radar estimate at the launch; then the nearest station's past-hour rain; then this hour's forecast,
+ *  labelled as a forecast. {lead, v (in/h), head, sub, src}; null on other days. */
+function rainNow(p, w) {
+  if (S.day !== 0 || !w) return null;
+  const r = rainNowFor(p), g = w.g, word = (v) => { const n = rainIntensity(v); return n == null ? null : n === 'No rain' ? n : n + ' rain'; };
+  const stTxt = (s) => `${esc(s.name)} ${timeLabel(s.t)}, ${s.inches < 0.005 ? 'no rain in the past hour' : s.inches.toFixed(2) + ' in past hour'}`;
+  if (r && r.radar) return { lead: 'radar', v: r.radar.rate, head: 'Now · ' + word(r.radar.rate), sub: rainSummaryText(w), src: `Now: radar ${timeLabel(r.radar.t)}${r.station ? ' · ' + stTxt(r.station) : ''}` };
+  if (r && r.station) return { lead: 'station', v: r.station.inches, head: 'Now · ' + word(r.station.inches), sub: rainSummaryText(w), src: 'Now: ' + stTxt(r.station) };
+  const h = nowHr(), q = valueAt(g.qpf, h), pp = valueAt(g.pop, h);
+  return { lead: 'forecast', v: q, head: 'This hour · ' + (word(q) ?? 'rain not available'),
+    sub: ['Forecast', pp != null ? `${Math.round(pp)}% chance` : null, q > 0.004 ? `about ${q.toFixed(2)} in` : null].filter(Boolean).join(', '),
+    src: 'Forecast: ' + (g.rain ? `NOAA blend ${timeLabel(Date.parse(g.rain.run))}` : 'NWS') };
+}
+const rainSummaryText = (w) => rainParts(w, false).join(' · ');
+// Redraw the sheet only when what the paddler reads changes (the rain word or its source), so a chart the paddler is
+// touching is not reset every 2 minutes; the times in the source line are updated in place.
+function rainNowKey(p, w) { const r = rainNow(p, w); return r ? [r.lead, r.head, rainNowFor(p)?.station ? 's' : '', r.v == null ? '' : Math.round(rainBandPos(r.v) * 4)].join(':') : ''; }
+function patchRainNow(p, w) {
+  const el = document.querySelector('#ch-rain') && document.querySelector('#ch-rain').closest('section').querySelector('.nowsrc');
+  const r = el && rainNow(p, w);
+  if (r && el.innerHTML !== r.src) el.innerHTML = r.src;
+}
+function rainSummary(w, withHour = true) { return sumHTML(rainParts(w, withHour)); }
+function rainParts(w, withHour = true) {
   const g = w.g, ah = aheadHrs(), out = [];
-  const pp = S.day === 0 ? valueAt(g.pop,nowHr()) : null;
-  const q = S.day === 0 ? valueAt(g.qpf,nowHr()) : null;
+  const pp = S.day === 0 && withHour ? valueAt(g.pop,nowHr()) : null;
+  const q = S.day === 0 && withHour ? valueAt(g.qpf,nowHr()) : null;
   if (pp != null) out.push(q > 0.004 ? `${rainIntensity(q)} rain this hour, ${Math.round(pp)}% chance, about ${q.toFixed(2)} in` : `${Math.round(pp)}% chance of rain`);
   else if (q > 0.004) out.push(`${rainIntensity(q)} rain this hour, about ${q.toFixed(2)} in`);
-  if (!ah.length) return sumHTML(out);
+  if (!ah.length) return out;
   const pops = ah.map((h) => valueAt(g.pop, h)).filter((v) => v != null);
   // Missing amounts stay missing (review finding, Dec 19): a total only when NWS gives an amount for every hour ahead;
   // otherwise the known part is "at least", and with no amounts at all, "amount not available". Never 0.00 for missing.
@@ -321,7 +346,7 @@ function rainSummary(w) {
   }
   if (pp === 0 && !(q > 0) && phrase.startsWith('no rain expected')) out.length = 0;
   out.push(prefix + (!out.length && !prefix ? phrase[0].toUpperCase()+phrase.slice(1) : phrase));
-  return sumHTML(out);
+  return out;
 }
 // Day or night icon from this place's own sunrise and sunset, not NWS's fixed 6 AM to 6 PM split (decision, Dec 19)
 const isDayAt = (h) => { const p = loc(), su = sunTimes(Math.floor(h / 864e5) * 864e5 + 17 * HOUR, p.lat, p.lon); return h + HOUR / 2 >= su.rise && h + HOUR / 2 < su.set; };
@@ -705,12 +730,14 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   if (rc && w) {
     // One fixed scale every day: Light, Moderate and Heavy bands of equal height; chance moves under the time axis so the
     // bars are not read as percentages (decision, Dec 24). Tap label: "5 PM · 93%" over "Moderate", no rate.
-    const g = w.g, hrs = dayHrs(), cap = rainBandPos;
+    // Today: the top line is rain Now (radar first, MWT-045), with a ring at Now for an observed value
+    const g = w.g, hrs = dayHrs(), cap = rainBandPos, rn = rainNow(loc(), w), seen = rn && rn.lead !== 'forecast' && rn.v != null;
     timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 3, yStep: 1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
+      dots: seen ? [{ t: now, v: cap(rn.v), color: 'var(--ink)', r: 4.5, label: rn.head }] : [],
       aria: 'Expected rain by hour, in light, moderate and heavy bands',
       bars: [{ pts: hrs.map((t) => ({ t, v: cap(valueAt(g.qpf, t)) })), color: 'var(--line)', opacity: 0.85 }],
       foot: hrs.filter((t) => (t - d0) % (3 * HOUR) === 0).map((t) => { const pp = valueAt(g.pop, t); return { t: t + HOUR / 2, text: pp == null ? '' : Math.round(pp) + '%' }; }),
-      summary: () => '',
+      summary: () => (rn ? `<strong>${esc(rn.head)}</strong><span>${esc(rn.sub || '')}</span>` : ''),
       readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t), name = rainIntensity(q);
         return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }

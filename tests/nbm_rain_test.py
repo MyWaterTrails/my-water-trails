@@ -38,12 +38,14 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox'])
         # 1. Blend present and recent: its hourly values are used
         ctx, pg, errs = await open_rain(b, F.nbm_fixture())
+        # read the top line before tapping (a tap shows the tapped hour there). With no radar or station reading in
+        # this test, rain Now falls back to this hour's forecast, labelled as such (MWT-045)
+        summ = await pg.evaluate("document.querySelector('#ch-rain').parentElement.innerText")
         t1, t2, t3 = await tip_at(pg, 1), await tip_at(pg, 2), await tip_at(pg, 3)
         check('blend hour with 0.18 in reads Moderate, its own 60% chance', t1.endswith('· 60%\nModerate'), t1)
         check('blend hour with 0.45 in reads Heavy, 90% chance', t2.endswith('· 90%\nHeavy'), t2)
         check('blend hour with no rain reads No rain, 10% chance', t3.endswith('· 10%\nNo rain'), t3)
-        summ = await pg.evaluate("document.querySelector('#ch-rain').parentElement.innerText")
-        check('summary uses the blend for this hour (Light, 30%)', 'Light rain this hour, 30% chance' in summ, summ[-200:])
+        check('this hour uses the blend (Light, 30%), labelled Forecast', 'This hour · Light rain' in summ and 'Forecast, 30% chance' in summ, summ[:200])
         check('no page errors with the blend', not errs, errs)
         await ctx.close()
         # 2. Blend run too old (8 hours): the NWS grid is kept

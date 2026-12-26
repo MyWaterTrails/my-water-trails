@@ -7,7 +7,10 @@ import urllib.parse as up
 
 BASE = pathlib.Path('index.html').resolve().as_uri()
 ML = pathlib.Path(os.environ.get('MAPLIBRE_DIR', 'node_modules/maplibre-gl/dist'))
-NOW = dt.datetime.now(dt.timezone.utc)
+# MWT_TEST_NOW (ISO time, e.g. 2026-12-26T17:00:00Z) runs the tests at a fixed time of day; the browser clock is set to
+# match, so checks that look hours ahead do not depend on when the tests are run.
+_FIXED = os.environ.get('MWT_TEST_NOW')
+NOW = dt.datetime.fromisoformat(_FIXED.replace('Z', '+00:00')) if _FIXED else dt.datetime.now(dt.timezone.utc)
 H0 = NOW.replace(minute=0, second=0, microsecond=0)
 SLACK = H0 + dt.timedelta(hours=3, minutes=17)  # a published slack at an off-hour minute
 fmt = lambda t: t.strftime('%Y-%m-%d %H:%M')
@@ -101,8 +104,17 @@ def nbm_fixture(place='pier-4-beach', hours=36, qpf=None, pop=None, run_age_h=1)
     return {"source": "test", "kind": "forecast", "run": run, "generated": run, "hours": hrs, "points": {place: {"qpf": qpf[:hours], "pop": pop[:hours]}}}
 
 
-async def install(pg, mode='up', nbm=None):
-    """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none."""
+def rain_now_fixture(rates=None, age_min=4):
+    """A radar file like mwt-live/rain-now.json. rates: {place id: in/h}; age_min: minutes since the radar time."""
+    t = NOW - dt.timedelta(minutes=age_min)
+    pts = {k: {"rate_in_hr": v, "rate_mm_hr": None if v is None else round(v * 25.4, 1), "flag": 1, "rqi": 1.0} for k, v in (rates or {}).items()}
+    return {"source": "NOAA MRMS (NSSL) via NOAA Open Data Dissemination", "kind": "radar estimate", "product": "PrecipRate",
+            "valid": t.strftime('%Y-%m-%dT%H:%M:%SZ'), "generated": NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), "grid_deg": 0.01, "notes": [], "points": pts}
+
+async def install(pg, mode='up', nbm=None, rain=None, obs=None):
+    """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
+    rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
+    if _FIXED: await pg.clock.install(time=NOW)
     async def noaa(route):
         if mode in ('noaa-down', 'all-down'): return await route.abort()
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
@@ -140,6 +152,12 @@ async def install(pg, mode='up', nbm=None):
         elif '/alerts/active' in u: body = {"features": [{"properties": {"id": "a1", "event": "Small Craft Advisory", "headline": "Small Craft Advisory until 6 PM", "description": "* WHAT...Winds 20 to 25 kt with gusts to 30 kt. Test fixture.\n\n* WHERE...New York Harbor.\n\n* WHEN...Until 6 PM.", "severity": "Minor", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=8))}}, {"properties": {"id": "a2", "event": "Gale Warning", "headline": "Gale Warning", "description": "Test fixture gale.", "severity": "Moderate", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=8))}}, {"properties": {"id": "a3", "event": "Marine Weather Statement", "headline": "Fog", "description": "Test fixture fog.", "severity": "Minor", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=3))}}, {"properties": {"id": "a4", "event": "Heat Advisory", "headline": "Heat", "description": "Test fixture heat.", "severity": "Moderate", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=6))}}, {"properties": {"id": "a6", "event": "Winter Storm Warning", "headline": "Winter Storm Warning", "description": "Test fixture snow.", "severity": "Moderate", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=20))}}, {"properties": {"id": "a5", "event": "Gale Watch", "headline": "Gale Watch", "description": "Test fixture gale watch.", "severity": "Moderate", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=30))}}]}
         elif '/zones/forecast/ANZ338' in u: body = {"properties": {"updated": iso(H0), "periods": [{"name": "Today", "detailedForecast": "W winds 15 to 20 kt. Waves 1 to 2 ft. Test fixture."}, {"name": "Tonight", "detailedForecast": "SW winds 10 to 15 kt. Waves 2 to 3 ft. Wave Detail: SW 2 ft at 3 seconds, becoming W 3 ft at 4 seconds."}]}}
         elif '/zones?type=coastal' in u: body = {"features": [{"properties": {"id": "ANZ338", "name": "New York Harbor"}}]}
+        elif re.search(r'/stations/K[A-Z]{3}/observations', u) and obs is not None:
+            sid = re.search(r'/stations/(K[A-Z]{3})/', u)[1]; o = obs.get(sid)
+            feats = [] if not o else [{"properties": {"timestamp": iso(NOW - dt.timedelta(minutes=o[0])), "textDescription": "Rain" if o[1] else "Cloudy",
+                                                     "precipitationLastHour": {"unitCode": "wmoUnit:mm", "value": o[1]}, "temperature": {"value": 5.0},
+                                                     "windSpeed": {"value": 15.0}, "windGust": {"value": None}, "windDirection": {"value": 250}}}]
+            body = {"features": feats}
         else: return await route.abort()
         await route.fulfill(status=200, content_type='application/geo+json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
 
@@ -184,5 +202,9 @@ async def install(pg, mode='up', nbm=None):
                 "swell_wave_height": [0.30] * n, "swell_wave_period": [11.0] * n, "swell_wave_direction": [150.0] * n, "wind_wave_height": [0.20] * n, "wind_wave_period": [3.0] * n}}
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
     await pg.route('https://marine-api.open-meteo.com/**', openmeteo)
+    async def r2live(route):
+        if mode == 'all-down' or not rain or not route.request.url.endswith('/rain-now.json'): return await route.abort()
+        await route.fulfill(status=200, content_type='application/json', body=json.dumps(rain), headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=60'})
+    await pg.route('https://pub-6f43b74bab06453dac8b12bed9f8915d.r2.dev/**', r2live)
     await pg.route('https://raw.githubusercontent.com/**', raw)
     await pg.route(re.compile(r'https://(fonts\.|.*\.openstreetmap).*'), lambda r: r.abort())
