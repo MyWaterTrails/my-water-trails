@@ -107,7 +107,8 @@ def nbm_fixture(place='pier-4-beach', hours=36, qpf=None, pop=None, run_age_h=1)
 def rain_now_fixture(rates=None, age_min=4):
     """A radar file like mwt-live/rain-now.json. rates: {place id: in/h}; age_min: minutes since the radar time."""
     t = NOW - dt.timedelta(minutes=age_min)
-    pts = {k: {"rate_in_hr": v, "rate_mm_hr": None if v is None else round(v * 25.4, 1), "flag": 1, "rqi": 1.0} for k, v in (rates or {}).items()}
+    rf = {k: (v if isinstance(v, list) else [v, 1]) for k, v in (rates or {}).items()}
+    pts = {k: {"rate_in_hr": v, "rate_mm_hr": None if v is None else round(v * 25.4, 1), "flag": f, "rqi": 1.0} for k, (v, f) in rf.items()}
     return {"source": "NOAA MRMS (NSSL) via NOAA Open Data Dissemination", "kind": "radar estimate", "product": "PrecipRate",
             "valid": t.strftime('%Y-%m-%dT%H:%M:%SZ'), "generated": NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), "grid_deg": 0.01, "notes": [], "points": pts}
 

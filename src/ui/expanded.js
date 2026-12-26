@@ -187,7 +187,7 @@ function weatherHTML(p, w) {
       <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
     const rn = rainNow(loc(), w);
-    panel = `<div class="readout${rn ? ' wsum' : ''}"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rn ? `<p class="nowsrc">${rn.src}</p>${rn.lead === 'forecast' ? rainSummary(w, false) : ''}` : rainSummary(w)}`;
+    panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rn ? `<p class="wline">${esc(rn.head)}.${rn.sub ? ' ' + esc(rn.sub.replace(/^./, (c) => c.toUpperCase())) + '.' : ''}</p>` + `<p class="nowsrc">${rn.src}</p>` : rainSummary(w)}`;
   }
   return head + `<div class="tabs-in" role="tablist" aria-label="Weather">${tabs}</div><section role="tabpanel">${panel}</section>`;
 }
@@ -303,17 +303,23 @@ function rainNow(p, w) {
   if (S.day !== 0 || !w) return null;
   const r = rainNowFor(p), g = w.g, word = (v) => { const n = rainIntensity(v); return n == null ? null : n === 'No rain' ? n : n + ' rain'; };
   const stTxt = (s) => `${esc(s.name)} ${timeLabel(s.t)}, ${s.inches < 0.005 ? 'no rain in the past hour' : s.inches.toFixed(2) + ' in past hour'}`;
-  if (r && r.radar) return { lead: 'radar', v: r.radar.rate, head: 'Now · ' + word(r.radar.rate), sub: rainSummaryText(w), src: `Now: radar ${timeLabel(r.radar.t)}${r.station ? ' · ' + stTxt(r.station) : ''}` };
-  if (r && r.station) return { lead: 'station', v: r.station.inches, head: 'Now · ' + word(r.station.inches), sub: rainSummaryText(w), src: 'Now: ' + stTxt(r.station) };
+  // the radar's own precipitation type (NOAA MRMS PrecipFlag, NSSL flag table): 3 snow, 7 hail; 1, 6, 10, 91 and 96 are rain;
+  // 0 none; -3 no radar coverage (radar not used). Any other code names no type, so the rate is called precipitation.
+  const RAIN = [1, 6, 10, 91, 96];
+  const rtype = (x) => { if (x.rate < 0.005 || x.flag === 0) return x.flag === 3 ? 'No precipitation' : 'No rain';
+    if (x.flag === 3) return 'Snow'; if (x.flag === 7) return 'Rain with hail'; if (RAIN.includes(x.flag)) return word(x.rate);
+    return rainIntensity(x.rate) + ' precipitation'; };
+  if (r && r.radar && r.radar.flag !== -3) return { lead: 'radar', v: r.radar.rate, head: rtype(r.radar), sub: rainSummaryText(w), src: `Radar ${timeLabel(r.radar.t)}${r.station ? ' · ' + stTxt(r.station) : ''}` };
+  if (r && r.station) return { lead: 'station', v: r.station.inches, head: `${r.station.inches < 0.005 ? 'No rain' : r.station.inches.toFixed(2) + ' in'} in the past hour at ${r.station.name}`, sub: rainSummaryText(w), src: 'Station ' + timeLabel(r.station.t) };
   const h = nowHr(), q = valueAt(g.qpf, h), pp = valueAt(g.pop, h);
-  return { lead: 'forecast', v: q, head: 'This hour · ' + (word(q) ?? 'rain not available'),
-    sub: ['Forecast', pp != null ? `${Math.round(pp)}% chance` : null, q > 0.004 ? `about ${q.toFixed(2)} in` : null].filter(Boolean).join(', '),
+  const parts = rainParts(w, true);
+  return { lead: 'forecast', v: q, head: parts.shift() || 'Rain forecast unavailable this hour', sub: parts.join(' · '),
     src: 'Forecast: ' + (g.rain ? `NOAA blend ${timeLabel(Date.parse(g.rain.run))}` : 'NWS') };
 }
 const rainSummaryText = (w) => rainParts(w, false).join(' · ');
 // Redraw the sheet only when what the paddler reads changes (the rain word or its source), so a chart the paddler is
 // touching is not reset every 2 minutes; the times in the source line are updated in place.
-function rainNowKey(p, w) { const r = rainNow(p, w); return r ? [r.lead, r.head, rainNowFor(p)?.station ? 's' : '', r.v == null ? '' : Math.round(rainBandPos(r.v) * 4)].join(':') : ''; }
+function rainNowKey(p, w) { const r = rainNow(p, w); return r ? [r.lead, r.head, rainNowFor(p)?.station ? 's' : ''].join(':') : ''; }
 function patchRainNow(p, w) {
   const el = document.querySelector('#ch-rain') && document.querySelector('#ch-rain').closest('section').querySelector('.nowsrc');
   const r = el && rainNow(p, w);
@@ -712,7 +718,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true }],
       summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>${esc(wc.previousElementSibling.dataset.gust)}</span>`,
       // bubble: time and value only, e.g. "5 kt SSW 210° G9 kt" (decisions, Dec 17 and 19)
-      readout: (t) => { const x = windAt(t); if (!x) return { a: '—' }; const curve = lerp(ws, t);
+      readout: (t) => { const x = windAt(t), curve = lerp(ws, t); if (!x) return { a: '—', v: curve };
         // gust in the G form (decision, Dec 19); fallback for an hour the station did not measure (NWS forecast)
         const gtx = x.gu != null && x.gu > x.v ? ` G${Math.round(Math.max(x.gu, x.v))} ${windU()}` : '';
         return { v: curve ?? x.v, a: `${Math.round(x.v)} ${windU()}${x.dd != null ? ' ' + card(x.dd) + ' ' + String(Math.round(x.dd)).padStart(3, '0') + '°' : ''}${gtx}` }; } });
@@ -730,14 +736,14 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   if (rc && w) {
     // One fixed scale every day: Light, Moderate and Heavy bands of equal height; chance moves under the time axis so the
     // bars are not read as percentages (decision, Dec 24). Tap label: "5 PM · 93%" over "Moderate", no rate.
-    // Today: the top line is rain Now (radar first, MWT-045), with a ring at Now for an observed value
-    const g = w.g, hrs = dayHrs(), cap = rainBandPos, rn = rainNow(loc(), w), seen = rn && rn.lead !== 'forecast' && rn.v != null;
+    // Rain Now is stated once, in the summary below the chart (radar first, MWT-045); bar charts have no ring (owner, Dec 26)
+    const g = w.g, hrs = dayHrs(), cap = rainBandPos;
     timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 3, yStep: 1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
-      dots: seen ? [{ t: now, v: cap(rn.v), color: 'var(--ink)', r: 4.5, label: rn.head }] : [],
+      dots: [],
       aria: 'Expected rain by hour, in light, moderate and heavy bands',
       bars: [{ pts: hrs.map((t) => ({ t, v: cap(valueAt(g.qpf, t)) })), color: 'var(--line)', opacity: 0.85 }],
       foot: hrs.filter((t) => (t - d0) % (3 * HOUR) === 0).map((t) => { const pp = valueAt(g.pop, t); return { t: t + HOUR / 2, text: pp == null ? '' : Math.round(pp) + '%' }; }),
-      summary: () => (rn ? `<strong>${esc(rn.head)}</strong><span>${esc(rn.sub || '')}</span>` : ''),
+      summary: () => '',
       readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t), name = rainIntensity(q);
         return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }
