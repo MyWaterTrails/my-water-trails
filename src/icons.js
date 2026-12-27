@@ -31,6 +31,7 @@ export const I = {
   chev: s('<path d="m9 6 6 6-6 6"/>'),
   down: s('<path d="m6 9 6 6 6-6"/>'),
   up: s('<path d="m6 15 6-6 6 6"/>'),
+  left: s('<path d="m15 6-6 6 6 6"/>'),
   play: s('<path d="M8 5v14l11-7z"/>'),
   pause: s('<path d="M8 5v14M16 5v14"/>'),
   explore: s('<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/>'),

@@ -179,7 +179,10 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .linkrow:first-child{border-top:0}.linkrow strong{font-size:14px;font-weight:600;display:block}.linkrow .sub{display:block}
 .srclist{font-size:11px;line-height:1.5;color:var(--muted);margin:0;padding-left:16px}
 .iconbtn{min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;color:var(--muted)}
-.back{display:flex;align-items:center;gap:5px;border:0;background:none;color:var(--muted);font-size:12px;min-height:44px;padding:0 6px}
+/* Links on the notices screens (owner, Dec 27): Explore matches Less and More on the sheet; Show all is a real link, underlined, 44 px tall */
+.back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:13px;font-weight:600;min-height:44px;padding:0 8px 0 0;margin-left:-4px}
+.back .i{width:16px;height:16px}
+.textlink{display:inline-flex;align-items:center;min-height:44px;color:var(--act);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- nav ---------- */
 #nav{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--canvas);border-top:1px solid var(--border);padding:5px 12px max(8px,env(safe-area-inset-bottom))}
@@ -395,19 +398,18 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .notice .lvl{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
 .notice .lic{flex:none;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;text-transform:none}
 .notice .sum{font-size:14px;color:var(--nt-body,var(--ink))}.notice .meta{font-size:13px;font-weight:500;color:var(--nt-body,var(--ink))}.notice .src{font-size:12px;color:var(--nt-body,var(--ink));opacity:.85}
-.notice details.full summary{font-size:13px;font-weight:600;color:var(--nt-acc);cursor:pointer;margin-top:6px}
+.notice details.full summary{font-size:13px;font-weight:600;color:var(--nt-acc);cursor:pointer;min-height:44px;padding:12px 0;margin-bottom:-8px}
+.notice details.full p{color:var(--nt-body,var(--ink))}.notice details.full p+p{margin-top:12px}
 .notice.lv-warn{--nt-acc:#621717;--nt-body:#411E1D;background:#FDECEB;border-color:#C36261}.lv-warn .lic{background:#C36261}
 .notice.lv-adv{--nt-acc:#866206;--nt-body:#3B2F17;background:#FFF3D8;border-color:#866206}.lv-adv .lic{background:#B08425}
 .notice.lv-inf{--nt-acc:#1C6D9C;--nt-body:#184569;background:#DBEEFC;border-color:#4284B0}.lv-inf .lic{background:#4284B0}
 [data-theme=dark] .notice.lv-warn{--nt-acc:#FF969E;--nt-body:#DCE5E5;background:#621717;border-color:#C36261}
 [data-theme=dark] .notice.lv-adv{--nt-acc:#FFDC70;--nt-body:#DCE5E5;background:#634800;border-color:#D6AA4F}
 [data-theme=dark] .notice.lv-inf{--nt-acc:#79D1FF;--nt-body:#DCE5E5;background:#184569;border-color:#61A3D0}
-.notice[class*=lv-] .lvl{color:var(--nt-acc)}.notice[class*=lv-] h3{font-size:16px;color:var(--nt-title,inherit)}
+.notice[class*=lv-] .lvl{color:var(--nt-acc)}.notice[class*=lv-] h3{font-size:16px;color:var(--nt-body,inherit)}
 [data-theme=dark] .notice[class*=lv-] h3{color:#F7F9F8}
 .counts .badge.smp{align-self:flex-start;margin-top:4px;font-size:11px}
 .note.srcdiff{margin:8px 0 0}
-.exhead{display:flex;align-items:center;gap:10px}.exhead .badge{margin-top:10px}
-.notice .lvl .badge.smpl{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--nt-body,var(--muted));border-color:currentColor;font-weight:600}
 .gh{display:flex;align-items:center;gap:2px}.gh .iconbtn{min-width:40px;min-height:40px;margin:-6px 0}
 .lic2{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}.lic2>svg{width:24px;height:24px}.pmk{display:grid;place-items:center}.lic2 .pmk{width:30px;height:30px}.lic2 .pmk.data svg{width:14px;height:14px}
 .key .pmk{width:22px;height:22px}.key .pmk.data svg{width:12px;height:12px;padding:2px}.key .pmk.place i{width:11px;height:11px}

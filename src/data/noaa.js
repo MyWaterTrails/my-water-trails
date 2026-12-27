@@ -236,7 +236,7 @@ export async function obsLatest(s) {
  *  always reporting; Robbins Reef is in Upper New York Bay). CO-OPS english units: knots, direction FROM.
  *  Returns { id, name, rows: [{t, kt, gust, dir}] }. */
 export async function windToday(ids) {
-  return cached(`mwt14-wobs4-${ids.join('-')}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+  return cached(`mwt14-wobs4-${ids.join('-')}`, 5 * 60e3, async () => {
     const tried = [];
     for (const id of ids) {
       let j; try { j = await api({ product: 'wind', station: id, range: '24' }); } catch (e) { tried.push(id); continue; }
