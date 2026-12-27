@@ -10,6 +10,9 @@
 import { getJSON, nm, miles, TZ, HOUR } from '../util.js';
 import { AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
+// The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
+// The GitHub copy is the one that exists today; its job runs hours apart. The newer of the two is used.
+export const LIVE_URL = 'https://pub-6f43b74bab06453dac8b12bed9f8915d.r2.dev/notices.json';
 export const NOTICES_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/notices-data/notices.json';
 /** Where paddlers can look when the app cannot: the Coast Guard's own search page. */
 export const OFFICIAL_URL = 'https://www.navcen.uscg.gov/broadcast-notice-to-mariners-search?district=1';
@@ -191,4 +194,10 @@ export function readFile(j, last = null) {
   const good = checked.filter(Boolean);
   return { items, checked: good.length ? Math.min(...good) : null, bySource: checked, missing };
 }
-export const fetchNotices = () => getJSON(NOTICES_URL, { retries: 1, timeout: 15e3, cache: 'no-cache' });
+const madeAt = (j) => Date.parse(j?.generated) || 0;
+export async function fetchNotices(now = Date.now()) {
+  const live = await getJSON(LIVE_URL, { timeout: 10e3, cache: 'no-cache' }).catch(() => null);
+  if (live && now - madeAt(live) <= LATE_AFTER) return live;
+  const copy = await getJSON(NOTICES_URL, { retries: 1, timeout: 15e3, cache: 'no-cache' }).catch((e) => { if (live) return null; throw e; });
+  return madeAt(copy) > madeAt(live) ? copy : live;
+}
