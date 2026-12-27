@@ -5,6 +5,7 @@ Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
 import asyncio, json, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
+from overlap import OVER
 from playwright.async_api import async_playwright
 
 OUT = {}
@@ -25,6 +26,36 @@ async def open_page(p, w, h, dpr, mode='up', scheme='light'):
     await F.install(pg, mode)
     await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(4000)
     return b, ctx, pg, errs
+
+
+async def covers(pg, ok, tag, phone):
+    """No speed covers anything: at each sheet size and zoom, while scrubbing, while the zoom changes, and when the sheet moves (review, Dec 27)."""
+    bad, views, moving = [], 0, []
+    was = await pg.evaluate("window.__mwt.S.sheet")
+    async def look(name, into):
+        for x in await pg.evaluate(OVER): into.append(f'{name}: {x}')
+    for state in (('map', 'partial') if phone else ('partial',)):
+        await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", state)
+        for z in (10, 11, 12, 13.6, 14.6):
+            await pg.evaluate("(z)=>window.__mwt.getMap().jumpTo({zoom:z})", z); await pg.wait_for_timeout(1700); views += 1; await look(f'{state} zoom {z}', bad)
+            for step in range(1, 25, 3):  # the slider, 45 minutes a step, faster than the map settles
+                await pg.evaluate("(k)=>{const M=window.__mwt;M.set({t:Math.ceil(Date.now()/9e5)*9e5+k*9e5,exact:false})}", step); await pg.wait_for_timeout(60); await look(f'{state} zoom {z} step {step}', moving)
+            await pg.evaluate("window.__mwt.set({t:null})")
+    ok(f'{tag} no speed covers an arrow, speed, pin or button at any zoom or sheet size ({views} views)', not bad, str(bad[:6]))
+    ok(f'{tag} nor while scrubbing', not moving, str(moving[:6]))
+    away = []
+    await pg.evaluate("(()=>{const m=window.__mwt.getMap();m.jumpTo({zoom:14});m.easeTo({zoom:10.5,duration:900})})()")
+    for _ in range(5): await pg.wait_for_timeout(170); n = len(await pg.evaluate(OVER)); away.append(n)
+    await pg.wait_for_timeout(1700); end = await pg.evaluate(OVER)
+    ok(f'{tag} zooming out settles with nothing covered', not end, f'{end[:4]}, while moving {away}')
+    if phone:
+        for state in ('map', 'partial', 'expanded', 'partial', 'map'):
+            await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", state); await pg.wait_for_timeout(1300)
+            if state != 'expanded': await look(f'to {state}', bad)
+        ok(f'{tag} moving between the three sheet sizes leaves nothing covered', not bad, str(bad[:6]))
+    keep = await pg.evaluate("(()=>{const M=window.__mwt,f=JSON.stringify([M.S.focus,M.S.ref&&M.S.ref.id]);return f})()")
+    await pg.evaluate("(s)=>{window.__mwt.set({sheet:s,t:null});window.__mwt.getMap().jumpTo({zoom:13.6})}", was); await pg.wait_for_timeout(1700)
+    ok(f'{tag} the open place is the same after all that', keep == await pg.evaluate("(()=>{const M=window.__mwt,f=JSON.stringify([M.S.focus,M.S.ref&&M.S.ref.id]);return f})()"), keep[:120])
 
 
 async def checks(p, w, h, dpr):
@@ -82,6 +113,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} one arrow style for stations and the harbor model', len(looks) == 1, str(looks))
     bat = await ev("(()=>{const e=[...document.querySelectorAll('.mk.cur')].find(x=>/^The Battery/.test(x.getAttribute('aria-label')));return e?[+e.querySelector('.arw').dataset.dir,e.getAttribute('aria-label')]:null})()")
     ok(f"{tag} a main station's arrow points NOAA's own way, not along the average line", bat is None or 'Slack' in bat[1] or (round(bat[0]) in (65, 245) and 'about' not in bat[1]), str(bat))
+    if not getattr(checks, 'covered', None): checks.covered = True; await covers(pg, ok, tag, w < 900)
     sizes = await ev("[...document.querySelectorAll('.mk.cur:not(.compact)')].map(e=>e.getBoundingClientRect().width)")
     small = await ev("[...document.querySelectorAll('.mk.cur.compact')].map(e=>e.getBoundingClientRect().width)")
     ok(f'{tag} an arrow with no room for its speed is small, never hidden', all(17 <= w <= 19 for w in small), str(small))

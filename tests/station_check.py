@@ -105,7 +105,7 @@ async def main():
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
     n = slacks = none = 0; dv, dd = [], []; wrong = []
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
-        s = st[i]; ref = noaa(s, min(times.values())); evs = None if ref else noaa_events(s, min(times.values())); row = []
+        s = st[i]; ref = noaa(s, min(times.values())); hevs = noaa_events(s, min(times.values())); evs = None if ref else hevs; row = []
         for k, t in times.items():
             r = rec.get(k); a = None if not r else (0.0 if r.get('shape') == 'bar' else float(r['text'].replace('<', '').split()[0]), r.get('dir'), r.get('shape'))
             o = None
@@ -114,6 +114,10 @@ async def main():
             if a and a[2] != 'bar' and not turn(r['turn'], a[1]) <= 0.5: wrong.append(f"{s['name']} {k}: drawn at {r['turn']} degrees, label says {a[1]}")
             if not a and ref: wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")
             if a and not ref and evs: o = between(evs, t)
+            if ref and a and a[2] == 'bar':  # within 7.5 minutes of a published Slack the app says Slack, if NOAA's flow at the Slack itself is a quarter knot or less
+                near = [x for x, k2, _, _ in (hevs or []) if k2 == 'slack' and abs(x - t) < 450000]
+                if near: o = ref[min(ref, key=lambda x: abs(x - near[0]))]
+            if ref and a and a[2] != 'bar' and k == 'slack' and any(k2 == 'slack' and abs(x - t) < 450000 for x, k2, _, _ in (hevs or [])): print(f"MOVING AT SLACK {s['name']}: {r['label']} | NOAA {o}")
             if a and o == 'slack': n += 1; slacks += 1; wrong += [f"{s['name']} {k}: app {a[:2]}, NOAA publishes Slack"] if a[2] != 'bar' else []; o = None
             elif a and o:
                 n += 1; bar = a[2] == 'bar'

@@ -3,6 +3,7 @@
 arrows and no readable speed fails, at every zoom. Usage: python3 tests/badge_zooms.py [phone|desktop]   (needs network; writes tests/out/)"""
 import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
+from overlap import OVER
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 PLACES = {'brooklyn-bridge-park': [-74.0005, 40.6975], 'governors-island': [-74.0160, 40.6890], 'east-river': [-73.9720, 40.7300],
@@ -34,7 +35,7 @@ async def view(pg, c, z):
     await pg.wait_for_timeout(1800)
 
 async def main():
-    only, known, errs = sys.argv[1:], [], []
+    only, known, errs, covered = sys.argv[1:], [], [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for tag, (w, h) in SIZES.items():
@@ -45,6 +46,7 @@ async def main():
                 await view(pg, c, z); r = await pg.evaluate(COUNT); fail = r['arrows'] and not r['readableSpeeds']
                 print(f"{'NO SPEED TO READ' if fail else 'MEASURED'} · {name} · {tag} · {state} · zoom {z}: {json.dumps(r)}")
                 if fail and r['arrows'] >= 3 and not state.startswith('expanded'): known.append(f'{name} {tag} {state} zoom {z}')
+                for x in ([] if state.startswith('expanded') else await pg.evaluate(OVER)): covered.append(f'{name} {tag} {state} zoom {z}: {x}')
                 await pg.screenshot(path=OUT / f"speeds-{name}-{tag}-{state.replace(' ', '-')}-z{z}.png")
             first = 'map' if tag == 'phone' else 'partial'
             await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", first)
@@ -62,6 +64,7 @@ async def main():
             await ctx.close()
         await b.close()
     print(f'{len(known)} views have three or more station arrows and no readable speed', known)
-    print('page errors:', errs or 'none'); sys.exit(1 if errs or known else 0)
+    print(f'{len(covered)} speeds cover something or are cut off'); print('\n'.join('  COVERS ' + x for x in covered[:60]))
+    print('page errors:', errs or 'none'); sys.exit(1 if errs or known or covered else 0)
 
 asyncio.run(main())

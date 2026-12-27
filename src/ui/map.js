@@ -93,6 +93,8 @@ export function initMap(status) {
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', () => { probeMemo = null; declutter(); });
+  // while the zoom changes arrows close in on each other: speeds that would overlap are put away as it happens
+  map.on('zoom', () => { const n = performance.now(); if (n - zoomT > 80) { zoomT = n; layoutSpeeds(true); } });
   let recheck = 0;
   map.on('idle', () => {
     probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); supSoon();
@@ -159,7 +161,7 @@ export function renderMap() {
       size = Math.round(32 + 14 * Math.min(1, c.kt / 3.5)); // 32 px at slack-ish speeds up to 46 px at 3.5 kt and over (decision, Dec 17)
       const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
       html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${sp}</span>`;
-      label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
+      label = `${nmS}: ${c.type ? c.type + ' ' : ''}${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
     }
     setSize(el, size);
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
@@ -206,11 +208,13 @@ export function renderMap() {
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
   refreshModelValues();
-  // a new selection or place gets its speed at once; while scrubbing the same arrows keep theirs until the slider rests
-  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); }
+  // a new selection or place gets its speed at once. While you scrub or play, the same arrows keep theirs, and a speed that
+  // would come to cover something moves to another side or is put away; new ones appear when the slider rests
+  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
+  laidT = T;
   orient(); declutter(); supSoon();
 }
-let supT = null, laidFor = '';
+let supT = null, laidFor = '', laidT = null, zoomT = 0;
 const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { probeMemo = null; placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
 /** An arrow's full size, by speed. It is drawn smaller while there is no room for its speed. */
 const setSize = (el, size) => { el.dataset.size = size; el.style.setProperty('--s', (el.classList.contains('compact') ? SMALL : size) + 'px'); };
@@ -398,9 +402,9 @@ function peakOf(ev) { if (!peaks.has(ev)) peaks.set(ev, Math.max(0, ...ev.map((e
 const byPriority = (a, z) => (z.classList.contains('sel') - a.classList.contains('sel')) || (+z.dataset.focus - +a.dataset.focus) || (+z.dataset.h - +a.dataset.h) || (+z.dataset.peak - +a.dataset.peak || 0);
 /** Gives each arrow its full size and speed where they fit, and draws it small where they don't (rules in speeds.js). */
 let sheetPad = 0;
-function layoutSpeeds() {
+function layoutSpeeds(hold = false) {
   if (!map || !ready) return;
-  const box = map.getContainer().getBoundingClientRect(), b = map.getBearing(), probe = waterProbe();
+  const box = map.getContainer().getBoundingClientRect(), b = map.getBearing(), probe = hold ? null : waterProbe();
   const rect = (e, m = 0) => { const r = e.getBoundingClientRect(); return { l: r.left - box.left - m, r: r.right - box.left + m, t: r.top - box.top - m, b: r.bottom - box.top + m }; };
   const shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
   for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#map-badge'), document.querySelector('#net'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
@@ -408,13 +412,13 @@ function layoutSpeeds() {
   const item = (id, m, model) => {
     const el = m.getElement(), a = el.querySelector('.arw'), l = el.querySelector('.lbl'); if (!a || !l) return null;
     const size = +el.dataset.size || 32, at = (ll) => { const p = map.project(ll || m._orig); return { x: p.x, y: p.y }; };
-    return { id, m, model, top: el.classList.contains('sel') || el.dataset.focus === '1', full: at(m._full), small: at(m._small), ext: reach(shapeOf(a), size, +a.dataset.dir - b), ...badgeSize(l) };
+    return { id, m, model, had: el.dataset.bside && !el.classList.contains('compact') ? el.dataset.bside : null, top: el.classList.contains('sel') || el.dataset.focus === '1', full: at(m._full), small: at(m._small), ext: reach(shapeOf(a), size, +a.dataset.dir - b), ...badgeSize(l) };
   };
   const st = [...markers.cur].sort((x, y) => byPriority(x[1].getElement(), y[1].getElement())).map(([id, m]) => item(id, m, false));
   const md = [...markers.model].filter(([, m]) => !m.getElement().classList.contains('still')).sort((x, y) => byPriority(x[1].getElement(), y[1].getElement())).map(([id, m]) => item(id, m, true));
   const items = [...st, ...md].filter(Boolean), H = box.height, W = box.width;
   const dry = (r) => { let n = 0; for (const x of [r.l, (r.l + r.r) / 2, r.r]) for (const y of [r.t, r.b]) if (probe(x, y) === false) n++; return n / 6; };
-  const plan = planSpeeds({ items, view: { l: 4, t: 4, r: W - 4, b: H - sheetPad - 4 }, blocked, dry });
+  const plan = planSpeeds({ hold, items, view: { l: 4, t: 4, r: W - 4, b: H - sheetPad - 4 }, blocked, ...(hold ? {} : { dry }) });
   for (const o of items) {
     const p = plan.get(o.id), el = o.m.getElement();
     el.classList.toggle('compact', !p.full); if (o.model) el.classList.toggle('off', p.off);

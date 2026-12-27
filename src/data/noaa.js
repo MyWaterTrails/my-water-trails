@@ -134,7 +134,7 @@ function flowAt(series, t) {
 // At a published Slack the flow along the channel stops, but water can still move across it. NOAA calls a quarter knot or less
 // weak and variable, so above that the arrow and its speed stay on the map instead of a Slack bar.
 const SLACK_MAX_KT = 0.25;
-/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source, axis} or null. kt and dir are NOAA's
+/** Current at time t for a station: {kt, type: flood|ebb|slack, or null when it runs across the channel, dir (TO), estimated, source, axis} or null. kt and dir are NOAA's
  *  own speed and direction where NOAA gives them; axis is the signed flood and ebb part, which the chart line draws.
  *  Order: a published Slack within this 15-minute step; NOAA's 6-minute series; the Table 3 estimate between events. */
 export function currentAt(s, pred, t) {
@@ -143,8 +143,9 @@ export function currentAt(s, pred, t) {
   const floodDir = ev.map((e) => e.fd).find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   const exact = ev.find((e) => e.t === t);
   const slack = exact?.ty === 'slack' ? exact : ev.find((e) => e.ty === 'slack' && Math.abs(e.t - t) < HALF_STEP);
-  const flow = flowAt(series, t), moving = flow && flow.kt > SLACK_MAX_KT;
-  if (slack && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: false, source: 'event', event: slack };
+  // judged at the Slack itself: near it a strong current is already building, and that step still says Slack (decision, Dec 17)
+  const flow = flowAt(series, t), moving = flow && flow.kt > SLACK_MAX_KT, turn = slack && flowAt(series, slack.t);
+  if (slack && !(turn && turn.kt > SLACK_MAX_KT)) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: false, source: 'event', event: slack };
   let v, row = exact, estimated = false, source = 'event';
   if (exact) v = exact.v;
   else {
@@ -160,8 +161,9 @@ export function currentAt(s, pred, t) {
   }
   if (!Number.isFinite(v)) return null;
   if (Math.abs(v) < 0.05 && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
-  // at the exact turn it takes the name of what comes next
-  const turn = Math.abs(v) < 0.005 && ev.find((e) => e.t > t && e.ty !== 'slack'), type = turn ? turn.ty : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
+  // Flood and Ebb name the flow along the channel. When most of the water moves across it, as around some Slacks, neither
+  // word is true: type is null and only the speed and direction are given (Dimond Reef at Slack, Dec 27: 0.44 kt toward E).
+  const type = flow && Math.abs(v) < 0.5 * flow.kt ? null : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   if (dir == null) return null;
