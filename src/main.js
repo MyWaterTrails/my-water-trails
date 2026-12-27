@@ -104,32 +104,13 @@ function noticeCard(a) {
     <p class="meta">Until ${esc(until)}${where ? `<br>${esc(where)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
     ${a.desc && a.desc.replace(/\s+/g, ' ').trim().length > what.length + 20 ? `<details class="full"><summary>Full alert</summary><p>${esc(a.desc)}</p></details>` : ''}</article>`;
 }
-// Example notices for testing (decision, Dec 19): one real recent notice per level, from the Figma "Notice card"
-// examples, so every level is visible even when NWS has no active alert. Always under their own heading, after the live
-// content, and stated as examples, never as current alerts. Remove after testing (EXAMPLES_ON).
-const EXAMPLES_ON = true;
-const NOTICE_EXAMPLES = [
-  { cls: 'warn', label: 'Warning', type: 'Safety zone', title: 'No entry near Pier 66, Hudson River', sum: 'Coast Guard safety zone for Hudson Tunnel Project construction. Vessels and people may not enter unless the Captain of the Port, New York, authorizes it.', when: 'Through Sat, Jan 20, 2029', where: 'Hudson River, Manhattan · near Pier 66', src: 'US Coast Guard · Federal Register 2026-09145' },
-  { cls: 'adv', label: 'Advisory', type: 'Small Craft Advisory', title: 'Small Craft Advisory', sum: 'West winds 10 to 15 kt and seas 3 to 5 ft. Conditions will be hazardous to small craft.', when: 'Fri, Dec 18, 5 PM to Sat, Dec 19, 6 AM (ended)', where: 'Sandy Hook, NJ to Montauk Point, NY, out 20 nm', src: 'National Weather Service, Upton, NY' },
-  { cls: 'adv', label: 'Advisory', type: 'Aid to navigation', title: 'Erie Basin Entrance Light 2 extinguished', sum: 'Reported to the Coast Guard, not yet verified. Mariners are urged to use caution in the area.', when: 'Since Mon, Nov 23 · until further notice', where: 'Erie Basin, Red Hook, Brooklyn', src: 'US Coast Guard Sector New York · BNM 0573-26' },
-  { cls: 'inf', label: 'Information', type: 'Bridge', title: 'Pulaski Bridge out of service', sum: 'The drawbridge is out of service after a truck hit one of its warning gates. No estimated return to service.', when: 'Since Tue, Nov 17 · until further notice', where: 'Newtown Creek, between Brooklyn and Queens', src: 'US Coast Guard Sector New York · BNM 0566-26' },
-];
-const exampleCard = (e) => `<article class="notice lv-${e.cls} example" aria-label="Sample data: ${esc(e.title)}"><div class="lvl"><span class="lic" aria-hidden="true">${e.cls === 'inf' ? 'i' : '!'}</span>${e.label} · ${esc(e.type)}<span class="badge smpl">Sample data</span></div>
-    <h3>${esc(e.title)}</h3><p class="sum">${esc(e.sum)}</p><p class="meta">${esc(e.when)}<br>${esc(e.where)}</p><p class="src">${esc(e.src)}</p></article>`;
-function examplesHTML() {
-  if (!EXAMPLES_ON) return '';
-  // directly under the Notifications title, each card badged Sample data (decision, Dec 19)
-  return `<div class="exhead"><h2 style="font-size:17px;margin:14px 0 4px">Example notices</h2><span class="badge smpl">Sample data</span></div>
-    <p class="sub">Recent real notices, one for each level, so you can see how they look. Shown as of Dec 18 and not checked since: for what is in effect now, see the live alerts below and the Coast Guard.</p>${NOTICE_EXAMPLES.map(exampleCard).join('')}
-    <h2 style="font-size:17px;margin:22px 0 4px">${'Live from NWS'}</h2>`;
-}
 function notificationsHTML(marineOnly = false) {
   const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine notices</h3><p>The National Weather Service has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>';
   return `<button class="back" id="n-back">‹ Explore</button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
     <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
     ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
-    ${examplesHTML()}
+    <h2 style="font-size:17px;margin:14px 0 4px">Live from NWS</h2>
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }

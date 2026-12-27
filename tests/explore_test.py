@@ -211,7 +211,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} marine card: vessel counts labelled Sample, notices live', smp == 2 and 'not live traffic' in mt and 'Vessels reported' in mt, mt[:160])
     mc = await ev("document.querySelector('#m-notices strong').textContent")
     await ev("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(500)
-    mv = await ev("(()=>({hash:location.hash,h1:document.querySelector('#screen h1').textContent,n:document.querySelectorAll('#screen article.notice:not(.example)').length,all:(document.getElementById('n-all')||{}).textContent||'',txt:document.getElementById('screen').textContent}))()")
+    mv = await ev("(()=>({hash:location.hash,h1:document.querySelector('#screen h1').textContent,n:document.querySelectorAll('#screen article.notice').length,all:(document.getElementById('n-all')||{}).textContent||'',txt:document.getElementById('screen').textContent}))()")
     ok(f'{tag} marine notices: the count matches the notices it opens; land alerts (heat, winter storm) stay out', mv['hash'] == '#notifications-marine' and mv['h1'] == 'Marine notices' and str(mv['n']) == mc and 'Heat Advisory' not in mv['txt'] and 'Show all NWS alerts (6)' in mv['all'] and 'Winter Storm' not in mv['txt'], str({k: v for k, v in mv.items() if k != 'txt'}) + ' count ' + mc)
     await ev("document.getElementById('n-all').click()"); await pg.wait_for_timeout(500)
     ok(f'{tag} marine notices: Show all opens every NWS alert', await ev("location.hash") == '#notifications' and 'Heat Advisory' in await ev("document.getElementById('screen').textContent"))
@@ -347,12 +347,12 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} nav Explore, Route, Trip, Settings', nav == ['Explore', 'Route', 'Trip', 'Settings'], str(nav))
     await pg.click('#c-bell'); await pg.wait_for_timeout(400)
     ok(f'{tag} notifications show live NWS alerts', 'Small Craft Advisory' in await ev("document.getElementById('screen').textContent"))
-    nl = await ev("[...document.querySelectorAll('#screen article.notice:not(.example)')].map(a=>({c:a.className,l:a.querySelector('.lvl').textContent,bg:getComputedStyle(a).backgroundColor}))")
+    nl = await ev("[...document.querySelectorAll('#screen article.notice')].map(a=>({c:a.className,l:a.querySelector('.lvl').textContent,bg:getComputedStyle(a).backgroundColor}))")
     lv = [x['l'].lstrip('!i').split(' · ')[0] for x in nl]
     ok(f'{tag} notifications: official NWS types, Warning, Watch, Advisory, Statement, in that order', lv == ['Warning', 'Warning', 'Watch', 'Advisory', 'Advisory', 'Statement'] and len({x['bg'] for x in nl}) == 3, str(lv))
-    ex = await ev("(()=>{const h=[...document.querySelectorAll('#screen h2')].map(e=>e.textContent);const c=[...document.querySelectorAll('#screen article.example')].map(a=>a.className.split('lv-')[1].split(' ')[0]);return {h,c}})()")
-    ok(f'{tag} notifications: example notices for every level, first under the title, each badged Sample data', ex['h'][0] == 'Example notices' and set(ex['c']) == {'warn', 'adv', 'inf'} and await ev("[...document.querySelectorAll('#screen article.example')].every(a=>a.querySelector('.badge.smpl'))"), str(ex))
-    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice:not(.example)')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
+    ex = await ev("(()=>{const s=document.querySelector('#screen');return {h:[...s.querySelectorAll('h2')].map(e=>e.textContent),t:/Sample data|Example notices|Pier 66|Pulaski|Erie Basin/.test(s.textContent)}})()")
+    ok(f'{tag} notifications: only live notices, no samples (owner, Dec 27)', ex['h'][0] == 'Live from NWS' and not ex['t'], str(ex))
+    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
     await ev("location.hash='explore'"); await pg.wait_for_timeout(300)
     if mobile:
         # sheet drag: from partial, drag the handle up -> expanded, then down -> map
