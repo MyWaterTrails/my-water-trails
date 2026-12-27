@@ -49,7 +49,7 @@ async def back_main():
         await pg.goto(F.BASE + '#notifications'); await pg.wait_for_timeout(1500)
         await pg.evaluate("window.__mwt.set({})")  # redraw while open
         await pg.click('#n-back'); await pg.wait_for_timeout(600)
-        print('after one Back tap:', await pg.evaluate("location.hash"), '(expect #settings)'); await b.close()
+        print('after one Explore tap, opened from Settings:', await pg.evaluate("location.hash"), '(expect #explore)'); await b.close()
 
 async def all_tests():
     await main(); await back_main()
