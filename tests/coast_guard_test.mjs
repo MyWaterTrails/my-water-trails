@@ -72,7 +72,7 @@ const T = (id) => one(id).title, U = (id) => one(id).sum;
 check('light out', T('bnm:0614-26') === 'Poorhouse Flats Range Rear Light out', T('bnm:0614-26'));
 check('not verified is said', /not yet verified/.test(U('bnm:0573-26')) && /^Confirmed off station/.test(U('bnm:0557-26')), [U('bnm:0573-26'), U('bnm:0557-26')]);
 check('LB reads Lighted Buoy, RC stays RC', T('bnm:0586-26') === 'Ambrose Channel Lighted Buoy 10 off station' && T('bnm:0548-26') === 'Runway Channel Junction Lighted Buoy RC out', [T('bnm:0586-26'), T('bnm:0548-26')]);
-check('winter removals are not faults', T('bnm:0569-26') === '6 buoys and lights, Hudson River: removed for the winter' && one('bnm:0569-26').list.length === 6, one('bnm:0569-26'));
+check('winter removals are not faults', T('bnm:0569-26') === '6 buoys and lights, Hudson River: removed for the winter', one('bnm:0569-26'));
 check('bridges: blue, named, no claim about passage', noticeNow(one('bnm:0566-26'), T0).level === 'inf' && T('bnm:0566-26') === 'Pulaski Bridge out of service' && !/kayak|pass/i.test(U('bnm:0566-26')), one('bnm:0566-26'));
 check('bridge lights', T('bnm:0581-26') === 'Newburgh-Beacon Bridge lights out' && T('bnm:0604-26') === 'Raritan River Draw Bridge out of service', [T('bnm:0581-26'), T('bnm:0604-26')]);
 const bridge = (text, place = '') => readNotice({ id: 'bnm:1', kind: 'bridge', place, text }), dead = bridge('1. The Greenpoint Ave Bridge is currently stuck in the down position. No ETR at this time.', 'Newtown Creek');
@@ -83,8 +83,34 @@ check('a bridge notice the app cannot read says only that there is one', bridge(
 check('a radius in feet keeps its unit', /within 1,000 feet of the fireworks barge/.test(readNotice({ ...raw('bnm:0609-26'), text: 'BARGE-BASED FIREWORKS DISPLAY. ALL WATERS WITHIN A 1,000-FOOT RADIUS OF THE BARGE' }).sum));
 check('part-time zone: amber, says so', noticeNow(one('fr:2026-23567'), T0).level === 'adv' && /enforced only during the work/.test(noticeNow(one('fr:2026-23567'), T0).when[0]), noticeNow(one('fr:2026-23567'), T0));
 check('a notice with its own end time leaves the list then', noticeNow(one('bnm:0316-26'), at('2026-12-29T00:42:00Z')).gone && !noticeNow(one('bnm:0316-26'), T0).gone);
-check('no reporter, phone number or email anywhere', !/example|\d{3}[-. )]+\d{3}[-. ]\d{4}|reported by|@/i.test(JSON.stringify(items)));
+check('no reporter, phone number or email anywhere', !/example|\d{3}[-. )]+\d{3}[-. ]\d{4}|@/i.test(JSON.stringify(items)));
 check('View notice links go only to the official sites', items.every((x) => !x.url || /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(x.url)) && readNotice({ ...raw('bnm:0614-26'), url: 'https://example.com/x' }).url === null);
+
+// ---------- the notice's own words ----------
+const { noticeLines, LEFT_OUT } = await import('../src/data/noticeText.js');
+const flat = (t) => t.replace(/\s+/g, ' ').trim(), bnm = FILE.notices.filter((n) => n.id.startsWith('bnm:'));
+check('every Coast Guard notice can be read in its card', items.every((x) => x.text.length > 0));
+check('every line is the notice\'s own words in order, apart from what was left out', bnm.every((n) => {
+  const full = flat(n.text); let from = 0;
+  return one(n.id).text.every((l) => l.split(LEFT_OUT).every((x) => { const w = x.trim().replace(/^POC:$/, 'POC'), i = full.indexOf(w, from); if (i < 0) return false; from = i + w.length; return true; }));
+}), bnm.filter((n) => !one(n.id).text.every((l) => l.split(LEFT_OUT).every((x) => flat(n.text).includes(x.trim())))).map((n) => one(n.id).text));
+check('a notice with no reporter is not changed at all', bnm.filter((n) => !/narrative|poc|example/i.test(n.text)).every((n) => one(n.id).text.join(' ') === flat(n.text)));
+check('numbered lines stand apart', one('bnm:0557-26').text.length === 6 && one('bnm:0557-26').text.every((l, i) => l.startsWith(`${i + 1}.`)), one('bnm:0557-26').text);
+for (const [name, line, want] of [
+  ['a name with an initial', '5. NARRATIVE: REPORTED BY PAT A. ROCK. BUOY IS OFF STATION / NOT VERIFIED', '5. NARRATIVE: REPORTED BY [contact left out]. BUOY IS OFF STATION / NOT VERIFIED'],
+  ['a name before "reported"', '4. NARRATIVE: PAT EXAMPLE REPORTED THE LIGHT IS OUT (UNVERIFIED).', '4. NARRATIVE: [contact left out] REPORTED THE LIGHT IS OUT (UNVERIFIED).'],
+  ['a first name only', '4. Narrative: Reported by Pat Not Verified.', '4. Narrative: Reported by [contact left out] Not Verified.'],
+  ['a title and a surname that is also a word', '4. NARRATIVE: MR. GREEN REPORTS THE BUOY MISSING', '4. NARRATIVE: [contact left out] REPORTS THE BUOY MISSING'],
+  ['a vessel and its phone', '5. NARRATIVE: REPORT NOT VERIFIED R/S TUG PAT EXAMPLE 212-555-0100', '5. NARRATIVE: REPORT NOT VERIFIED [contact left out]'],
+  ['a phone with no marks', '4. NARRATIVE: 2125550100 PAT EXAMPLE REPORTS LIGHT OUT', '4. NARRATIVE: [contact left out] REPORTS LIGHT OUT'],
+  ['a point of contact', '8. POC: BM1 PAT EXAMPLE (212) 555-0100', '8. POC: [contact left out]'],
+  ['an office is not a person', '5. NARRATIVE: REPORT NOT VERIFIED (REPORTED BY CG STA NY)', '5. NARRATIVE: REPORT NOT VERIFIED (REPORTED BY CG STA NY)'],
+  ['the Captain of the Port is not a person', 'VESSELS MAY NOT ENTER UNLESS AUTHORIZED BY THE CAPTAIN OF THE PORT', 'VESSELS MAY NOT ENTER UNLESS AUTHORIZED BY THE CAPTAIN OF THE PORT']]) {
+  check(`left out: ${name}`, noticeLines(line).join(' ') === want, noticeLines(line));
+}
+const mail = noticeLines('CONTACT PAT EXAMPLE AT 212-555-0100 OR PAT@EXAMPLE.COM BEFORE ENTERING THE SAFETY ZONE').join(' ');
+check('left out: a name, phone and email in the middle of a notice', !/pat|example|555|@/i.test(mail) && /BEFORE ENTERING THE SAFETY ZONE$/.test(mail), mail);
+check('no text: nothing to open, and no error', noticeLines(null).length === 0 && noticeLines('  ').length === 0);
 
 // ---------- 4. where ----------
 const near = (id) => ids(sortNotices(items, placeById[id], T0).near);
@@ -117,7 +143,7 @@ net.calls = 0; const list0 = S.cg; await pass(15 * MIN);
 check('asked for again every 5 minutes; no change, no redraw', net.calls === 3 && S.cg === list0, net.calls);
 net.file = null; await pass(40 * MIN);
 check('checks fail: the list stays and is called late', S.cg === list0 && checkedAt(S.cg.checked).late && checkedAt(S.cg.checked).ago === '1 hr 15 min' && noticesNearby(PIER4) === 6, [checkedAt(S.cg.checked), noticesNearby(PIER4)]);
-check('the list is saved on the device without free text', !/example|555-0100|narrative/i.test(localStorage.getItem('mwt14-cg2')) && JSON.parse(localStorage.getItem('mwt14-cg2')).items.length === items.length);
+check('the list is saved on the device without a reporter', !/example|555-0100/i.test(localStorage.getItem('mwt14-cg2')) && JSON.parse(localStorage.getItem('mwt14-cg2')).items.length === items.length);
 const failed = structuredClone(FILE); failed.generated = new Date(Date.now()).toISOString(); failed.sources[1].ok = false; failed.notices = failed.notices.filter((n) => n.id.startsWith('fr:'));
 net.file = failed; await pass(5 * MIN);
 check('one source fails in a new file: its notices and its old time stay', S.cg.items.length === items.length && S.cg.checked === MADE && noticesNearby(PIER4) === 6, [S.cg.items.length, S.cg.checked]);

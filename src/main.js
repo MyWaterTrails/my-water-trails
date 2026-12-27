@@ -68,6 +68,12 @@ function renderNotices(always = true) {
   scr.scrollTop = y;
   scr.querySelector('#n-back')?.addEventListener('click', toExplore);
   scr.querySelector('#cg-retry')?.addEventListener('click', retryCoastGuard);
+  // Close ends a long read where it began: at the card's own row, in view and with focus
+  $$('[data-close]', scr).forEach((b) => b.addEventListener('click', () => {
+    const d = b.closest('details'), row = d.querySelector('summary'), top = d.closest('.notice').getBoundingClientRect().top - scr.getBoundingClientRect().top;
+    d.open = false; if (top < 0) scr.scrollTop += top - 12;
+    row.focus({ preventScroll: true });
+  }));
 }
 /** Keyboard and screen reader focus on the notices screens (owner, Dec 27). The screen covers Explore, so Explore cannot be
  *  reached behind it. Focus starts at the screen's title, and goes back to the button that opened it. Not on the first load. */
@@ -131,15 +137,22 @@ function noticeCard(a) {
     <p class="meta">${esc(alertWhen(a))}${place ? `<br>${esc(place)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
     ${full.join(' ').length > what.length + 20 ? `<details class="full" data-k="${esc(a.id)}"><summary data-f="${esc(a.id)}">Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
 }
+/** The notice itself, opened inside its card (owner, Dec 27: "Expand in the card"). Close stays in view while a long one is read.
+ *  The file holds only the dates of a Federal Register rule, so there the link goes to the full rule. */
+function readHTML(o) {
+  const id = esc(o.id), what = o.rule ? "Read the rule's dates" : 'Read the notice', name = o.rule ? 'Full rule, Federal Register' : 'Original at the Coast Guard';
+  const link = o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${id}" aria-label="${name}: ${esc(o.now.title)}. Opens in a new tab">${name}</a>` : '';
+  if (!o.text?.length) return link ? `<div class="ntbar">${link}</div>` : '';
+  return `<details class="full nt" data-k="n-${id}"><summary data-f="n-${id}" aria-label="${what}: ${esc(o.now.title)}">${what}</summary>${o.text.map((x) => `<p>${esc(x)}</p>`).join('')}<div class="ntbar">${link}<button data-close data-f="c-${id}" aria-label="Close: ${esc(o.now.title)}">Close ${I.up}</button></div></details>`;
+}
 /** Coast Guard notice, in the same card as an NWS alert. Written from facts (data/uscg.js), never from the notice's own free text. */
 function cgCard(o, grouped = false) {
   const cls = o.now.level, label = { warn: 'Warning', adv: 'Advisory', inf: 'Information' }[cls];
-  return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</div>
+  return `<article class="notice lv-${cls}" data-cg><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</div>
     <h3>${esc(o.now.title)}</h3><p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
     ${o.now.unsure ? `<p class="meta"><span class="flag">Hours not confirmed</span></p>${o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}` : ''}
     <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure || grouped === true ? '' : '<p class="meta"><span class="flag">Location not confirmed</span></p>'}
-    ${o.list ? `<details class="full" data-k="${esc(o.id)}"><summary data-f="${esc(o.id)}">All ${o.list.length}</summary><p>${o.list.map(esc).join('<br>')}</p></details>` : ''}
-    <div class="foot"><span class="src">${esc(o.src)}</span>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${esc(o.id)}" aria-label="View notice: ${esc(o.now.title)}. Opens the Coast Guard's own notice">View notice ${I.ext}</a>` : ''}</div></article>`;
+    <p class="src">${esc(o.src)}</p>${readHTML(o)}</article>`;
 }
 const secHead = (title, note, old) => `<div class="nhead${old ? ' old' : ''}"><h2>${title}</h2><span>${esc(note)}</span></div>`;
 const cgState = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" id="cg-retry" data-f="cg-retry">Try again</button><a class="textlink" href="${esc(OFFICIAL_URL)}" target="_blank" rel="noopener noreferrer">Coast Guard notices online</a></div></div>`;

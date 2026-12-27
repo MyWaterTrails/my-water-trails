@@ -5,9 +5,10 @@
 // Three rules (strategy, Dec 26):
 //  - Never fill in what a notice does not say. Hours that cannot be read say so; a failed check never reads as zero.
 //  - The words of a report can hold the name and phone number of whoever called it in. They are never shown or saved: cards
-//    are written from the facts read here, and the official notice is one tap away.
+//    are written from the facts read here, and "Read the notice" shows the words with the reporter left out (noticeText.js).
 //  - A notice belongs to a place. Those within NEAR_MI of it come first; the rest stay one tap away.
 import { getJSON, nm, miles, localMidnight, TZ, HOUR } from '../util.js';
+import { noticeLines } from './noticeText.js';
 import { AID_AT, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
 // The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
@@ -99,14 +100,14 @@ function hoursQuoted(t) {
 }
 
 const UNREAD = 'We could not confirm the hours, so read the notice before you go.';
-/** One notice from the file, as the facts a card needs. No free text from the notice is kept. */
+/** One notice from the file, as the facts a card needs, and its text with whoever reported it left out. */
 export function readNotice(n) {
   const t = String(n.text || ''), names = (n.aids || []).map(aidName), water = waterName(n.place), rule = RULES[n.id], fr = String(n.id).startsWith('fr:');
   const at = locate(n), zone = n.kind === 'zone', name = zone && /fireworks?/i.test(n.title) ? 'Fireworks safety zone' : n.title;
   const url = /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(n.url || '') ? n.url : null;
   const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${n.number ? ` · ${n.number}` : ''}`,
     issued: n.issued || null, starts: n.starts || null, ends: n.ends || null, retires: n.message_ends || null, sureTime: n.time_confirmed !== false, partTime: (n.checks || []).includes('enforced_part_time'), noEntry: !!n.no_entry,
-    pts: at.pts || null, outside: !!at.outside, sure: at.sure, rough: !!at.rough, where: rule?.where || water || n.area || '' };
+    pts: at.pts || null, outside: !!at.outside, sure: at.sure, rough: !!at.rough, text: noticeLines(t, [n.place, n.title, ...(n.aids || [])]), rule: fr, where: rule?.where || water || n.area || '' };
   if (zone) {
     o.type = /regulated navigation/i.test(n.title) ? 'Regulated area' : 'Safety zone';
     if (/security/i.test(n.title)) o.type = 'Security zone';
@@ -140,7 +141,6 @@ export function readNotice(n) {
     o.title = `${one ? names[0] : `${names.length} buoys and lights, ${water || same}`}${c ? `${one ? '' : ':'} ${c}` : ''}`;
     o.sum = /removed|taken out/.test(c || '') ? `The Coast Guard has ${c === 'removed for the winter' ? 'taken ' + (one ? 'it' : 'them') + ' out for the winter' : 'taken ' + (one ? 'it' : 'them') + ' out'}.`
       : c ? `${yes ? 'Confirmed' : 'Reported'} ${PLAIN[c] || c}${no ? ', not yet verified' : ''}. Mariners are urged to use caution in the area.` : 'Read the notice for what changed.';
-    if (!one) o.list = names;
   } else {
     o.type = n.type || { 'marine-event': 'Marine event', 'marine-work': 'Marine work' }[n.kind] || 'Notice';
     o.title = `${o.type}${water ? `, ${water}` : ''}`; o.sum = 'The Coast Guard has issued a notice here. Open it for the details.';
