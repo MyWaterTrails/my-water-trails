@@ -52,4 +52,4 @@ async def main():
             elif r['noDepth']: some.append(f"{q['name']} ({r['noDepth']} of {wet})")
         print(f'LAUNCHES {seen} of {len(places)} · no NOAA depth at all beside: {len(none)}: ' + '; '.join(none)); print(f'some water without a depth beside: {len(some)}: ' + '; '.join(some)); await b.close()
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
