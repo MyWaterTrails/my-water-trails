@@ -53,8 +53,8 @@ let noticesShown;
 /** Everything the notices screens show that can change: the lists, the place, and what the clock does to them (a zone starts or
  *  ends, the list becomes late). */
 function noticesKey() {
-  const p = noticesPlace(), { near, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
-  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [...near, ...rest].map((x) => x.id + x.now.level + x.now.upcoming).join()].join('|');
+  const p = noticesPlace(), { near, unplaced, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
 }
 /** Marine notices follow the place open in Explore; the bell's screen stays with the default location. */
 const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : S.ref);
@@ -132,12 +132,12 @@ function noticeCard(a) {
     ${full.join(' ').length > what.length + 20 ? `<details class="full" data-k="${esc(a.id)}"><summary data-f="${esc(a.id)}">Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
 }
 /** Coast Guard notice, in the same card as an NWS alert. Written from facts (data/uscg.js), never from the notice's own free text. */
-function cgCard(o) {
+function cgCard(o, grouped = false) {
   const cls = o.now.level, label = { warn: 'Warning', adv: 'Advisory', inf: 'Information' }[cls];
   return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</div>
-    <h3>${esc(o.now.title)}</h3><p class="sum">${esc(o.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}${o.now.unsure ? ' The hours could not be confirmed, so read the notice before you go.' : ''}</p>
-    ${o.now.unsure ? `<p class="meta"><span class="flag">Time not confirmed</span></p>${o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}` : ''}
-    <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure ? '' : '<p class="meta"><span class="flag">Location not confirmed</span></p>'}
+    <h3>${esc(o.now.title)}</h3><p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
+    ${o.now.unsure ? `<p class="meta"><span class="flag">Hours not confirmed</span></p>${o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}` : ''}
+    <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure || grouped === true ? '' : '<p class="meta"><span class="flag">Location not confirmed</span></p>'}
     ${o.list ? `<details class="full" data-k="${esc(o.id)}"><summary data-f="${esc(o.id)}">All ${o.list.length}</summary><p>${o.list.map(esc).join('<br>')}</p></details>` : ''}
     <div class="foot"><span class="src">${esc(o.src)}</span>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${esc(o.id)}" aria-label="View notice: ${esc(o.now.title)}. Opens the Coast Guard's own notice">View notice ${I.ext}</a>` : ''}</div></article>`;
 }
@@ -148,12 +148,13 @@ function coastGuardHTML(p) {
   if (S.cg == null) return secHead('Coast Guard notices', '') + '<div class="notice"><p>Loading Coast Guard notices…</p></div>';
   const FAILED = "There may be active notices that we can't show. Check with the Coast Guard before you go.";
   if (S.cg === false) return secHead('Coast Guard notices', 'Not loaded', true) + cgState('Coast Guard notices could not be loaded', FAILED);
-  const at = checkedAt(S.cg.checked), { near, rest } = cgNear(p);
+  const at = checkedAt(S.cg.checked), { near, unplaced, rest } = cgNear(p);
   return `${secHead('Coast Guard notices', at.label, at.late)}
     ${S.cg.missing ? cgState('Some Coast Guard notices could not be loaded', FAILED) : at.late ? cgState('This list may be out of date', `It was last checked ${at.ago} ago. New notices may be missing, and some shown here may have ended.`) : ''}
     <p class="sub">Within ${NEAR_MI} miles of ${esc(p.name)}</p>
-    ${near.length ? near.map(cgCard).join('') : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${esc(p.name)}.</p></div>`}
-    ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map(cgCard).join('')}</details>` : ''}`;
+    ${near.length ? near.map((o) => cgCard(o)).join('') : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : unplaced.length ? 'No active Coast Guard notices are confirmed' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${esc(p.name)}.</p></div>`}
+    ${unplaced.length ? `<p class="sub unplaced"><b>Location not confirmed</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
+    ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map((o) => cgCard(o)).join('')}</details>` : ''}`;
 }
 const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New York City, with its active alerts
 const alertsNote = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" data-retry="nws" data-f="nws-retry">Try again</button><a class="textlink" href="${NWS_ALERTS_URL}" target="_blank" rel="noopener noreferrer" data-f="nws-online">NWS alerts online</a></div></div>`;

@@ -7,8 +7,8 @@
 //  - The words of a report can hold the name and phone number of whoever called it in. They are never shown or saved: cards
 //    are written from the facts read here, and the official notice is one tap away.
 //  - A notice belongs to a place. Those within NEAR_MI of it come first; the rest stay one tap away.
-import { getJSON, nm, miles, TZ, HOUR } from '../util.js';
-import { AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
+import { getJSON, nm, miles, localMidnight, TZ, HOUR } from '../util.js';
+import { AID_AT, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
 // The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
 // The GitHub copy is the one that exists today; its job runs hours apart. The newer of the two is used.
@@ -17,6 +17,7 @@ export const NOTICES_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-w
 /** Where paddlers can look when the app cannot: the Coast Guard's own search page. */
 export const OFFICIAL_URL = 'https://www.navcen.uscg.gov/broadcast-notice-to-mariners-search?district=1';
 export const NEAR_MI = 5;         // straight line: anything within 5 miles along the water is always inside it
+const ROUGH_MI = 2;               // how far off a position taken from an aid's neighbours can be
 export const LATE_AFTER = HOUR;   // proposed, Dec 26: past this the page says the list may be out of date
 const SOURCES = [/broadcast/i, /federal register/i];
 
@@ -36,13 +37,15 @@ const RULES = {
 const NUMBERS = /\b(\d{5}(?:\.\d+)?)\b/g;
 /** Every Light List number in a notice: "LLNR: 27330", "LLNR: 38385, 38410", "(LLNR-34630)". */
 const listNumbers = (t) => [...new Set([...t.matchAll(/LL?N+R\b[-:\s]*((?:\d{5}(?:\.\d+)?[,\s]*)+)/gi)].flatMap((m) => m[1].match(NUMBERS) || []).map(Number))];
-/** Where one Light List number is: a position, 'outside' the city's waters, or null when it is not known or when the number
- *  and the notice's own words name different waters. */
+const EXACT = new Map(AID_AT.split('|').map((x) => { const [n, lat, lon] = x.split(' ').map(Number); return [n, [40 + lat / 1000, -(70 + lon / 1000)]]; }));
+/** Where one Light List number is: its own position, else its neighbours' (rough: true), 'outside' the city's waters, or null
+ *  when it is not known or when the number and the notice's own words name different waters. */
 function aidAt(n, words) {
+  if (EXACT.has(n)) return EXACT.get(n);
   const r = AIDS.find(([a, b]) => n >= a && n <= b);
   if (!r) return null;
   if (r[2] instanceof RegExp) return r[2].test(words) ? 'outside' : null;
-  return [r[2], r[3]];
+  return Object.assign([r[2], r[3]], { rough: true });
 }
 /** Positions printed as degrees and minutes, "40-36.117N 074-0.800W": for an aid off station, where it is now. */
 const printed = (t) => [...t.matchAll(/\b(\d{2})-(\d{1,2}(?:\.\d+)?)\s*N[\s,/]*0?(\d{2})-(\d{1,2}(?:\.\d+)?)\s*W\b/gi)].map((m) => [+m[1] + m[2] / 60, -(+m[3] + m[4] / 60)]);
@@ -50,7 +53,8 @@ const printed = (t) => [...t.matchAll(/\b(\d{2})-(\d{1,2}(?:\.\d+)?)\s*N[\s,/]*0
 const upriver = (names) => names.length > 0 && names.every((a) => +(/^hudson river\b.*?(\d+)[a-z]?$/i.exec(a) || [])[1] > 4);
 
 /** Places a notice by the first of these it has: a rule read by a person, a printed position, Light List numbers, a bridge on
- *  the chart, the name of the water. {pts, outside, sure}: sure is false when only a large water's name is known. */
+ *  the chart, the name of the water. {pts, outside, sure, rough}: sure is false when only a large water's name is known; rough is
+ *  true when a position comes from an aid's neighbours. */
 export function locate(n) {
   const text = `${n.place || ''} ${n.title || ''} ${n.text || ''}`, names = n.aids || [], words = `${n.place || ''} ${names.join(' ')}`;
   if (RULES[n.id]) return { pts: RULES[n.id].pts, sure: true };
@@ -59,7 +63,7 @@ export function locate(n) {
   // an aid off station counts where it belongs and where it was seen
   const nums = listNumbers(text), found = nums.map((x) => aidAt(x, words)), pts = found.filter(Array.isArray);
   if (given.length) return { pts: [...given, ...pts], sure: true };
-  if (pts.length) return { pts, sure: !found.includes(null) };
+  if (pts.length) return { pts, sure: !found.includes(null), rough: pts.some((x) => x.rough) };
   if (found.length && found.every((x) => x === 'outside')) return { outside: true, sure: true };
   if (n.kind === 'bridge') { const b = BRIDGES.filter(([re]) => re.test(text)), on = b.filter((x) => x[2] != null); if (b.length) return on.length ? { pts: on.map((x) => [x[2], x[3]]), sure: true } : { outside: true, sure: true }; }
   if (ELSEWHERE.test(`${n.place || ''} ${n.kind === 'bridge' ? text : ''}`)) return { outside: true, sure: true };
@@ -94,6 +98,7 @@ function hoursQuoted(t) {
   return '';
 }
 
+const UNREAD = 'We could not confirm the hours, so read the notice before you go.';
 /** One notice from the file, as the facts a card needs. No free text from the notice is kept. */
 export function readNotice(n) {
   const t = String(n.text || ''), names = (n.aids || []).map(aidName), water = waterName(n.place), rule = RULES[n.id], fr = String(n.id).startsWith('fr:');
@@ -101,14 +106,20 @@ export function readNotice(n) {
   const url = /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(n.url || '') ? n.url : null;
   const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${n.number ? ` · ${n.number}` : ''}`,
     issued: n.issued || null, starts: n.starts || null, ends: n.ends || null, retires: n.message_ends || null, sureTime: n.time_confirmed !== false, partTime: (n.checks || []).includes('enforced_part_time'), noEntry: !!n.no_entry,
-    pts: at.pts || null, outside: !!at.outside, sure: at.sure, where: rule?.where || water || n.area || '' };
+    pts: at.pts || null, outside: !!at.outside, sure: at.sure, rough: !!at.rough, where: rule?.where || water || n.area || '' };
   if (zone) {
     o.type = /regulated navigation/i.test(n.title) ? 'Regulated area' : 'Safety zone';
     if (/security/i.test(n.title)) o.type = 'Security zone';
     o.title = rule?.title || `${cap(name.toLowerCase())}${water ? `, ${water}` : ''}`;
     const r = /(\d{2,3}|\d,?\d{3})[\s-]*(yard|foot|feet)s?\b/i.exec(t), barge = /barge/i.test(t) && /firework/i.test(`${n.title} ${t}`);
+    const limit = r ? ` within ${r[1]} ${/yard/i.test(r[2]) ? 'yards' : 'feet'}${barge ? ' of the fireworks barge' : ''}` : '';
     o.sum = rule?.sum || (o.type === 'Regulated area' ? 'The Coast Guard limits how vessels move here. Read the rule before you go.'
-      : n.no_entry ? `No entry${r ? ` within ${r[1]} ${/yard/i.test(r[2]) ? 'yards' : 'feet'}${barge ? ' of the fireworks barge' : ''}` : ''} while the zone is ${fr ? 'enforced' : 'in effect'}, unless the Coast Guard authorizes it.` : 'Read the notice for its limits.');
+      : n.no_entry ? `No entry${limit} while the zone is ${fr ? 'enforced' : 'in effect'}, unless the Coast Guard authorizes it.` : 'Read the notice for its limits.');
+    // the same words when the zone is in effect now, or when its hours could not be read
+    if (n.no_entry && !rule && o.type !== 'Regulated area') {
+      o.sumNow = limit ? `No entry${limit} unless the Coast Guard authorizes it.` : 'Stay out unless the Coast Guard authorizes entry.';
+      o.sumUnsure = `No entry${limit} while the zone is in effect. ${UNREAD}`;
+    }
     if (rule?.exception) o.exception = rule.exception;
     if (!o.sureTime) o.quote = hoursQuoted(t);
   } else if (n.kind === 'bridge') {
@@ -140,8 +151,13 @@ export function readNotice(n) {
 // ---------- when ----------
 const day = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', ...(new Date(t).getTime() - Date.now() > 300 * 24 * HOUR ? { year: 'numeric' } : {}) });
 const clock = (t) => new Date(t).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
-/** A date with no hour in the file is that day in New York, not midnight in London. */
-const ms = (s) => (s == null ? null : Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T05:00:00Z` : s));
+/** A date with no hour in the file is that day in New York, summer or winter: it starts at 12:00 AM and, as an end, lasts through
+ *  11:59 PM. Words that are not a date read as no date. */
+function ms(s, end = false) {
+  if (s == null) return null;
+  const only = /^\d{4}-\d{2}-\d{2}$/.test(s), t = Date.parse(only ? `${s}T17:00:00Z` : s);
+  return !Number.isFinite(t) ? null : !only ? t : end ? localMidnight(t, 1) - 60e3 : localMidnight(t);
+}
 
 /** How old the list is: {late, label: "Checked 7:58 PM", ago: "2 hr 17 min"}. Another day's check says which day. */
 export function checkedAt(t, now = Date.now()) {
@@ -151,29 +167,38 @@ export function checkedAt(t, now = Date.now()) {
     ago: d > 1 ? `${d} days` : h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min` };
 }
 
-/** What a notice is at this moment: {gone, level, title, when: [lines], unsure}. It changes with the clock, even if no new
- *  file arrives: amber before a no-entry zone starts, red while it is in effect, gone when it ends. */
+/** What a notice is at this moment: {gone, level, title, sum, when: [lines], unsure}. It changes with the clock, even if no new
+ *  file arrives: amber before a no-entry zone starts, red while it is in effect, gone when it ends. A zone that has started and
+ *  gives no end is in effect. One whose hours could not be read stays amber and still says No entry first. */
 export function noticeNow(o, now = Date.now()) {
-  const a = ms(o.starts), b = ms(o.ends), r = ms(o.retires);
+  const a = ms(o.starts), b = ms(o.ends, true), r = ms(o.retires, true), issued = ms(o.issued);
   if (b != null && b <= now) return { gone: true };
   if (b == null && r != null && r + (o.sureTime ? 0 : 24 * HOUR) <= now) return { gone: true };
-  const zone = o.kind === 'zone', on = zone && o.sureTime && a != null && a <= now && b != null;
-  const red = on && o.noEntry && !o.partTime && o.type !== 'Regulated area';
+  const zone = o.kind === 'zone', on = zone && o.sureTime && a != null && a <= now, shut = zone && o.noEntry && !o.partTime && o.type !== 'Regulated area';
+  const red = on && shut, unread = zone && !o.sureTime;
   const level = red ? 'warn' : o.kind === 'bridge' ? 'inf' : 'adv', long = b != null && b - now > 60 * 24 * HOUR;
-  const when = !o.sureTime ? [] : a != null && a > now ? [`Starts ${day(a)}, ${clock(a)}`, ...(b ? [`Ends ${day(b)}, ${clock(b)}`] : [])]
-    : zone && o.partTime ? [`Through ${day(b)} · enforced only during the work`] : on ? [long ? `In effect now · through ${day(b)}` : `In effect now · ends ${day(b)}, ${clock(b)}`]
-      : [`Since ${day(ms(o.issued))} · ${b ? `until ${day(b)}` : r ? `until ${day(r)}` : 'until cancelled'}`];
-  return { gone: false, level, title: red && !/^no entry/i.test(o.title) ? `No entry: ${o.title.charAt(0).toLowerCase()}${o.title.slice(1)}` : o.title, when, unsure: !o.sureTime, upcoming: a != null && a > now };
+  const started = a != null && a <= now ? a : issued, since = started != null ? `Since ${day(started)} · ` : '';
+  const when = unread || !o.sureTime ? [] : a != null && a > now ? [`Starts ${day(a)}, ${clock(a)}`, ...(b != null ? [`Ends ${day(b)}, ${clock(b)}`] : zone ? ['No end time given'] : [])]
+    : zone && o.partTime ? [`${b != null ? `Through ${day(b)} · ` : since}enforced only during the work`]
+      : on ? (b == null ? [`In effect since ${day(a)}, ${clock(a)}`, 'No end time given'] : [long ? `In effect now · through ${day(b)}` : `In effect now · ends ${day(b)}, ${clock(b)}`])
+        : [cap(`${issued != null ? `Since ${day(issued)} · ` : ''}${b != null ? `until ${day(b)}` : r != null ? `until ${day(r)}` : 'until cancelled'}`)];
+  return { gone: false, level, title: (red || (unread && shut)) && !/^no entry/i.test(o.title) ? `No entry: ${o.title.charAt(0).toLowerCase()}${o.title.slice(1)}` : o.title,
+    sum: red && o.sumNow ? o.sumNow : !o.sureTime ? o.sumUnsure || `${o.sum} ${UNREAD}` : o.sum, when, unsure: !o.sureTime, upcoming: a != null && a > now };
 }
 
-/** Splits the notices that still stand into those near a place and the rest. A notice whose place is not known counts as near:
- *  it is shown, with that said, and never hidden. Order: no-entry zones in effect, zones, buoys and lights, bridges; nearest first. */
+/** Splits the notices that still stand by where they are from a place: near; unplaced, which could be near but the app cannot say
+ *  so; and the rest. Only near ones count as "nearby". An unplaced one is shown with that said, never hidden and never counted.
+ *  Order: no-entry zones in effect, zones, buoys and lights, bridges; nearest first. */
 export function sortNotices(items, p, now = Date.now()) {
   const rank = (x) => (x.now.level === 'warn' ? 0 : x.kind === 'zone' ? 1 : x.kind === 'bridge' ? 3 : 2);
-  const all = (items || []).map((o) => ({ ...o, now: noticeNow(o, now), mi: o.pts ? Math.min(...o.pts.map(([lat, lon]) => miles(nm(p, { lat, lon })))) : null })).filter((x) => !x.now.gone)
+  const all = (items || []).map((o) => {
+    const mi = o.pts ? Math.min(...o.pts.map(([lat, lon]) => miles(nm(p, { lat, lon })))) : null;
+    return { ...o, now: noticeNow(o, now), mi, sure: o.sure && !(o.rough && Math.abs(mi - NEAR_MI) <= ROUGH_MI) }; // too rough to say which side of 5 miles it is on
+  }).filter((x) => !x.now.gone)
     .sort((x, y) => rank(x) - rank(y) || (x.mi ?? 1e3) - (y.mi ?? 1e3) || (Date.parse(y.issued) || 0) - (Date.parse(x.issued) || 0));
-  const near = (x) => !x.outside && (x.mi == null || x.mi <= NEAR_MI);
-  return { near: all.filter(near), rest: all.filter((x) => !near(x)) };
+  const group = (x) => (x.outside ? 'rest' : !x.sure && (x.mi == null || x.mi <= NEAR_MI + (x.rough ? ROUGH_MI : 0)) ? 'unplaced' : x.mi != null && x.mi <= NEAR_MI ? 'near' : 'rest');
+  const of = (g) => all.filter((x) => group(x) === g);
+  return { near: of('near'), unplaced: of('unplaced'), rest: of('rest') };
 }
 
 // ---------- the file ----------

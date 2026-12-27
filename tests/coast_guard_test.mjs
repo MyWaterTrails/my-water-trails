@@ -46,7 +46,26 @@ check('fireworks during: red, No entry', during.level === 'warn' && during.title
 check('fireworks one second before the start: still amber', noticeNow(fw, at(fw.starts) - 1000).level === 'adv');
 check('fireworks after: gone at 12:30 AM', noticeNow(fw, at(fw.ends)).gone && !noticeNow(fw, at(fw.ends) - 1000).gone);
 const vague = readNotice({ ...raw('bnm:0609-26'), starts: null, ends: null, message_ends: null, time_confirmed: false, text: 'CALL PAT EXAMPLE 212-555-0100. SAFETY ZONE ON DECEMBER 31, 2026, FROM 11:59 PM UNTIL 12:30 AM. PAT EXAMPLE AT 212-555-0100' }), vn = noticeNow(vague, T0);
-check('hours not read: said, never guessed, and quoted', vn.unsure && !vn.when.length && vn.level === 'adv' && vague.quote === 'on December 31, 2026, from 11:59 pm until 12:30 am', [vn, vague.quote]);
+check('hours not read: said, never guessed, and quoted', vn.unsure && !vn.when.length && vn.level === 'adv' && vn.title === 'No entry: fireworks safety zone, Hudson River' && vn.sum === 'No entry while the zone is in effect. We could not confirm the hours, so read the notice before you go.' && vague.quote === 'on December 31, 2026, from 11:59 pm until 12:30 am', [vn, vague.quote]);
+
+// a zone that has started and gives no end, one with neither, and one that is only sometimes enforced
+const zone = (o) => readNotice({ id: 'bnm:0700-26', kind: 'zone', title: 'Safety Zone', place: 'East River', area: '', issued: '2026-12-26T15:00:00Z', text: 'SAFETY ZONE. ENTRY IS PROHIBITED.', no_entry: true, time_confirmed: true, starts: null, ends: null, message_ends: null, ...o });
+const open1 = noticeNow(zone({ starts: '2026-12-26T15:00:00Z' }), T0);
+check('started, no end given: red, No entry, and says there is no end', open1.level === 'warn' && open1.title === 'No entry: safety zone, East River' && open1.sum === 'Stay out unless the Coast Guard authorizes entry.' && open1.when.join(' / ') === 'In effect since Sat, Dec 26, 10:00 AM / No end time given', open1);
+const open2 = noticeNow(zone({ starts: '2026-12-31T15:00:00Z' }), T0);
+check('not started, no end given: amber, with its start', open2.level === 'adv' && open2.when.join(' / ') === 'Starts Thu, Dec 31, 10:00 AM / No end time given', open2);
+check('no start and no end: never called in effect', noticeNow(zone({}), T0).level === 'adv' && !/in effect/i.test(noticeNow(zone({}), T0).when.join()), noticeNow(zone({}), T0));
+const some = noticeNow(zone({ starts: '2026-12-01T15:00:00Z', checks: ['enforced_part_time'] }), T0);
+check('part-time zone with no end: amber, no made-up date', some.level === 'adv' && some.when[0] === 'Since Tue, Dec 1 · enforced only during the work', some);
+check('a distance is kept while it is red', during.sum === 'No entry within 720 yards of the fireworks barge unless the Coast Guard authorizes it.', during.sum);
+check('dates that cannot be read are not dates', !/Invalid|NaN|1969|1970/.test(JSON.stringify(noticeNow(zone({ starts: 'soon', ends: 'later', issued: null }), T0))), noticeNow(zone({ starts: 'soon', ends: 'later', issued: null }), T0));
+
+// a date with no hour is that day in New York, summer and winter
+for (const [name, d, first, last] of [['winter', '2027-01-15', '2027-01-15T05:00:00Z', '2027-01-16T04:59:00Z'], ['summer', '2027-07-04', '2027-07-04T04:00:00Z', '2027-07-05T03:59:00Z'], ['the day clocks change', '2027-03-14', '2027-03-14T05:00:00Z', '2027-03-15T03:59:00Z']]) {
+  const z = zone({ starts: d, ends: d });
+  check(`a date only, ${name}: from midnight through 11:59 PM New York time`, noticeNow(z, at(first)).level === 'warn' && noticeNow(z, at(first) - 1000).level === 'adv' && !noticeNow(z, at(last) - 1000).gone && noticeNow(z, at(last)).gone, [noticeNow(z, at(first)), noticeNow(z, at(last) - 1000)]);
+}
+check('a date only: the card names that day, not the one before or after', noticeNow(zone({ starts: '2027-07-04', ends: '2027-07-05' }), T0).when.join(' / ') === 'Starts Sun, Jul 4, 12:00 AM / Ends Mon, Jul 5, 11:59 PM', noticeNow(zone({ starts: '2027-07-04', ends: '2027-07-05' }), T0).when);
 
 // ---------- 3. other cards ----------
 const T = (id) => one(id).title, U = (id) => one(id).sum;
@@ -73,13 +92,20 @@ check('Pier 4 Beach: five, and which', near('pier-4-beach') === '0566-26 0573-26
 check('Pier 4 Beach: the no-entry zone is first, bridges last', sortNotices(items, PIER4, T0).near.map((x) => x.kind).join() === 'zone,zone,aid-to-navigation,aid-to-navigation,bridge', sortNotices(items, PIER4, T0).near.map((x) => x.kind));
 check('Kaiser Park: the buoy that drifted into Gravesend Bay', near('kaiser-park').includes('0583-26') && near('kaiser-park').includes('0550-26'), near('kaiser-park'));
 check('Sebago Canoe Club: Jamaica Bay buoys, nothing on the Hudson', near('sebago-canoe-club').includes('0557-26') && !/0609|09145/.test(near('sebago-canoe-club')), near('sebago-canoe-club'));
+check('just inside 5 miles, by each aid\'s own position', near('kaiser-park').includes('0586-26') && near('bushwick-inlet').includes('0573-26') && near('stuyvesant-cove-beach').includes('0573-26'), [near('kaiser-park'), near('bushwick-inlet'), near('stuyvesant-cove-beach')]);
 const all = sortNotices(items, PIER4, T0);
-check('near and rest together hold every notice', all.near.length + all.rest.length === items.length, [all.near.length, all.rest.length, items.length]);
+check('the three groups together hold every notice once', all.near.length + all.unplaced.length + all.rest.length === items.length, [all.near.length, all.unplaced.length, all.rest.length, items.length]);
 check('name and number disagree: Location not confirmed', one('bnm:0596-26').sure === false && all.rest.some((x) => x.id === 'bnm:0596-26'));
 const lost = readNotice({ ...raw('bnm:0614-26'), id: 'bnm:9999-26', place: '', area: '', title: 'Test Light', aids: ['Test Light'], points: [], text: 'TEST LIGHT IS REPORTED EXTINGUISHED.' });
-check('a notice that cannot be placed is shown as near, and says so', sortNotices([lost], PIER4, T0).near.length === 1 && !lost.sure);
-check('Light List numbers place an aid within about a mile', Object.entries({ 27330: [40.7233, -73.9623], 36895: [40.6717, -74.0192], 34680: [40.6003, -73.88], 34445: [40.6008, -73.8044], 35330: [40.5693, -74.0105], 34835: [40.5132, -73.9714], 37325: [40.6428, -74.1448], 25605: [40.9373, -73.717] })
-  .every(([n, [a, b]]) => { const p = locate({ id: 'x', kind: 'aid-to-navigation', text: `LLNR ${n}` }).pts[0]; return Math.hypot((p[0] - a) * 69, (p[1] - b) * 52.4) < 1.2; }));
+const g = (n, id = 'pier-4-beach') => { const r = sortNotices([n], placeById[id], T0); return ['near', 'unplaced', 'rest'].find((k) => r[k].length); };
+check('no location: always shown in its own group, never called nearby', g(lost) === 'unplaced' && !lost.sure, g(lost));
+const river = readNotice({ ...raw('bnm:0614-26'), id: 'bnm:9998-26', place: 'East River', title: 'Test Light', aids: ['Test Light'], points: [], text: 'TEST LIGHT IS REPORTED EXTINGUISHED.' });
+check('only a large water is named: own group when it passes nearby, the rest when it does not', g(river) === 'unplaced' && g(river, 'sebago-canoe-club') === 'rest', [g(river), g(river, 'sebago-canoe-club')]);
+check('a new number is placed by its neighbours, and says so when that is too rough to tell', locate({ id: 'x', kind: 'aid-to-navigation', text: 'LLNR 27331' }).rough === true && !locate({ id: 'x', kind: 'aid-to-navigation', text: 'LLNR 27330' }).rough
+  && g(readNotice({ id: 'bnm:9997-26', kind: 'aid-to-navigation', title: 'New Light', aids: ['New Light'], place: 'Hudson River', text: 'NEW LIGHT LLNR 27331 IS EXTINGUISHED.' })) === 'near'
+  && g(readNotice({ id: 'bnm:9996-26', kind: 'aid-to-navigation', title: 'New Light', aids: ['New Light'], place: 'Upper Bay', text: 'NEW LIGHT LLNR 36871 IS EXTINGUISHED.' })) === 'unplaced', locate({ id: 'x', kind: 'aid-to-navigation', text: 'LLNR 27331' }));
+check('Light List numbers place an aid within about 100 yards', Object.entries({ 27330: [40.7233, -73.9623], 36895: [40.6717, -74.0192], 34680: [40.6003, -73.88], 34445: [40.6008, -73.8044], 35330: [40.5693, -74.0105], 34835: [40.5132, -73.9714], 37325: [40.6428, -74.1448], 25605: [40.9373, -73.717] })
+  .every(([n, [a, b]]) => { const p = locate({ id: 'x', kind: 'aid-to-navigation', text: `LLNR ${n}` }).pts[0]; return Math.hypot((p[0] - a) * 69, (p[1] - b) * 52.4) < 0.08; }));
 
 // ---------- 5. the live list in the app ----------
 net.alerts = [{ properties: { id: 'g', event: 'Gale Warning', description: '', ends: new Date(T0 + 1e9).toISOString() } }, { properties: { id: 'f', event: 'Flood Watch', description: '', ends: new Date(T0 + 1e9).toISOString() } }];
@@ -91,7 +117,7 @@ net.calls = 0; const list0 = S.cg; await pass(15 * MIN);
 check('asked for again every 5 minutes; no change, no redraw', net.calls === 3 && S.cg === list0, net.calls);
 net.file = null; await pass(40 * MIN);
 check('checks fail: the list stays and is called late', S.cg === list0 && checkedAt(S.cg.checked).late && checkedAt(S.cg.checked).ago === '1 hr 15 min' && noticesNearby(PIER4) === 6, [checkedAt(S.cg.checked), noticesNearby(PIER4)]);
-check('the list is saved on the device without free text', !/example|555-0100|narrative/i.test(localStorage.getItem('mwt14-cg1')) && JSON.parse(localStorage.getItem('mwt14-cg1')).items.length === items.length);
+check('the list is saved on the device without free text', !/example|555-0100|narrative/i.test(localStorage.getItem('mwt14-cg2')) && JSON.parse(localStorage.getItem('mwt14-cg2')).items.length === items.length);
 const failed = structuredClone(FILE); failed.generated = new Date(Date.now()).toISOString(); failed.sources[1].ok = false; failed.notices = failed.notices.filter((n) => n.id.startsWith('fr:'));
 net.file = failed; await pass(5 * MIN);
 check('one source fails in a new file: its notices and its old time stay', S.cg.items.length === items.length && S.cg.checked === MADE && noticesNearby(PIER4) === 6, [S.cg.items.length, S.cg.checked]);
