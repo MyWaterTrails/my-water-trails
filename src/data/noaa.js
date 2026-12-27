@@ -162,7 +162,7 @@ export function currentAt(s, pred, t) {
   if (!Number.isFinite(v)) return null;
   if (Math.abs(v) < 0.05 && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
   // Flood and Ebb name the flow along the channel. When most of the water moves across it, as around some Slacks, neither
-  // word is true: type is null and only the speed and direction are given (Dimond Reef at Slack, Dec 27: 0.44 kt toward E).
+  // word is true: type is null and only the speed and direction are given (Spuyten Duyvil at its Slack, Dec 28, 2:23 AM: 0.5 kt toward NW).
   const type = flow && Math.abs(v) < 0.5 * flow.kt ? null : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
