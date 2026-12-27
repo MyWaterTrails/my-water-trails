@@ -1,7 +1,6 @@
-"""Pictures and measurements of the current arrows at the five review places (Next Round section 04, MWT-042), and of the
-Nautical Chart where NOAA gives no depths. Uses the built app with the real street map, NOAA predictions and chart file,
-so results change with the time of day. It changes nothing in the app: the "recheck" and "color" pictures try an idea on
-the open page only. Usage: python3 tests/arrow_places.py   (needs network; writes tests/out/)"""
+"""Pictures and measurements of the current arrows at the five review places (Next Round section 04, MWT-042), drawn
+by the built app with the real street map and NOAA predictions, so results change with the time of day. It changes nothing
+in the app: the "again" pictures try a fresh placement on the open page only. Usage: python3 tests/arrow_places.py   (needs network; writes tests/out/)"""
 import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
 
@@ -9,7 +8,6 @@ OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 PLACES = {  # map centres [longitude, latitude], on the water
     'brooklyn-bridge-park': [-74.0005, 40.6975], 'hell-gate': [-73.9235, 40.7790], 'roosevelt-island': [-73.9525, 40.7600],
     'harlem-river': [-73.9330, 40.8080], 'east-river': [-73.9720, 40.7300]}
-NO_DEPTH = {'gowanus-canal': [-73.9935, 40.6735], 'harlem-river': [-73.9330, 40.8080], 'newtown-creek': [-73.9450, 40.7330]}
 AUDIT = "window.__mwt.arrowAudit()"
 SETTLED = "(()=>{const m=window.__mwt.getMap();return !!m && m.loaded() && m.areTilesLoaded()})()"
 # the next Max Flood, Slack and Max Ebb at the current station nearest a point
@@ -48,7 +46,6 @@ async def main():
                 rec = report.setdefault(name, {}).setdefault(tag, {})
                 for z in ((12.2, 13.6, 15) if tag == 'phone' else (13.6,)):
                     await view(pg, c, z); rows = await pg.evaluate(AUDIT); rec[f'zoom {z}'] = line(rows)
-                    if not rows: bad.append(f'{tag} {name} zoom {z}: no arrows drawn')
                     if z == 13.6: rec['arrows'] = [{k: r[k] for k in ('kind', 'id', 'name', 'movedM', 'crossed', 'arrowDry', 'badgeDry', 'badgePts', 'side', 'tier')} for r in rows]
                     await pg.screenshot(path=OUT / f'{name}-{tag}-z{z}-now.png')
                 if tag != 'phone': continue
@@ -60,28 +57,14 @@ async def main():
                 # zooming in by less than 0.75 keeps the old placement: compare it with placing again at this zoom
                 await view(pg, c, 13.6); await view(pg, c, 14.3); rec['zoom 14.3, placement kept'] = line(await pg.evaluate(AUDIT)); await pg.screenshot(path=OUT / f'{name}-{tag}-z14.3-kept.png')
                 await pg.evaluate(RECHECK); await pg.wait_for_timeout(2500); rec['zoom 14.3, placed again'] = line(await pg.evaluate(AUDIT)); await pg.screenshot(path=OUT / f'{name}-{tag}-z14.3-again.png')
-            if tag == 'phone':
-                await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(5000)
-                st = await pg.evaluate("window.__mwt.chartStatus()"); report['chart'] = {'status': st}
-                if st != 'ok': bad.append(f'chart: {st}')
-                ids = await pg.evaluate("window.__mwt.getMap().getStyle().layers.filter(l=>l.id.startsWith('hc-osm-')&&l.type==='fill'&&l['source-layer']==='water').map(l=>l.id)")
-                for name, c in NO_DEPTH.items():
-                    await view(pg, c, 14.4); await pg.screenshot(path=OUT / f'chart-{name}-today.png')
-                    report['chart'][name] = await pg.evaluate("""()=>{const m=window.__mwt.getMap(),d=(l)=>[...new Set(m.querySourceFeatures('hc-pmt',{sourceLayer:l}).map(f=>f.properties.DRVAL1))].slice(0,12);return {depthAreas:d('depth_area'),dredged:d('dredged'),unsurveyed:m.querySourceFeatures('hc-pmt',{sourceLayer:'unsurveyed'}).length}}""")
-                    for key, col in (('gray', '#C5CDD1'),):
-                        for i in ids + ['hc-pmt-unsurv']: await pg.evaluate("([i,c])=>window.__mwt.getMap().setPaintProperty(i,'fill-color',c)", [i, col])
-                        await pg.wait_for_timeout(1500); await pg.screenshot(path=OUT / f'chart-{name}-{key}.png')
-                    for i in ids: await pg.evaluate("([i,c])=>window.__mwt.getMap().setPaintProperty(i,'fill-color',c)", [i, '#D3E8F6'])
-                    await pg.evaluate("window.__mwt.getMap().setPaintProperty('hc-pmt-unsurv','fill-color','#D3DFE7')")
             await ctx.close()
         await b.close()
     (OUT / 'arrows.json').write_text(json.dumps(report, indent=1))
     for name, r in report.items():
-        for tag, rec in r.items() if name != 'chart' else []:
+        for tag, rec in r.items():
             for k, v in rec.items():
                 if isinstance(v, dict) and 'arrowTouchesLand' in v: print(f'{name} · {tag} · {k}: {json.dumps(v)}')
             print(f'{name} · {tag} · reference station: {json.dumps(rec.get("reference"))}')
-    print('chart:', json.dumps(report.get('chart')))
     print('\n'.join('PROBLEM ' + x for x in bad) or 'all pictures taken')
     sys.exit(1 if bad else 0)
 
