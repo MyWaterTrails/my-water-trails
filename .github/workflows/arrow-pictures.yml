@@ -1,0 +1,36 @@
+name: Current arrow pictures (live map)
+
+on:
+  pull_request:
+    paths: ['tests/arrow_places.py', '.github/workflows/arrow-pictures.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the test browser
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          python -m playwright install --with-deps chromium
+      - name: Live map test (spatial arrows on water, following time)
+        if: always()
+        run: python tests/live_map_test.py
+      - name: Pictures and measurements at the five review places
+        if: always()
+        run: python tests/arrow_places.py
+      - name: Keep the pictures for 14 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrow-pictures
+          path: tests/out/arrows/
+          retention-days: 14
