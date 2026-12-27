@@ -1,7 +1,8 @@
 // NWS (api.weather.gov). The raw grid forecast (forecastGridData, about 2.5 km cells) is the main source: it carries
 // gusts, rain amount, visibility and, over water, wave and swell fields that the hourly text forecast does not.
 // The hourly forecast adds the short text and icon. Every value is a Forecast for an Area (the grid cell).
-import { getJSON, cached, HOUR } from '../util.js';
+import { getJSON, cached, HOUR, TZ } from '../util.js';
+import PLACES from './places.json';
 
 const H = { Accept: 'application/geo+json' };
 // NWS requests try again twice before they count as failed (see getJSON).
@@ -76,6 +77,29 @@ export const isMarineAlert = (a) => MARINE_EVENTS.has(String(a.event || '').trim
 export const NWS_LEVELS = ['Warning', 'Watch', 'Advisory', 'Statement', 'Information'];
 export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.test(ev) ? 'Watch' : /advisory/i.test(ev) ? 'Advisory' : /statement/i.test(ev) ? 'Statement' : 'Information';
 
+/** One section of an NWS alert, such as WHAT or WHERE, on one line; empty when the alert has none. */
+export const alertPart = (desc, key) => { const m = (desc || '').match(new RegExp('\\*\\s*' + key + '\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\*|$)')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
+/** NWS wraps its text at a fixed width. This joins those lines and keeps what is meant to stand apart: the blank line
+ *  between sections, each list item, and tables. The words are never changed. */
+export const alertParagraphs = (text) => String(text || '').replace(/\r/g, '').split(/\n[ \t]*\n/).map((p) => {
+  if (/\S {3,}\S|-{4,}/.test(p)) return p.replace(/^\n+|\s+$/g, ''); // a table
+  return p.split('\n').map((l) => l.trim()).filter(Boolean).reduce((o, l) => !o ? l : /^[*•-]\s/.test(l) ? `${o}\n${l}` : /\w-$/.test(o) ? o + l : `${o} ${l}`, '');
+}).filter(Boolean);
+/** NYC in NWS area codes: the forecast and marine zones of the launches in places.json, and the five counties, which
+ *  flood warnings use. */
+const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...PLACES.filter((p) => ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'].includes(p.borough))
+  .flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)]);
+/** The short card's place line (owner, Dec 27). Only when the alert's own codes include NYC; otherwise the places NWS names. */
+export const alertPlace = (a) => (a.codes || []).some((c) => NYC_CODES.has(c)) ? 'Includes NYC area' : alertPart(a.desc, 'WHERE') || a.area || '';
+/** When an alert applies: start and end until it begins, then only the end. */
+export function alertWhen(a, now = Date.now()) {
+  const f = (t) => new Date(t).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const end = a.ends ? f(a.ends) : '';
+  if (!(Date.parse(a.starts) > now)) return `Until ${end || 'further notice'}`;
+  const start = f(a.starts), day = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: TZ });
+  return !end ? `From ${start} until further notice` : `${start} to ${day(a.starts) === day(a.ends) ? end.replace(/^\w+,? /, '') : end}`;
+}
+
 /** Active alerts for a launch: by its point, and by its NWS zones. A point query returns only the zones the point
  *  falls in, so a launch on land misses the marine zone (Dec 24: Pier 4 Beach returned the Coastal Flood Warning but
  *  not the Gale Warning for New York Harbor) and a point on the water misses the shore zone (the Battery returned only
@@ -91,7 +115,7 @@ export async function alerts(lat, lon, zones = []) {
   if (!ok.length) throw new Error('Missing NWS alert collection');
   const complete = ok.length === asks.length;
   const seen = new Set(), features = ok.flat().filter((f) => { const id = f?.properties?.id; if (!id || seen.has(id)) return false; seen.add(id); return true; });
-  const list = features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
+  const list = features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, starts: p.onset || null, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, codes: p.geocode?.UGC || [], advice: p.instruction || '', sender: p.senderName }));
   return { list, complete };
 }
 
