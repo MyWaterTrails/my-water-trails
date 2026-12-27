@@ -22,7 +22,8 @@ ok('without NOAA\'s direction the average one is used and marked as an estimate'
 ok('a station with only Slack and Max keeps its estimate', () => { const c = currentAt({ id: 'ACT1', type: 'S' }, { events, series: [] }, T0 + 2 * 3600e3); assert.equal(c.source, 'table3'); assert.equal(c.dir, 190); });
 ok('a bad or empty direction reply changes nothing', () => { assert.deepEqual(addDirection(series, { error: 1 }), series); assert.deepEqual(addDirection(series, own([[1, 'x']])), series); });
 
-ok('at the exact turn the arrow takes the name of what comes next', () => { const s2 = addDirection([row(0, 0.1), row(1, 0), row(2, -0.1)], own([[0.4, 90], [0.4, 96], [0.4, 100]])), ev = [{ t: T0 + M6, v: 0, ty: 'slack', fd: 10, ed: 190 }, { t: T0 + 3 * 3600e3, v: -1, ty: 'ebb', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: s2 }, T0 + M6).type, 'ebb'); });
+ok('when most of the water moves across the channel it is called neither Flood nor Ebb', () => { const c = at(real, T0 + 3 * M6); assert.equal(c.type, null); near(c.kt, 0.4); near(c.dir, 96); });
+ok('close to a Slack, a strong current already building still says Slack', () => { const s2 = addDirection([row(0, 0.6), row(1, 0), row(2, -0.6)], own([[0.6, 10], [0, 10], [0.6, 190]])), ev = [{ t: T0 + M6, v: 0, ty: 'slack', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: s2 }, T0).type, 'slack'); assert.equal(currentAt(H, { events: [], series: s2 }, T0).type, 'flood'); });
 ok('at a published Max without NOAA\'s direction, a main station is marked as an estimate', () => { const ev = [{ t: T0, v: 1, ty: 'flood', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: [] }, T0).estimated, true); });
 ok('a later reply without directions never wipes the ones already there', () => { const m = mergeSeries(real, series); near(m[0].dir, 328); near(m[0].sp, 0.556); });
 
@@ -56,7 +57,29 @@ ok('no speed covers another arrow or speed, in 300 crowded views, and no station
     assert.ok(R.length, `view ${k}: no speed at all`);
   }
 });
-ok('the selected arrow and the place\'s station always show their speed', () => { const items = [item('sel', 100, 100, { top: true }), ...Array.from({ length: 8 }, (_, i) => item('s' + i, 90 + i * 4, 100 + i * 3))]; const p = planSpeeds({ items, view, blocked: [{ l: 60, r: 140, t: 60, b: 140 }] }); assert.ok(p.get('sel').full); });
+ok('the selected arrow finds a seat for its speed when all four sides are taken', () => { const dot = (x, y) => ({ l: x - 1, r: x + 1, t: y - 1, b: y + 1 }), blocked = [dot(224, 232), dot(224, 168), dot(256, 200), dot(144, 200)], one = (top) => planSpeeds({ items: [item('sel', 200, 200, { top })], view, blocked }).get('sel'); assert.equal(one(false).full, false); assert.ok(one(true).full); assert.match(one(true).side, /^at/); });
+ok('with every seat taken the selected speed is put away, never laid over something', () => { const p = planSpeeds({ items: [item('sel', 100, 100, { top: true })], view, blocked: [{ l: 40, r: 160, t: 40, b: 160 }] }); assert.equal(p.get('sel').full, false); assert.equal(p.get('sel').off, false); });
+ok('in 600 tight views, at each sheet size, still or while scrubbing, no speed covers an arrow, speed, pin, button or the sheet', () => {
+  let seed = 11, shown = 0, all = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 600; k++) {
+    const v = { l: 4, t: 4, r: 389, b: [700, 430, 330][k % 3] }, blocked = [...Array.from({ length: 4 }, (_, i) => ({ l: 340, r: 384, t: 60 + i * 52, b: 104 + i * 52 })), ...Array.from({ length: 6 }, () => { const x = rnd() * 393, y = rnd() * v.b; return { l: x - 11, r: x + 11, t: y - 11, b: y + 11 }; })];
+    const make = (turn, had) => base.map((o) => item(o.id, o.x, o.y, { model: o.model, top: o.top, ext: reach(ARROW_PTS, 34 + turn * 4, o.r + turn * 40), had: had && had.get(o.id).full && had.get(o.id).seen ? had.get(o.id).side : null }));
+    const base = Array.from({ length: 24 }, (_, i) => ({ id: 's' + i, x: 20 + rnd() * 340, y: 20 + rnd() * (v.b - 40), r: rnd() * 360, model: i > 15, top: i < 2 }));
+    let p = null;
+    for (const turn of [0, 1, 2]) {
+      const items = make(turn, p); p = planSpeeds({ items, view: v, blocked, hold: turn > 0 });
+      const vis = items.filter((o) => !p.get(o.id).off).map((o) => { const q = p.get(o.id), c = q.full ? o.full : o.small, b = q.full && q.seen ? badgeAt(o.ext, o.w, o.h, q.side) : null; return { o, arrow: q.full ? { l: c.x + o.ext.l, r: c.x + o.ext.r, t: c.y + o.ext.t, b: c.y + o.ext.b } : { l: c.x - 8, r: c.x + 8, t: c.y - 8, b: c.y + 8 }, badge: b && { l: c.x + b.x, r: c.x + b.x + o.w, t: c.y + b.y, b: c.y + b.y + o.h } }; });
+      for (const a of vis) if (a.badge) {
+        assert.ok(a.badge.l >= v.l && a.badge.r <= v.r && a.badge.t >= v.t && a.badge.b <= v.b, `view ${k}: cut off or under the sheet`);
+        for (const q of blocked) assert.ok(!over(a.badge, q), `view ${k}: over a pin or button`);
+        for (const z of vis) if (z !== a) { assert.ok(!z.badge || !over(a.badge, z.badge), `view ${k}: two speeds`); if (!z.o.model) assert.ok(!over(a.badge, z.arrow), `view ${k} ${turn}: ${a.o.id} over ${z.o.id}`); }
+      }
+      for (const o of items) if (o.top) { all++; shown += p.get(o.id).full; }
+    }
+  }
+  console.log(`     the two first arrows show their speed in ${Math.round((100 * shown) / all)}% of these crowded views`); assert.ok(shown / all > 0.8);
+});
+ok('while scrubbing no new speed appears, and one that fits keeps its side', () => { const a = planSpeeds({ items: [item('x', 100, 100, { had: 'left' }), item('y', 300, 300)], view, hold: true }); assert.equal(a.get('x').side, 'left'); assert.equal(a.get('y').full, false); });
 ok('nothing is placed under the sheet or a button', () => { const p = planSpeeds({ items: [item('a', 100, 590), item('b', 100, 300), item('c', 300, 100)], view, blocked: [{ l: 280, r: 320, t: 80, b: 120 }] }); assert.equal(p.get('a').full, false); assert.equal(p.get('c').full, false); assert.ok(p.get('b').full); });
 ok('a harbor model arrow gives way to a station', () => { const p = planSpeeds({ items: [item('st', 100, 100), item('m1', 112, 108, { model: true }), item('m2', 300, 300, { model: true })], view }); assert.ok(p.get('st').full); assert.ok(p.get('m1').off); assert.ok(p.get('m2').full && !p.get('m2').off); });
 ok('of the sides that fit, the speed goes where there is most water', () => { const p = planSpeeds({ items: [item('a', 100, 100)], view, dry: (r) => (r.t > 100 ? 1 : 0) }); assert.equal(p.get('a').side, 'above'); });

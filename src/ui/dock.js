@@ -97,7 +97,7 @@ function renderReadings(T) {
   const c = cr.primary;
   if (c) {
     const sp = (c.kt < 0.05 ? '&lt;0.1' : c.kt.toFixed(1));
-    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · harbor model`;
+    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)}${c.src.kind === 'model' ? ' · harbor model' : ''}`;
     put('current', 'Current', I.current, c.type === 'slack' ? '0 <small>kt</small>' : `${sp} <small>kt</small>`, ph);
   } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : 'No prediction');
   // Wind

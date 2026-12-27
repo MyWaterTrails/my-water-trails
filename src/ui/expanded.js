@@ -661,7 +661,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         eventTimes: true, dots: pr.events.filter((e) => e.t >= d0 && e.t < d1).map(evDot),
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
         summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Max Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Max Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
-        readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.axis ?? (c.type === 'ebb' ? -c.kt : c.kt), a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
+        readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.axis ?? (c.type === 'ebb' ? -c.kt : c.kt), a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type ? (c.type === 'flood' ? 'Flood ' : 'Ebb ') : ''}${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
     } else if (pr && pr.events.some(e => e.t >= d0 && e.t < d1)) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);
       const mx = Math.max(1, Math.ceil(Math.max(1, ...ev.map((e) => Math.abs(e.v)))));
