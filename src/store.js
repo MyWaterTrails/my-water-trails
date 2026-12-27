@@ -5,6 +5,7 @@ import places from './data/places.json';
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
+import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
@@ -39,6 +40,8 @@ export const S = {
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
   wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
+  // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
+  cg: lsGet('mwt14-cg2', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 
@@ -218,6 +221,29 @@ export function marineAlertsNow(now = Date.now()) {
   const list = alertsNow(now).filter(nws.isMarineAlert), gap = alertsGap(now);
   return S.alerts === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list;
 }
+/** Coast Guard notices for the whole region; the screens pick those near a place. A failed check keeps the last good list,
+ *  also saved on the device, and the list says when it was checked: it never turns into "no notices". */
+let cgTried = 0, cgBusy = false;
+export async function loadCoastGuard() {
+  if (cgBusy) return;
+  cgTried = Date.now(); cgBusy = true;
+  try {
+    const next = readFile(await fetchNotices(), S.cg || null);
+    // an older copy from a cache never replaces a newer list
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg2', next); }
+  } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
+  emit();
+}
+export function retryCoastGuard() { clearTimeout(retryTimers.cg); delete retryTimers.cg; if (S.cg === false) S.cg = null; emit(); return loadCoastGuard(); }
+export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p, now);
+/** Notices near a place, all types: the marine NWS alerts and the Coast Guard notices. null while loading; false when either
+ *  could not be loaded, since a number would then read as the whole story. */
+export function noticesNearby(p) {
+  const marine = marineAlertsNow();
+  if (marine === false || S.cg === false || S.cg?.missing) return false;
+  if (marine == null || S.cg == null) return null;
+  return marine.length + cgNear(p).near.length;
+}
 /** One pending retry per source, 1 minute after a first load fails (the 10-minute refresh is too slow in a storm). */
 const retryTimers = {};
 function retryLater(key, fn, ms = 60e3) {
@@ -241,6 +267,7 @@ export async function loadOnce() {
     loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
     loadAlerts(),
+    loadCoastGuard(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
   ];
   await Promise.allSettled(tasks); emit();
@@ -316,12 +343,14 @@ export function refreshIfStale() {
 // Readings that change fast are asked for again much sooner than FRESH: NWS alerts every 2 minutes, since a Special Marine
 // Warning can last under an hour, and measured wind every 6 minutes, as often as NOAA's harbor stations report. Only while
 // the app is open and online, and at once when it comes back to the front.
-const ALERTS_EVERY = 2 * 60e3, WIND_EVERY = 6 * 60e3;
+// Coast Guard notices every 5 minutes: the file is small, and its own collector sets how new it can be.
+const ALERTS_EVERY = 2 * 60e3, WIND_EVERY = 6 * 60e3, CG_EVERY = 5 * 60e3;
 export function refreshLive() {
   if (document.visibilityState !== 'visible' || S.net.offline) return;
   const now = Date.now();
   if (now - alertsTried >= ALERTS_EVERY) loadAlerts();
   if (now - windTried >= WIND_EVERY) loadWindObs();
+  if (now - cgTried >= CG_EVERY) loadCoastGuard();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshIfStale(); refreshLive(); } });
 addEventListener('pageshow', (e) => { if (e.persisted) { refreshIfStale(); refreshLive(); } });

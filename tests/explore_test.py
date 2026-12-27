@@ -211,7 +211,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} marine card: vessel counts labelled Sample, notices live', smp == 2 and 'not live traffic' in mt and 'Vessels reported' in mt, mt[:160])
     mc = await ev("document.querySelector('#m-notices strong').textContent")
     await ev("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(500)
-    mv = await ev("(()=>({hash:location.hash,h1:document.querySelector('#screen h1').textContent,n:document.querySelectorAll('#screen article.notice').length,all:(document.getElementById('n-all')||{}).textContent||'',txt:document.getElementById('screen').textContent}))()")
+    mv = await ev("(()=>({hash:location.hash,h1:document.querySelector('#screen h1').textContent,n:document.querySelectorAll('#screen article.notice').length-document.querySelectorAll('#screen .region article').length,all:(document.getElementById('n-all')||{}).textContent||'',txt:document.getElementById('screen').textContent}))()")
     ok(f'{tag} marine notices: the count matches the notices it opens; land alerts (heat, winter storm) stay out', mv['hash'] == '#notifications-marine' and mv['h1'] == 'Marine notices' and str(mv['n']) == mc and 'Heat Advisory' not in mv['txt'] and 'Show all NWS alerts (6)' in mv['all'] and 'Winter Storm' not in mv['txt'], str({k: v for k, v in mv.items() if k != 'txt'}) + ' count ' + mc)
     await ev("document.getElementById('n-all').click()"); await pg.wait_for_timeout(500)
     ok(f'{tag} marine notices: Show all opens every NWS alert', await ev("location.hash") == '#notifications' and 'Heat Advisory' in await ev("document.getElementById('screen').textContent"))
@@ -349,11 +349,13 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} nav Explore, Route, Trip, Settings', nav == ['Explore', 'Route', 'Trip', 'Settings'], str(nav))
     await pg.click('#c-bell'); await pg.wait_for_timeout(400)
     ok(f'{tag} notifications show live NWS alerts', 'Small Craft Advisory' in await ev("document.getElementById('screen').textContent"))
-    nl = await ev("[...document.querySelectorAll('#screen article.notice')].map(a=>({c:a.className,l:a.querySelector('.lvl').textContent,bg:getComputedStyle(a).backgroundColor}))")
+    nl = await ev("[...document.querySelectorAll('#screen article.notice')].filter(a=>!a.matches('[data-cg]')).map(a=>({c:a.className,l:a.querySelector('.lvl').textContent,bg:getComputedStyle(a).backgroundColor}))")
     lv = [x['l'].lstrip('!i').split(' · ')[0] for x in nl]
     ok(f'{tag} notifications: official NWS types, Warning, Watch, Advisory, Statement, in that order', lv == ['Warning', 'Warning', 'Watch', 'Advisory', 'Advisory', 'Statement'] and len({x['bg'] for x in nl}) == 3, str(lv))
-    ex = await ev("(()=>{const s=document.querySelector('#screen');return {h:[...s.querySelectorAll('h2')].map(e=>e.textContent),t:/Sample data|Example notices|Pier 66|Pulaski|Erie Basin/.test(s.textContent)}})()")
-    ok(f'{tag} notifications: only live notices, no samples (owner, Dec 27)', ex['h'][0] == 'Live from NWS' and not ex['t'], str(ex))
+    ex = await ev("(()=>{const s=document.querySelector('#screen');return {h:[...s.querySelectorAll('h2')].map(e=>e.textContent),t:/Sample data|Example notices/.test(s.textContent)}})()")
+    ok(f'{tag} notifications: only live notices, no samples (owner, Dec 27)', ex['h'][:2] == ['Weather alerts', 'Coast Guard notices'] and not ex['t'], str(ex))
+    cg = await ev("(()=>{const s=document.querySelector('#screen'),t=[...s.querySelectorAll('article.notice h3')].map(e=>e.textContent);return {near:[...s.querySelectorAll('article.notice')].filter(a=>a.matches('[data-cg]')&&!a.closest('.region')).map(a=>a.querySelector('h3').textContent),rest:s.querySelectorAll('.region article').length,ex:/Exception: human-powered vessels/.test(s.textContent),who:/example|\\d{3}[-. ]\\d{3}[-. ]\\d{4}/i.test(s.textContent)}})()")
+    ok(f'{tag} notifications: Coast Guard notices near the default launch, Pier 66 exception and fireworks among them, the rest one tap away, no reporter shown', any('Pier 66' in x for x in cg['near']) and any('Fireworks' in x for x in cg['near']) and cg['rest'] > 0 and cg['ex'] and not cg['who'], str(cg))
     ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
     await ev("location.hash='explore'"); await pg.wait_for_timeout(300)
     if mobile:
@@ -531,8 +533,8 @@ async def review_checks(p):
         await pg.click(sel)
         ok(sel + ' accessible heading', await pg.locator('#dlg').evaluate("d=>!!d.querySelector('#'+d.getAttribute('aria-labelledby'))?.innerText"))
         await pg.keyboard.press('Escape')
-    for value, label in [('null', 'loading'), ('false', 'could not be loaded'), ('[]', '0 active')]:
-        await pg.evaluate("window.__mwt.set({alerts:" + value + "})")
+    for value, label in [('null', 'loading'), ('false', 'could not be loaded'), ('[]', 'Notices nearby: 0')]:
+        await pg.evaluate("window.__mwt.set({alerts:" + value + ",cg:{items:[],checked:Date.now(),bySource:[1,1],missing:false}})")
         await pg.wait_for_timeout(300)
         actual = await pg.get_attribute('#m-notices', 'aria-label')
         ok('Marine ' + label, label in actual, actual)
