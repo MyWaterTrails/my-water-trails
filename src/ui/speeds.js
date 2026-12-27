@@ -6,6 +6,8 @@
 // 2. Speeds go in a fixed order wherever they fit: the selected arrow, the open place's station, NOAA's main (harmonic)
 //    stations, the other stations, then the harbor model; within each, the one with the strongest predicted current first,
 //    so the same speeds stay while you scrub. A speed never covers another arrow, another speed, a pin or a button.
+//    One exception: soft pins (launches without a name, zoomed far out), where the harbor's speeds matter more. The selected
+//    arrow and the open place's station keep clear of those too.
 // 3. Only the part of the map you can see counts, so nothing is placed under the sheet.
 // 4. A harbor model arrow (an estimate) gives way: where it would crowd a station it is left out.
 export const SMALL = 18; // px, an arrow without room for its speed
@@ -47,7 +49,7 @@ const hit = (a, b, m) => a.l < b.r + m && a.r > b.l - m && a.t < b.b + m && a.b 
  *  hold, while the slider or the zoom is moving: a small arrow stays small, and a speed (had: its side) stays on its side if it can.
  *  dry(rect): how much of a badge would sit off the water, 0 to 1. Returns a Map of id -> {full, off, side, seen}. */
 export function planSpeeds({ items, view, blocked = [], dry = () => 0, hold = false }) {
-  const out = new Map(), taken = [...blocked], inView = (o, p) => p.x + o.ext.r > view.l && p.x + o.ext.l < view.r && p.y + o.ext.b > view.t && p.y + o.ext.t < view.b;
+  const out = new Map(), soft = blocked.filter((q) => q.soft), taken = blocked.filter((q) => !q.soft), inView = (o, p) => p.x + o.ext.r > view.l && p.x + o.ext.l < view.r && p.y + o.ext.b > view.t && p.y + o.ext.t < view.b;
   const seen = items.filter((o) => inView(o, o.full) || inView(o, o.small)), stations = seen.filter((o) => !o.model);
   const box = (o) => ({ l: o.full.x + o.ext.l, r: o.full.x + o.ext.r, t: o.full.y + o.ext.t, b: o.full.y + o.ext.b }), tops = seen.filter((o) => o.top); for (const o of tops) o.box = box(o);
   const tucked = [], small = (o) => { const off = crowded(o); if (o.model && !off) tucked.push(o); out.set(o.id, { full: false, off, side: 'below', seen: true }); }; // small model arrows still on the map
@@ -60,7 +62,7 @@ export function planSpeeds({ items, view, blocked = [], dry = () => 0, hold = fa
     if (hold && !o.had && !o.top) { small(o); continue; }
     const look = (list) => list.map((side, i) => {
       const at = badgeAt(o.ext, o.w, o.h, side), r = { l: c.x + at.x, r: c.x + at.x + o.w, t: c.y + at.y, b: c.y + at.y + o.h };
-      const inside = r.l >= view.l && r.r <= view.r && r.t >= view.t && r.b <= view.b, free = !taken.some((q) => hit(r, q, PAD)) && !covers(r) && !tops.some((q) => q !== o && hit(r, q.box, PAD));
+      const inside = r.l >= view.l && r.r <= view.r && r.t >= view.t && r.b <= view.b, free = !taken.some((q) => hit(r, q, PAD)) && !(o.top && soft.some((q) => hit(r, q, PAD))) && !covers(r) && !tops.some((q) => q !== o && hit(r, q.box, PAD));
       return { side, r, fits: inside && free, keep: hold && side === o.had };
     }).sort((a, z) => z.keep - a.keep);
     // of the sides that fit, the one with the most water under it

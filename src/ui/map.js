@@ -406,9 +406,9 @@ function layoutSpeeds(hold = false) {
   if (!map || !ready) return;
   const box = map.getContainer().getBoundingClientRect(), b = map.getBearing(), probe = hold ? null : waterProbe();
   const rect = (e, m = 0) => { const r = e.getBoundingClientRect(); return { l: r.left - box.left - m, r: r.right - box.left + m, t: r.top - box.top - m, b: r.bottom - box.top + m }; };
-  const shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
+  const far = map.getZoom() < 12, shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
   for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#map-badge'), document.querySelector('#net'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
-  for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); blocked.push(rect(e.querySelector('i') || e)); if (l && !l.hidden) blocked.push(rect(l)); }
+  for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); blocked.push({ ...rect(e.querySelector('i') || e), soft: far && !e.classList.contains('ref') && !(l && !l.hidden) }); if (l && !l.hidden) blocked.push(rect(l)); }
   const item = (id, m, model) => {
     const el = m.getElement(), a = el.querySelector('.arw'), l = el.querySelector('.lbl'); if (!a || !l) return null;
     const size = +el.dataset.size || 32, at = (ll) => { const p = map.project(ll || m._orig); return { x: p.x, y: p.y }; };
