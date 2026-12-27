@@ -9,8 +9,13 @@ API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'
 MODEL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json'
 SETTLED = "(()=>{const m=window.__mwt.getMap();return !!m && m.loaded() && m.areTilesLoaded()})()"
 AT = """(t)=>{const M=window.__mwt;if(t==null){M.set({t:null,day:0,exact:false});return}let day=0;for(let d=0;d<8;d++)if(t>=M.dayStart(d)&&t<M.dayStart(d+1)){day=d;break}M.set({day,t,exact:false})}"""
-READ = """()=>{const by={};document.querySelectorAll('.mk.cur:not(.model)').forEach(e=>{const a=e.querySelector('.arw'),l=e.querySelector('.lbl');if(a)by[e.getAttribute('aria-label')]={dir:+a.dataset.dir,shape:a.dataset.shape,text:l.textContent}});
-  return window.__mwt.arrowAudit().filter(r=>r.kind==='station').map(r=>({id:r.id,label:r.name,...(by[r.name]||{})}))}"""
+# each arrow as drawn: its label, speed, direction, and how far (metres) it sits from the NOAA position it belongs to
+READ = """()=>{const M=window.__mwt,m=M.getMap(),box=m.getContainer().getBoundingClientRect(),mpp=40075016.686*Math.cos(40.72*Math.PI/180)/(512*2**m.getZoom());
+  const st=(M.S.cst||[]).map(s=>({s,p:m.project([s.lon,s.lat])}));
+  return [...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw'),l=e.querySelector('.lbl'),r=e.getBoundingClientRect(),x=r.left+r.width/2-box.left,y=r.top+r.height/2-box.top,label=e.getAttribute('aria-label')||'';
+    if(!a)return null;let c=st.filter(o=>label.startsWith(o.s.name.split(',')[0].slice(0,6)));if(!c.length)c=st;
+    const o=c.sort((p,q)=>Math.hypot(p.p.x-x,p.p.y-y)-Math.hypot(q.p.x-x,q.p.y-y))[0];if(!o)return null;
+    return {id:o.s.id,label,dir:+a.dataset.dir,shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
 turn = lambda a, b: abs((a - b + 180) % 360 - 180)
 iso = lambda t: dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
 
@@ -49,14 +54,15 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        ctx = await b.new_context(viewport={'width': 1500, 'height': 1200}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(12000)
         async def jump(c, z, ms):
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
             try: await pg.wait_for_function(SETTLED, timeout=15000)
             except Exception: pass
             await pg.wait_for_timeout(ms)
-        for k in range(6): await jump([-73.95 + k * 0.01, 40.72], 10, 6000)  # each move asks NOAA for up to 30 more stations
+        await pg.evaluate("window.__mwt.set({sheet:'map'})")
+        for k in range(6): await jump([-73.97 + k * 0.01, 40.72], 10, 6000)  # each move asks NOAA for up to 30 more stations
         st = {s['id']: s for s in await pg.evaluate("window.__mwt.S.cst||[]")}
         ev = await pg.evaluate("(id)=>{const e=window.__mwt.S.cev[id]||[],n=Date.now(),f=t=>(e.find(x=>x.ty===t&&x.t>n)||{}).t||null;return {flood:f('flood'),slack:f('slack'),ebb:f('ebb')}}", next(i for i, s in st.items() if s['name'].startswith('Brooklyn Bridge')))
         now = int(time.time() * 1000) // 360000 * 360000; times = {'now': now, **{k: v for k, v in ev.items() if v}}
@@ -65,11 +71,14 @@ async def main():
         for k, t in times.items():
             await pg.evaluate(AT, t); await pg.wait_for_timeout(3500)
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
-        await pg.evaluate(AT, None); moved = {}
+        await pg.evaluate(AT, None); moved, far = {}, {}
+        for z in (10, 11, 12):
+            await jump([-73.97, 40.72], z, 4000); d = sorted(r['movedM'] for r in await pg.evaluate(READ) if r['on']); far[z] = d
+            print(f'ZOOM {z}: {len(d)} station arrows on the map, drawn {d[len(d) // 2] if d else None} m (middle) and {d[-1] if d else None} m (farthest) from the NOAA position')
+        await pg.set_viewport_size({'width': 393, 'height': 600})
         for i in seen:
-            await jump([st[i]['lon'], st[i]['lat']], 13.6, 1600)
-            for r in await pg.evaluate("window.__mwt.arrowAudit()"):
-                if r['kind'] == 'station' and r['id'] == i: moved[i] = r
+            await jump([st[i]['lon'], st[i]['lat']], 13.6, 1200)
+            moved[i] = next((r for r in await pg.evaluate(READ) if r['id'] == i), None)
         await b.close()
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
     n = off = none = 0; dv, dd = [], []; wrong = []
@@ -86,7 +95,7 @@ async def main():
             elif a: none += 1
             if o and m and o[0] >= 0.5: dv.append(m[0] - o[0]); dd.append(turn(m[1], o[1]))
         q = moved.get(i) or {}
-        print(f"STATION {i} | {s['name']} | {s['type']} | {s['lat']:.4f},{s['lon']:.4f} | drawn {q.get('movedM')} m from NOAA's position | " + ' | '.join(row))
+        print(f"STATION {i} | {s['name']} | {s['type']} | {s['lat']:.4f},{s['lon']:.4f} | drawn {q.get('movedM')} m from NOAA's position at zoom 13.6 | " + ' | '.join(row))
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {none} readings are at stations where NOAA publishes only Slack and Max.'); print('\n'.join('  DIFFERS ' + x for x in wrong))
     if dv: dv.sort(); dd.sort(); print(f'MODEL beside stations (NOAA 0.5 kt and over, {len(dv)} readings): middle speed difference {dv[len(dv) // 2]:+.2f} kt, middle direction difference {dd[len(dd) // 2]:.0f} degrees, {sum(x > 45 for x in dd)} over 45 degrees')
     print('page errors:', errs or 'none'); sys.exit(1 if errs or wrong or not n else 0)

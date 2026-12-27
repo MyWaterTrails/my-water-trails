@@ -51,6 +51,7 @@ async def main():
             await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", first)
             for name, c in PLACES.items():
                 for z in ZOOMS: await look(name, c, z, 'full map' if tag == 'phone' else 'side panel')
+                if tag != 'phone': continue  # the water check is slow on a large map, and the phone run covers it
                 await view(pg, c, 13.6); usual = await pg.evaluate(AUDIT); await pg.evaluate(AGAIN, True); lost = await pg.evaluate(AUDIT); await pg.screenshot(path=OUT / f'water-unknown-{name}-{tag}.png'); await pg.evaluate(AGAIN, False)
                 print(f'WATER LOOKUP FAILS · {name} · {tag} · zoom 13.6 · usual: {json.dumps(usual)} · failed: {json.dumps(lost)}')
             for state in (('partial', 'expanded') if tag == 'phone' else ('expanded',)):
