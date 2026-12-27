@@ -1,9 +1,10 @@
 """Is every current arrow what NOAA publishes? (MWT-042). Reads speed, direction and position off the arrows the built app
 draws, at Now and at the next Max Flood, Slack and Max Ebb at Brooklyn Bridge, and compares them with a separate request to
 NOAA (vel_type speed_dir) and with NOAA's harbor model at the nearest cell. Changes nothing in the app.
-A difference is reported as a KNOWN PRODUCT FAILURE warning, never as a pass; the run fails only if nothing could be compared.
+NOAA gives speed and direction every 6 minutes at its main (harmonic) stations. At the others it publishes only Slack and Max,
+so this script works out the time between them itself, by NOAA's Table 3 method, from its own request. Any difference fails.
 Usage: python3 tests/station_check.py   (needs network)"""
-import asyncio, base64, datetime as dt, json, math, os, pathlib, sys, time, urllib.parse, urllib.request
+import asyncio, base64, datetime as dt, json, math, pathlib, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 
 API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'
@@ -38,6 +39,24 @@ def noaa(s, t0):
         try: out[int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000)] = (float(e['Speed']), float(e['Direction']))
         except (KeyError, ValueError, TypeError): pass
     return out or None
+
+def noaa_events(s, t0):
+    """[(ms, kind, speed, direction)] as NOAA publishes them, from a day before t0."""
+    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0 - 86400000).strftime('%Y%m%d'), 'range': '96', 'interval': 'MAX_SLACK', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
+    if s.get('bin') is not None: q['bin'] = s['bin']
+    cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
+    if not isinstance(cp, list): return None
+    return sorted((int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000), e['Type'].lower(), abs(float(e['Velocity_Major'])), e['meanFloodDir'] if e['Type'].lower() == 'flood' else e['meanEbbDir']) for e in cp)
+
+def between(ev, t):
+    """Speed and direction at t between a Slack and a Max (sine curve), 'slack' within 7.5 minutes of one, None if NOAA gives no basis."""
+    if any(k == 'slack' and abs(x - t) < 450000 for x, k, _, _ in ev): return 'slack'
+    a = [e for e in ev if e[0] <= t]; b = [e for e in ev if e[0] > t]
+    if not a or not b: return None
+    a, b = a[-1], b[0]; span = b[0] - a[0]
+    if (a[1] == 'slack') == (b[1] == 'slack') or span > 9 * 3600000: return None
+    peak, part = (b, t - a[0]) if a[1] == 'slack' else (a, b[0] - t)
+    return peak[2] * math.sin(math.pi / 2 * part / span), float(peak[3])
 
 def model(M, s, t):
     g, best = M['meta']['grid'], None
@@ -82,24 +101,26 @@ async def main():
             moved[i] = next((r for r in await pg.evaluate(READ) if r['id'] == i), None)
         await b.close()
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
-    n = off = none = 0; dv, dd = [], []; wrong = []
+    n = slacks = none = 0; dv, dd = [], []; wrong = []
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
-        s = st[i]; ref = noaa(s, min(times.values())); row = []
+        s = st[i]; ref = noaa(s, min(times.values())); evs = None if ref else noaa_events(s, min(times.values())); row = []
         for k, t in times.items():
             r = rec.get(k); a = None if not r else (0.0 if r.get('shape') == 'bar' else float(r['text'].replace('<', '').split()[0]), r.get('dir'), r.get('shape'))
             o = None
             if ref: j = min(ref, key=lambda x: abs(x - t)); o = ref[j] if abs(j - t) <= 180000 else None
             m = model(M, s, t); row.append(f'{k}: app {a and (a[0], a[1])} NOAA {o} model {m}')
-            if a and o:
-                n += 1
-                if abs(a[0] - o[0]) > 0.15 or (o[0] >= 0.3 and a[2] == 'arrow' and turn(a[1], o[1]) > 5): wrong.append(f"{s['name']} {k}: app {a[:2]}, NOAA {o}")
+            if a and not ref and evs: o = between(evs, t)
+            if a and o == 'slack': n += 1; slacks += 1; wrong += [f"{s['name']} {k}: app {a[:2]}, NOAA publishes Slack"] if a[2] != 'bar' else []; o = None
+            elif a and o:
+                n += 1; bar = a[2] == 'bar'
+                if (bar and o[0] > 0.3) or (not bar and (abs(a[0] - o[0]) > 0.1 or (o[0] >= 0.3 and turn(a[1], o[1]) > 5))): wrong.append(f"{s['name']} {k}: app {'Slack' if bar else a[:2]}, NOAA {o}")
             elif a: none += 1
+            if not ref: o = None
             if o and m and o[0] >= 0.5: dv.append(m[0] - o[0]); dd.append(turn(m[1], o[1]))
         q = moved.get(i) or {}
         print(f"STATION {i} | {s['name']} | {s['type']} | {s['lat']:.4f},{s['lon']:.4f} | drawn {q.get('movedM')} m from NOAA's position at zoom 13.6 | " + ' | '.join(row))
-    if wrong: print(('::warning::' if os.environ.get('GITHUB_ACTIONS') else '') + f'KNOWN PRODUCT FAILURE: {len(wrong)} of {n} readings differ from the speed and direction NOAA gives (the app draws the average flood or ebb direction)')
-    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {none} readings are at stations where NOAA publishes only Slack and Max.'); print('\n'.join('  DIFFERS ' + x for x in wrong))
+    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {slacks} are a published Slack. {none} could not be compared.'); print('\n'.join('  DIFFERS ' + x for x in wrong))
     if dv: dv.sort(); dd.sort(); print(f'MODEL beside stations (NOAA 0.5 kt and over, {len(dv)} readings): middle speed difference {dv[len(dv) // 2]:+.2f} kt, middle direction difference {dd[len(dd) // 2]:.0f} degrees, {sum(x > 45 for x in dd)} over 45 degrees')
-    print('page errors:', errs or 'none'); sys.exit(1 if errs or not n else 0)
+    print('page errors:', errs or 'none'); sys.exit(1 if errs or wrong or n < 100 else 0)
 
 asyncio.run(main())

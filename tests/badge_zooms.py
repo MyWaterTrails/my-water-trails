@@ -1,8 +1,7 @@
 """How many current speeds can be read at each zoom, and where arrows go when the map cannot tell water from land
-(MWT-042, review request on pull request 7). Real street map and live NOAA predictions; nothing in the app changes.
-A view with arrows but no readable speed is printed as a KNOWN PRODUCT FAILURE, never as a pass: today the app hides
-every speed below zoom 12.5. Usage: python3 tests/badge_zooms.py [phone|desktop]   (needs network; writes tests/out/)"""
-import asyncio, json, os, pathlib, sys
+(MWT-042). Real street map and live NOAA predictions; nothing in the app changes. A view with three or more NOAA station
+arrows and no readable speed fails, at every zoom. Usage: python3 tests/badge_zooms.py [phone|desktop]   (needs network; writes tests/out/)"""
+import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
@@ -21,7 +20,7 @@ COUNT = """()=>{const W=innerWidth,H=innerHeight,map=document.querySelector('#ma
   const on=all.filter(o=>open((o.a.left+o.a.right)/2,(o.a.top+o.a.bottom)/2));
   const read=on.filter(o=>{if(!o.r||!open((o.r.left+o.r.right)/2,(o.r.top+o.r.bottom)/2)||o.r.left<0||o.r.right>W)return false;
     return !all.some(p=>p!==o&&(p.z>o.z||(p.z===o.z&&p.i>o.i))&&(hit(o.r,p.a)+(p.r?hit(o.r,p.r):0))>o.r.width*o.r.height/4)});
-  const s=all.find(o=>o.sel);return {arrows:on.length,readableSpeeds:read.length,selected:s?{speedReadable:read.includes(s),speed:s.r?s.t:null}:null}}"""
+  const s=all.find(o=>o.sel);return {arrows:on.length,readableSpeeds:read.length,speedsCoveredOrCut:on.filter(o=>o.r&&!read.includes(o)).length,selected:s?{speedReadable:read.includes(s),speed:s.r?s.t:null}:null}}"""
 SELECT = """()=>{const W=innerWidth/2,H=innerHeight/2,l=[...document.querySelectorAll('.mk.cur:not(.model):not(.off)')].map(e=>{const r=e.getBoundingClientRect();return {e,d:Math.hypot(r.left+r.width/2-W,r.top+r.height/2-H)}}).sort((a,b)=>a.d-b.d)[0];if(l)l.e.click();return l?l.e.getAttribute('aria-label'):null}"""
 AUDIT = """()=>{const r=window.__mwt.arrowAudit();return {arrows:r.length,crossedLand:r.filter(x=>x.crossed).length,touchLand:r.filter(x=>x.arrowDry>0).length,mostlyOffWater:r.filter(x=>x.arrowDry>x.arrowPts/2).length}}"""
 # place every arrow again; with fail, the map's water lookup throws while it happens, as it would if the query failed
@@ -44,8 +43,8 @@ async def main():
             await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(12000)
             async def look(name, c, z, state):
                 await view(pg, c, z); r = await pg.evaluate(COUNT); fail = r['arrows'] and not r['readableSpeeds']
-                print(f"{'KNOWN PRODUCT FAILURE' if fail else 'MEASURED'} · {name} · {tag} · {state} · zoom {z}: {json.dumps(r)}")
-                if fail: known.append(f'{name} {tag} {state} zoom {z}')
+                print(f"{'NO SPEED TO READ' if fail else 'MEASURED'} · {name} · {tag} · {state} · zoom {z}: {json.dumps(r)}")
+                if fail and r['arrows'] >= 3 and not state.startswith('expanded'): known.append(f'{name} {tag} {state} zoom {z}')
                 await pg.screenshot(path=OUT / f"speeds-{name}-{tag}-{state.replace(' ', '-')}-z{z}.png")
             first = 'map' if tag == 'phone' else 'partial'
             await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", first)
@@ -62,8 +61,7 @@ async def main():
             for z in ZOOMS: await look('brooklyn-bridge-park', PLACES['brooklyn-bridge-park'], z, 'station selected')
             await ctx.close()
         await b.close()
-    msg = f'{len(known)} views have current arrows and no readable speed (known product failure, MWT-042 not approved)'
-    if known: print(('::warning::' if os.environ.get('GITHUB_ACTIONS') else '') + msg)
-    print('page errors:', errs or 'none'); sys.exit(1 if errs else 0)
+    print(f'{len(known)} views have three or more station arrows and no readable speed', known)
+    print('page errors:', errs or 'none'); sys.exit(1 if errs or known else 0)
 
 asyncio.run(main())
