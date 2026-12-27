@@ -192,6 +192,12 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         model['meta']['times'] = [(t0 + dt.timedelta(hours=i)).strftime('%Y%m%dT%H%M%SZ') for i in range(len(model['frames']))]
 
     async def raw(route):
+        if 'notices-data' in route.request.url:
+            # Coast Guard notices: 20 real ones from Dec 27, 2026, with made-up reporters, last checked 12 minutes ago
+            if mode == 'all-down': return await route.abort()
+            f = json.loads((pathlib.Path(__file__).parent / 'fixtures' / 'coast-guard-notices.json').read_text())
+            f['generated'] = (NOW - dt.timedelta(minutes=12)).strftime('%Y-%m-%dT%H:%M:%SZ')
+            return await route.fulfill(status=200, content_type='application/json', body=json.dumps(f), headers={'Access-Control-Allow-Origin': '*'})
         if 'nbm-data' in route.request.url:
             if mode == 'all-down' or not nbm: return await route.abort()
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps(nbm), headers={'Access-Control-Allow-Origin': '*'})
