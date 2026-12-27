@@ -1,9 +1,9 @@
 // Current arrows: NOAA's own direction, and which speeds are shown. Sample data, no network, no browser.
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const { currentAt, addDirection } = await import('../src/data/noaa.js');
-const { planSpeeds, reach, badgeAt } = await import('../src/ui/speeds.js');
-const { ARROW_PTS } = await import('../src/icons.js');
+const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection } = await import('../src/data/noaa.js');
+const { planSpeeds, reach, badgeAt, badgeGap } = await import('../src/ui/speeds.js');
+const { ARROW_PTS, BAR_PTS } = await import('../src/icons.js');
 let n = 0; const ok = (what, fn) => { fn(); n++; console.log('PASS', what); };
 
 // ---------- direction ----------
@@ -22,9 +22,30 @@ ok('without NOAA\'s direction the average one is used and marked as an estimate'
 ok('a station with only Slack and Max keeps its estimate', () => { const c = currentAt({ id: 'ACT1', type: 'S' }, { events, series: [] }, T0 + 2 * 3600e3); assert.equal(c.source, 'table3'); assert.equal(c.dir, 190); });
 ok('a bad or empty direction reply changes nothing', () => { assert.deepEqual(addDirection(series, { error: 1 }), series); assert.deepEqual(addDirection(series, own([[1, 'x']])), series); });
 
+ok('at the exact turn the arrow takes the name of what comes next', () => { const s2 = addDirection([row(0, 0.1), row(1, 0), row(2, -0.1)], own([[0.4, 90], [0.4, 96], [0.4, 100]])), ev = [{ t: T0 + M6, v: 0, ty: 'slack', fd: 10, ed: 190 }, { t: T0 + 3 * 3600e3, v: -1, ty: 'ebb', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: s2 }, T0 + M6).type, 'ebb'); });
+ok('at a published Max without NOAA\'s direction, a main station is marked as an estimate', () => { const ev = [{ t: T0, v: 1, ty: 'flood', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: [] }, T0).estimated, true); });
+ok('a later reply without directions never wipes the ones already there', () => { const m = mergeSeries(real, series); near(m[0].dir, 328); near(m[0].sp, 0.556); });
+
+// ---------- NOAA hands the same reply to the next request of that length, whatever kind it asks for ----------
+const store = new Map(); globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+const kept = new Map(); let calls = 0;
+globalThis.fetch = async (u) => {
+  calls++; const q = new URL(u).searchParams, k = q.get('station') + q.get('range'); if (!kept.has(k)) kept.set(k, q.get('vel_type') || 'default');
+  const cp = series.map((e) => (kept.get(k) === 'speed_dir' ? { Time: gmt(e.t), Speed: '0.5', Direction: 77 } : { Time: gmt(e.t), Velocity_Major: e.v, meanFloodDir: 10, meanEbbDir: 190 }));
+  return { ok: true, status: 200, json: async () => ({ current_predictions: { cp } }) };
+};
+const full = (ser) => ser.length === series.length && ser.every((e) => e.dir === 77 && Number.isFinite(e.v));
+{ const a = await currentSeries({ id: 'A', type: 'H', bin: 1 }, T0); ok('a main station gets both its series and NOAA\'s own directions', () => assert.ok(full(a))); }
+{ kept.set('B60', 'speed_dir'); kept.set('B61', 'default'); const b = await currentSeries({ id: 'B', type: 'H', bin: 1 }, T0); ok('when someone else\'s request left the other kind behind, it asks another way', () => assert.ok(full(b))); }
+{ for (const r of [61, 63, 65]) kept.set('C' + r, 'default'); const c = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('with no directions to be had it keeps the series, and knows they are missing', () => { assert.equal(c.length, series.length); assert.ok(lacksDirection({ type: 'H' }, c)); assert.ok(!lacksDirection({ type: 'S' }, c)); }); kept.set('C61', 'speed_dir'); const n0 = calls, d = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('and asking again later asks NOAA again, only for the directions', () => { assert.ok(full(d)); assert.equal(calls - n0, 1); }); }
+
 // ---------- which speeds show ----------
 const ext = reach(ARROW_PTS, 36, 0), item = (id, x, y, o = {}) => ({ id, model: false, top: false, full: { x, y }, small: { x, y }, ext, w: 54, h: 22, ...o }), view = { l: 0, t: 0, r: 393, b: 600 };
 const rects = (items, p) => items.flatMap((o) => { const q = p.get(o.id); if (!q.full || !q.seen) return []; const b = badgeAt(o.ext, o.w, o.h, q.side); return [{ id: o.id, l: o.full.x + ext.l, r: o.full.x + ext.r, t: o.full.y + ext.t, b: o.full.y + ext.b }, { id: o.id, l: o.full.x + b.x, r: o.full.x + b.x + o.w, t: o.full.y + b.y, b: o.full.y + b.y + o.h }]; });
+ok('a speed touches its arrow or sits at most 1 px away, at every angle, size and side', () => {
+  for (const pts of [ARROW_PTS, BAR_PTS]) for (const size of [32, 38, 46]) for (let r = 0; r < 360; r += 7) for (const side of ['below', 'above', 'left', 'right']) for (const w of [40, 54, 62]) { const e = reach(pts, size, r), b = badgeAt(e, w, 22, side), g = badgeGap(e, w, 22, b.x, b.y); assert.ok(g >= 0.4 && g <= 1, `${size} px, ${r} degrees, ${side}: ${g}`); }
+});
+ok('an arrow just past the edge leaves no cut-off speed behind', () => { const p = planSpeeds({ items: [item('a', -30, 300), item('b', 2, 100)], view }); assert.equal(p.get('a').full, false); assert.equal(p.get('b').full, false); });
 const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 ok('no speed covers another arrow or speed, in 300 crowded views, and no station is hidden', () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

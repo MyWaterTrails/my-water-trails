@@ -84,19 +84,31 @@ export function addDirection(series, j) {
 /** NOAA's 6-minute series for the 60 hours starting at `from` (ms), enough for today's slider, which runs 24 hours ahead of now. Harmonic stations always have one; NOAA may also
  *  compute one for a subordinate station. If NOAA declines, return [] and the map estimates between published events. */
 export async function currentSeries(s, from) {
-  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '60', interval: '6' };
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), interval: '6' }, day = `${s.id}-${ymd(from)}`;
   if (s.bin != null) p.bin = s.bin;
-  const get = async () => parseCurrent(await api(p), false);
-  if (s.type === 'H') {
-    // without the direction the series is still useful, but it is not kept: the next load asks again
-    const key = `mwt14-cps4-${s.id}-${ymd(from)}`, own = async () => { const j = await api({ ...p, vel_type: 'speed_dir' }); if (!Array.isArray(j?.current_predictions?.cp)) throw new Error('No direction'); return j; };
-    const ser = await cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
-    try { return addDirection(ser, await cached(key, 6 * 3600e3, () => own().catch(own))); } catch (e) { return ser; }
-  }
-  return cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
+  const get = async () => parseCurrent(await ask(p, 'Velocity_Major', ['60', '62', '64']), false);
+  if (s.type !== 'H') return cached(`mwt14-cps5-${day}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
+  // without the direction the series is still useful; the store asks for the direction again a little later
+  const own = async () => ({ current_predictions: { cp: (await ask({ ...p, vel_type: 'speed_dir' }, 'Direction', ['61', '63', '65'])).current_predictions.cp.map((e) => ({ Time: e.Time, Speed: e.Speed, Direction: e.Direction })) } });
+  const [ser, dir] = await Promise.all([cached(`mwt14-cps5-${day}`, 6 * 3600e3, get), cached(`mwt14-dir1-${day}`, 6 * 3600e3, own).catch(() => null)]);
+  return dir ? addDirection(ser, dir) : ser;
 }
+/** NOAA keeps a reply for a while and gives it to the next request for the same station, day and length, whatever vel_type that
+ *  request asks for (seen Dec 27: a speed_dir request got the flood and ebb series back, and the other way round). So each kind
+ *  is asked for with its own length, a reply of the other kind is never used, and another length is tried instead. */
+async function ask(p, field, ranges) {
+  for (const range of ranges) {
+    const j = await api({ ...p, range }), cp = j?.current_predictions?.cp;
+    if (!Array.isArray(cp)) break;
+    if (!cp.length && field === 'Velocity_Major') return j;
+    if (cp.some((e) => Number.isFinite(num(e[field])))) return j;
+  }
+  throw new Error('NOAA sent no ' + field);
+}
+/** True when a main station's series still lacks NOAA's own direction. */
+export const lacksDirection = (s, ser) => s.type === 'H' && !!ser && ser.length > 0 && !ser.some((e) => e.sp != null);
 /** Merge series chunks into one sorted, de-duplicated array. */
-export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, e); return [...m.values()].sort((a, b) => a.t - b.t); };
+export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, { ...m.get(e.t), ...e }); return [...m.values()].sort((a, b) => a.t - b.t); }; // a row that came without its direction never wipes one that has it
 
 const HALF_STEP = 7.5 * 60e3; // the slider moves in 15-minute steps
 /** Speed at t between two published events, by the method of NOAA's Tidal Current Tables (Table 3):
@@ -148,11 +160,12 @@ export function currentAt(s, pred, t) {
   }
   if (!Number.isFinite(v)) return null;
   if (Math.abs(v) < 0.05 && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
-  const type = v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
+  // at the exact turn it takes the name of what comes next
+  const turn = Math.abs(v) < 0.005 && ev.find((e) => e.t > t && e.ty !== 'slack'), type = turn ? turn.ty : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   if (dir == null) return null;
-  return { kt: Math.abs(v), type, dir: dir % 360, estimated: estimated || s.type === 'H' && source === 'series', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
+  return { kt: Math.abs(v), type, dir: dir % 360, estimated: estimated || s.type === 'H', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
 }
 export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
 

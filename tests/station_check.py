@@ -17,7 +17,7 @@ READ = """()=>{const M=window.__mwt,m=M.getMap(),box=m.getContainer().getBoundin
   return [...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw'),l=e.querySelector('.lbl'),r=e.getBoundingClientRect(),x=r.left+r.width/2-box.left,y=r.top+r.height/2-box.top,label=e.getAttribute('aria-label')||'';
     if(!a)return null;let c=st.filter(o=>label.startsWith(o.s.name.split(',')[0].slice(0,6)));if(!c.length)c=st;
     const o=c.sort((p,q)=>Math.hypot(p.p.x-x,p.p.y-y)-Math.hypot(q.p.x-x,q.p.y-y))[0];if(!o)return null;
-    return {id:o.s.id,label,dir:+a.dataset.dir,shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
+    return {id:o.s.id,label,dir:+a.dataset.dir,turn:+(/rotate\(([-\d.]+)deg/.exec(a.style.transform)||[0,NaN])[1],shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
 turn = lambda a, b: abs((a - b + 180) % 360 - 180)
 iso = lambda t: dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
 
@@ -32,8 +32,10 @@ def noaa(s, t0):
     """NOAA's own speed and direction every 6 minutes, or None where NOAA only publishes Slack and Max."""
     q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0).strftime('%Y%m%d'), 'range': '60', 'interval': '6', 'vel_type': 'speed_dir', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
     if s.get('bin') is not None: q['bin'] = s['bin']
-    cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
-    if not isinstance(cp, list): return None
+    for q['range'] in ('66', '67', '68'):  # a length nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
+        cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
+        if not isinstance(cp, list): return None
+        if cp and 'Speed' in cp[0]: break
     out = {}
     for e in cp:
         try: out[int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000)] = (float(e['Speed']), float(e['Direction']))
@@ -109,6 +111,8 @@ async def main():
             o = None
             if ref: j = min(ref, key=lambda x: abs(x - t)); o = ref[j] if abs(j - t) <= 180000 else None
             m = model(M, s, t); row.append(f'{k}: app {a and (a[0], a[1])} NOAA {o} model {m}')
+            if a and a[2] != 'bar' and not turn(r['turn'], a[1]) <= 0.5: wrong.append(f"{s['name']} {k}: drawn at {r['turn']} degrees, label says {a[1]}")
+            if not a and ref: wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")
             if a and not ref and evs: o = between(evs, t)
             if a and o == 'slack': n += 1; slacks += 1; wrong += [f"{s['name']} {k}: app {a[:2]}, NOAA publishes Slack"] if a[2] != 'bar' else []; o = None
             elif a and o:

@@ -116,6 +116,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
     rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
     if _FIXED: await pg.clock.install(time=NOW)
+    kept = {}
     async def noaa(route):
         if mode in ('noaa-down', 'all-down'): return await route.abort()
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
@@ -130,8 +131,13 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             if q.get('interval') != 'MAX_SLACK' and q['station'] in NO_SERIES: body = {"error": {"message": "Interval not available for this station."}}
             else: body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
-            if q.get('vel_type') == 'speed_dir' and 'current_predictions' in body:  # NOAA's own speed and direction: here along the flood and ebb line
-                body['current_predictions']['cp'] = [{'Time': e['Time'], 'Speed': abs(e['Velocity_Major']), 'Direction': e['meanFloodDir'] if e['Velocity_Major'] > 0 else e['meanEbbDir'], 'Bin': '1'} for e in body['current_predictions']['cp']]
+            # Like NOAA: whichever kind (vel_type) was asked for first is what everyone gets for that station, day and length.
+            # The Battery's own direction is 25 degrees off the average flood and ebb line, so a mix-up shows on the map.
+            if q.get('interval') != 'MAX_SLACK' and 'current_predictions' in body:
+                kind = kept.setdefault((q['station'], q['begin_date'], q.get('range')), q.get('vel_type', 'default'))
+                off = 25 if q['station'] == 'NYH1927' else 0
+                if kind == 'speed_dir':
+                    body['current_predictions']['cp'] = [{'Time': e['Time'], 'Speed': str(abs(e['Velocity_Major'])), 'Direction': (e['meanFloodDir'] if e['Velocity_Major'] > 0 else e['meanEbbDir']) + off, 'Bin': '1'} for e in body['current_predictions']['cp']]
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}

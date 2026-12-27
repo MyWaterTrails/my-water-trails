@@ -80,6 +80,16 @@ const retried = new Set();
 /** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (rule: loading,
  *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
 export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
+/** NOAA's own direction did not come with the series: ask for it again after 30 seconds, 2 minutes and 10 minutes. */
+const dirWait = [30e3, 120e3, 600e3], dirPending = new Set();
+function directionLater(s, from, n) {
+  const k = s.id + '|' + from; if (n >= dirWait.length || (n === 0 && dirPending.has(k))) return; dirPending.add(k);
+  setTimeout(async () => {
+    let ser = null; try { ser = await noaa.currentSeries(s, from); } catch (e) { /* asked again below */ }
+    if (!ser || noaa.lacksDirection(s, ser)) { if (n + 1 < dirWait.length) directionLater(s, from, n + 1); else dirPending.delete(k); return; }
+    dirPending.delete(k); S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); emit();
+  }, dirWait[n]);
+}
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
   if (pending.has(k)) return; pending.add(k);
@@ -92,6 +102,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     const ser = await noaa.currentSeries(s, from);
     S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
+    if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
