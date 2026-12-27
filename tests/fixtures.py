@@ -130,6 +130,8 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             if q.get('interval') != 'MAX_SLACK' and q['station'] in NO_SERIES: body = {"error": {"message": "Interval not available for this station."}}
             else: body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
+            if q.get('vel_type') == 'speed_dir' and 'current_predictions' in body:  # NOAA's own speed and direction: here along the flood and ebb line
+                body['current_predictions']['cp'] = [{'Time': e['Time'], 'Speed': abs(e['Velocity_Major']), 'Direction': e['meanFloodDir'] if e['Velocity_Major'] > 0 else e['meanEbbDir'], 'Bin': '1'} for e in body['current_predictions']['cp']]
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}

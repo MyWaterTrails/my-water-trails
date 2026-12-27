@@ -20,7 +20,7 @@ export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
   <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div></div>
-  <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span class="grow"></span>
+  <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span id="t-place"></span><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
     <button class="pill" id="t-now">Now</button></div>
@@ -67,7 +67,7 @@ function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#
 
 export function renderDock() {
   const p = loc(), T = viewT();
-  $('#loc-name').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
+  $('#loc-name').textContent = p.name; $('#t-place').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
   // time row: live time label, date button, Now
   const now = S.t == null && S.day === 0, ex = S.exact && EV_NAME[S.exact];
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);

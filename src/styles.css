@@ -31,7 +31,7 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .mk.cur{width:var(--s,32px);height:var(--s,32px)}
 .mk.cur .arw{display:block;width:100%;height:100%}
 .mk.cur .arw svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2px #0005)}
-.mk.cur.nobadge .lbl{display:none}
+.mk.cur.compact .lbl{display:none}
 .mk.cur .lbl{top:auto;height:22px;line-height:22px;padding:0 9px;box-sizing:border-box;font-size:13px;font-weight:700;background:#0B2230;color:#fff;border:1px solid #365364;box-shadow:0 1px 3px #0004}
 .mk.cur.sel::after{inset:-4px}
 .mk.sel::after{content:"";position:absolute;inset:4px;border-radius:50%;box-shadow:0 0 0 3px #B8F35D}
@@ -109,6 +109,8 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 #sheet[data-state=map] .partial-only,#sheet[data-state=map] .locrow{display:none}
 #sheet[data-state=expanded] #dock{display:none}
 #sheet:not([data-state=expanded]) #exp{display:none}
+/* Full Map hides the location row, so the time row names the open place (owner, Dec 27) */
+#t-place{display:none;flex:0 1 auto;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet[data-state=map] #t-place{display:block}
 
 /* ---------- expanded ---------- */
 #exp{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px calc(24px + env(safe-area-inset-bottom));touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -213,7 +215,7 @@ body[data-sheet=expanded] #nav{display:none}
 .lrow[aria-checked=true] .sw{background:#43804D}.lrow[aria-checked=true] .sw::after{left:19px}
 .lcat{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--marine);color:#fff;border-radius:10px;padding:9px 11px;font-size:11.5px;margin:8px 0}
-.key span{display:flex;align-items:center;gap:5px}.key svg{width:20px;height:20px}.key .kdown svg{transform:rotate(180deg)}.key .kb{display:inline-grid;place-items:center;min-width:22px;height:18px;border-radius:9px;background:#0B2230;border:1px solid #365364;font-size:12px}
+.key span{display:flex;align-items:center;gap:5px}.key svg{width:20px;height:20px}.key .kdown svg{transform:rotate(180deg)}.key .ksmall svg{width:11px;height:11px;margin:0 4px}.key .kb{display:inline-grid;place-items:center;min-width:22px;height:18px;border-radius:9px;background:#0B2230;border:1px solid #365364;font-size:12px}
 dialog.dlg{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:16px;width:min(380px,calc(100% - 24px));padding:16px;max-height:85dvh;overflow:auto}
 dialog.dlg::backdrop{background:#00121dc0}
 .calnav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px}.calnav b{font-size:15px}

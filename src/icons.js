@@ -65,6 +65,8 @@ export function wxIcon(text, day = true) {
 export const ARROW_PTS = [[-6, 14], [-6, -2], [-14, -2], [0, -18], [14, -2], [6, -2], [6, 14]];
 export const BAR_PTS = [[-6, -14], [6, -14], [6, 14], [-6, 14]];
 export const arrowG = '<svg viewBox="-18 -18 36 36" aria-hidden="true"><path d="M-6 14L-6 -2L-14 -2L0 -18L14 -2L6 -2L6 14Z" fill="var(--lime)" stroke="#0B2230" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+// the harbor model's arrow is outlined, so an estimate never looks like a NOAA station (owner, Dec 27)
+export const arrowModel = '<svg viewBox="-18 -18 36 36" aria-hidden="true"><path d="M-6 14L-6 -2L-14 -2L0 -18L14 -2L6 -2L6 14Z" fill="#306686" stroke="#0B2230" stroke-width="5.6" stroke-linejoin="round"/><path d="M-6 14L-6 -2L-14 -2L0 -18L14 -2L6 -2L6 14Z" fill="none" stroke="var(--lime)" stroke-width="3" stroke-linejoin="round"/></svg>';
 export const slackBar = '<svg viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-6" y="-14" width="12" height="28" rx="2" fill="var(--lime)" stroke="#0B2230" stroke-width="1.6"/></svg>';
 export const tideSquare = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#fff" stroke="#0B2230" stroke-width="1.5"/><path d="M6 13.5c1.5-3 4.5-3 6 0s4.5 3 6 0" fill="none" stroke="#0B2230" stroke-width="2.2" stroke-linecap="round"/></svg>';
 

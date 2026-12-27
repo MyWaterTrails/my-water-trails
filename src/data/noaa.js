@@ -73,13 +73,26 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
+/** NOAA's own speed and direction (vel_type speed_dir), added to the flood and ebb series at the same times. The series alone
+ *  gives only the part of the flow along the average flood and ebb line, so its arrows could point well off the real direction
+ *  (at Dimond Reef by 35 to 86 degrees, Dec 27). NOAA offers this for harmonic stations only. */
+export function addDirection(series, j) {
+  const cp = j?.current_predictions?.cp, m = new Map();
+  for (const e of Array.isArray(cp) ? cp : []) { const sp = num(e.Speed), dir = num(e.Direction); if (Number.isFinite(sp) && Number.isFinite(dir) && dir >= 0 && dir <= 360) m.set(gmt(e.Time), { sp, dir: dir % 360 }); }
+  return series.map((e) => (m.has(e.t) ? { ...e, ...m.get(e.t) } : e));
+}
 /** NOAA's 6-minute series for the 60 hours starting at `from` (ms), enough for today's slider, which runs 24 hours ahead of now. Harmonic stations always have one; NOAA may also
  *  compute one for a subordinate station. If NOAA declines, return [] and the map estimates between published events. */
 export async function currentSeries(s, from) {
   const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '60', interval: '6' };
   if (s.bin != null) p.bin = s.bin;
   const get = async () => parseCurrent(await api(p), false);
-  if (s.type === 'H') return cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
+  if (s.type === 'H') {
+    // without the direction the series is still useful, but it is not kept: the next load asks again
+    const key = `mwt14-cps4-${s.id}-${ymd(from)}`, own = async () => { const j = await api({ ...p, vel_type: 'speed_dir' }); if (!Array.isArray(j?.current_predictions?.cp)) throw new Error('No direction'); return j; };
+    const ser = await cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
+    try { return addDirection(ser, await cached(key, 6 * 3600e3, () => own().catch(own))); } catch (e) { return ser; }
+  }
   return cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
 }
 /** Merge series chunks into one sorted, de-duplicated array. */
@@ -97,7 +110,20 @@ function table3(ev, t) {
   if (a.ty !== 'slack' && b.ty === 'slack') return { v: a.v * Math.sin((Math.PI / 2) * (b.t - t) / span), row: a };
   return null; // max to max (the current does not reach slack) or slack to slack: NOAA gives no basis for a speed
 }
-/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source} or null.
+/** NOAA's own flow at t as {kt, dir}, between two 6-minute rows, or null where NOAA gives no direction. */
+function flowAt(series, t) {
+  const k = series.findIndex((e) => e.t >= t); if (k < 0) return null;
+  const b = series[k], a = b.t === t ? b : series[k - 1];
+  if (!a || a.sp == null || b.sp == null || b.t - a.t > 6 * 60e3 + 1000) return null;
+  const f = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t), rad = Math.PI / 180, part = (fn) => (1 - f) * a.sp * fn(a.dir * rad) + f * b.sp * fn(b.dir * rad);
+  const x = part(Math.sin), y = part(Math.cos), dir = (Math.atan2(x, y) / rad + 360) % 360;
+  return { kt: Math.hypot(x, y), dir };
+}
+// At a published Slack the flow along the channel stops, but water can still move across it. NOAA calls a quarter knot or less
+// weak and variable, so above that the arrow and its speed stay on the map instead of a Slack bar.
+const SLACK_MAX_KT = 0.25;
+/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source, axis} or null. kt and dir are NOAA's
+ *  own speed and direction where NOAA gives them; axis is the signed flood and ebb part, which the chart line draws.
  *  Order: a published Slack within this 15-minute step; NOAA's 6-minute series; the Table 3 estimate between events. */
 export function currentAt(s, pred, t) {
   if (!pred) return null;
@@ -105,7 +131,8 @@ export function currentAt(s, pred, t) {
   const floodDir = ev.map((e) => e.fd).find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   const exact = ev.find((e) => e.t === t);
   const slack = exact?.ty === 'slack' ? exact : ev.find((e) => e.ty === 'slack' && Math.abs(e.t - t) < HALF_STEP);
-  if (slack) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: false, source: 'event', event: slack };
+  const flow = flowAt(series, t), moving = flow && flow.kt > SLACK_MAX_KT;
+  if (slack && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: false, source: 'event', event: slack };
   let v, row = exact, estimated = false, source = 'event';
   if (exact) v = exact.v;
   else {
@@ -120,11 +147,12 @@ export function currentAt(s, pred, t) {
     }
   }
   if (!Number.isFinite(v)) return null;
-  if (Math.abs(v) < 0.05) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
+  if (Math.abs(v) < 0.05 && !moving) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
   const type = v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
+  if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   if (dir == null) return null;
-  return { kt: Math.abs(v), type, dir: dir % 360, estimated, source };
+  return { kt: Math.abs(v), type, dir: dir % 360, estimated: estimated || s.type === 'H' && source === 'series', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
 }
 export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
 
