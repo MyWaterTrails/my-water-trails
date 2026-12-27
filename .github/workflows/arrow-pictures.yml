@@ -2,7 +2,7 @@ name: Current arrow and chart depth pictures (live map)
 
 on:
   pull_request:
-    paths: ['tests/arrow_places.py', 'tests/chart_depth_places.py', '.github/workflows/arrow-pictures.yml']
+    paths: ['tests/arrow_places.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', '.github/workflows/arrow-pictures.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [arrow_places, chart_depth_places]
+        check: [arrow_places, chart_depth_places, badge_zooms phone, badge_zooms desktop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,7 +28,9 @@ jobs:
           curl --fail --location --retry 3 --max-time 120 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' -o "$RUNNER_TEMP/chart.pmtiles"
           echo "MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles" >> "$GITHUB_ENV"
       - name: Pictures and measurements
-        run: python -u tests/${{ matrix.check }}.py
+        run: |
+          set -- ${{ matrix.check }}
+          python -u "tests/$1.py" ${2:-}
       - name: Keep the pictures for 14 days
         if: always()
         uses: actions/upload-artifact@v4

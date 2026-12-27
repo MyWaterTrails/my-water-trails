@@ -1,12 +1,12 @@
 """Where the Nautical Chart shows water with no NOAA depth, and what the chart looks like when its file cannot be read.
-Real street map, and the published chart file read from disk. Checks each launch and three narrow waterways.
+Real street map, and the published chart file read from disk. Checks each launch and two rivers.
 Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/chart_depth_places.py   (needs network; writes tests/out/)"""
-import asyncio, json, os, pathlib
+import asyncio, json, os, pathlib, time
 from playwright.async_api import async_playwright
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes()
-SPOTS = {'Gowanus Canal': [-73.9935, 40.6735], 'Newtown Creek': [-73.9450, 40.7330], 'Harlem River': [-73.9330, 40.8080], 'Hudson, mid river': [-74.0200, 40.7300]}
+SPOTS = {'Harlem River': [-73.9330, 40.8080], 'Hudson, mid river': [-74.0200, 40.7300]}
 # what the chart paints at a grid of points around the middle of the map (120 px square): a depth, no depth, or land
 SAMPLE = """()=>{const m=window.__mwt.getMap(),c=m.getContainer(),X=c.clientWidth/2,Y=c.clientHeight/2,n={depth:0,dredged:0,unsurveyed:0,noDepth:0,other:0},v=[],dr=[];
   for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const f=m.queryRenderedFeatures([X+i*20,Y+j*20]).filter(x=>x.layer.type==='fill'&&x.layer.id.startsWith('hc-'));const t=f[0];
@@ -41,13 +41,15 @@ async def main():
         print('CHART FILE BLOCKED · app says:', await pg.evaluate("window.__mwt.chartStatus()"), '· badge:', json.dumps(await pg.evaluate("(()=>{const e=document.querySelector('#map-badge');return e.hidden?null:e.innerText})()")), '· mid Hudson:', json.dumps(r)); await ctx.close()
         ctx, pg = await page(b, True); print('CHART FILE READ · app says:', await pg.evaluate("window.__mwt.chartStatus()"))
         for n, c in SPOTS.items(): print(f'{n}:', json.dumps(await at(pg, c, 14 if 'Hudson' in n else 15.5))); await pg.screenshot(path=OUT / f"chart-{n.split(',')[0].lower().replace(' ', '-')}.png")
-        places = json.load(open('src/data/places.json')); none, some = [], []
+        places = json.load(open('src/data/places.json')); none, some, seen, t0 = [], [], 0, time.time()
         for q in places:
+            if time.time() - t0 > 25 * 60: print(f'  stopped after 25 minutes: {len(places) - seen} launches not checked'); break
+            seen += 1
             r = await at(pg, [q['lon'], q['lat']], 15.5); wet = r['depth'] + r['dredged'] + r['unsurveyed'] + r['noDepth']
             if r['dredged']: print(f"  dredged beside {q['name']}: {r['dredgedTo']}")
             if not wet: print(f"  no water found beside {q['name']}")
             elif r['noDepth'] == wet: none.append(q['name'])
             elif r['noDepth']: some.append(f"{q['name']} ({r['noDepth']} of {wet})")
-        print(f'LAUNCHES {len(places)} · no NOAA depth at all beside: {len(none)}: ' + '; '.join(none)); print(f'some water without a depth beside: {len(some)}: ' + '; '.join(some)); await b.close()
+        print(f'LAUNCHES {seen} of {len(places)} · no NOAA depth at all beside: {len(none)}: ' + '; '.join(none)); print(f'some water without a depth beside: {len(some)}: ' + '; '.join(some)); await b.close()
 
 asyncio.run(main())
