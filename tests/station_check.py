@@ -17,7 +17,7 @@ READ = """()=>{const M=window.__mwt,m=M.getMap(),box=m.getContainer().getBoundin
   return [...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw'),l=e.querySelector('.lbl'),r=e.getBoundingClientRect(),x=r.left+r.width/2-box.left,y=r.top+r.height/2-box.top,label=e.getAttribute('aria-label')||'';
     if(!a)return null;let c=st.filter(o=>label.startsWith(o.s.name.split(',')[0].slice(0,6)));if(!c.length)c=st;
     const o=c.sort((p,q)=>Math.hypot(p.p.x-x,p.p.y-y)-Math.hypot(q.p.x-x,q.p.y-y))[0];if(!o)return null;
-    return {id:o.s.id,label,dir:+a.dataset.dir,turn:+(/rotate\(([-\d.]+)deg/.exec(a.style.transform)||[0,NaN])[1],shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
+    return {id:o.s.id,label,dir:+a.dataset.dir,turn:+(/rotate.([-0-9.]+)deg/.exec(a.style.transform)||[0,NaN])[1],shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
 turn = lambda a, b: abs((a - b + 180) % 360 - 180)
 iso = lambda t: dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
 
