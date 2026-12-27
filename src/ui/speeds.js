@@ -7,7 +7,7 @@
 //    stations, the other stations, then the harbor model; within each, the one with the strongest predicted current first,
 //    so the same speeds stay while you scrub. A speed never covers another arrow, another speed, a pin or a button.
 //    One exception: soft pins (launches without a name, zoomed far out), where the harbor's speeds matter more. The selected
-//    arrow and the open place's station keep clear of those too.
+//    arrow and the open place's station keep clear of those too if any seat allows it.
 // 3. Only the part of the map you can see counts, so nothing is placed under the sheet.
 // 4. A harbor model arrow (an estimate) gives way: where it would crowd a station it is left out.
 export const SMALL = 18; // px, an arrow without room for its speed
@@ -60,19 +60,19 @@ export function planSpeeds({ items, view, blocked = [], dry = () => 0, hold = fa
     const others = stations.filter((q) => q !== o && !(out.get(q.id) || {}).full);
     const covers = (r) => [...others, ...tucked].some((q) => q.small.x > r.l - SMALL / 2 && q.small.x < r.r + SMALL / 2 && q.small.y > r.t - SMALL / 2 && q.small.y < r.b + SMALL / 2);
     if (hold && !o.had && !o.top) { small(o); continue; }
-    const look = (list) => list.map((side, i) => {
+    const look = (list, clear) => list.map((side, i) => {
       const at = badgeAt(o.ext, o.w, o.h, side), r = { l: c.x + at.x, r: c.x + at.x + o.w, t: c.y + at.y, b: c.y + at.y + o.h };
-      const inside = r.l >= view.l && r.r <= view.r && r.t >= view.t && r.b <= view.b, free = !taken.some((q) => hit(r, q, PAD)) && !(o.top && soft.some((q) => hit(r, q, PAD))) && !covers(r) && !tops.some((q) => q !== o && hit(r, q.box, PAD));
+      const inside = r.l >= view.l && r.r <= view.r && r.t >= view.t && r.b <= view.b, free = !taken.some((q) => hit(r, q, PAD)) && !(clear && soft.some((q) => hit(r, q, PAD))) && !covers(r) && !tops.some((q) => q !== o && hit(r, q.box, PAD));
       return { side, r, fits: inside && free, keep: hold && side === o.had };
     }).sort((a, z) => z.keep - a.keep);
     // of the sides that fit, the one with the most water under it
-    const fit = (list) => { let best = null, land = 2; for (const s of look(list)) if (s.fits && land > 0) { const d = dry(s.r); if (d < land) { best = s; land = d; } } return best; };
+    const fit = (list, clear = false) => { let best = null, land = 2; for (const s of look(list, clear)) if (s.fits && land > 0) { const d = dry(s.r); if (d < land) { best = s; land = d; } } return best; };
     const whole = arrow.l >= view.l - 4 && arrow.r <= view.r + 4 && arrow.t >= view.t - 4 && arrow.b <= view.b;
     // a station too close to share the space is never put under this arrow
     const buried = others.some((q) => Math.hypot(q.small.x - c.x, q.small.y - c.y) < SMALL / 2);
     const room = whole && !buried && !taken.some((q) => hit(arrow, q, PAD)) && !tops.some((q) => q !== o && hit(arrow, q.box, PAD));
     // the selected arrow stays where it is even beside a pin, so only its speed has to find room
-    const at = o.top ? c.x > view.l && c.x < view.r && c.y > view.t && c.y < view.b && (fit(SIDES) || fit(SEATS)) : room && fit(SIDES);
+    const at = o.top ? c.x > view.l && c.x < view.r && c.y > view.t && c.y < view.b && (fit(SIDES, true) || fit(SEATS, true) || fit(SIDES) || fit(SEATS)) : room && fit(SIDES);
     if (at) { taken.push(arrow, at.r); out.set(o.id, { full: true, off: false, side: at.side, seen: true }); continue; }
     small(o);
   }
