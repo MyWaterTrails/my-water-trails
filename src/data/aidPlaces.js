@@ -57,17 +57,21 @@ export const AIDS = [
   [37676, 39499, /hudson|peekskill|haverstraw|tappan|rondout|catskill|albany|esopus|saugerties|wappinger|newburgh/i],
 ];
 
-// BRIDGES: pattern, name to show, latitude, longitude (NOAA ENC, the project's own chart file; those outside the city by name only).
+// BRIDGES: pattern, name to show, latitude, longitude (NOAA ENC, the project's own chart file).
+// Greenpoint, Spuyten Duyvil, Pelham Bay and South Channel are not named on that chart: they are placed beside the bridges they
+// stand next to. No position means outside the city's waters. One pattern per bridge, since a notice can name two.
 export const BRIDGES = [
   [/pulaski/i, 'Pulaski Bridge', 40.7395, -73.9527], [/borden/i, 'Borden Avenue Bridge', 40.7391, -73.9427], [/hunters? point/i, 'Hunters Point Avenue Bridge', 40.7409, -73.9407],
   [/kosciuszko/i, 'Kosciuszko Bridge', 40.7279, -73.9286], [/grand (st|ave)/i, 'Grand Street Bridge', 40.7165, -73.9228], [/metropolitan/i, 'Metropolitan Avenue Bridge', 40.7143, -73.931],
   [/brooklyn bridge/i, 'Brooklyn Bridge', 40.7073, -73.9981], [/manhattan bridge/i, 'Manhattan Bridge', 40.7088, -73.9913], [/williamsburg/i, 'Williamsburg Bridge', 40.7143, -73.9738],
   [/queensboro|ed koch/i, 'Queensboro Bridge', 40.7587, -73.9584], [/hell gate/i, 'Hell Gate Bridge', 40.7834, -73.923], [/triborough|kennedy|rfk/i, 'Triborough Bridge', 40.8, -73.9267],
-  [/whitestone exp/i, 'Whitestone Expressway Bridge', 40.766, -73.839], [/whitestone/i, 'Bronx-Whitestone Bridge', 40.7992, -73.8277], [/throgs/i, 'Throgs Neck Bridge', 40.8, -73.7935], [/willis/i, 'Willis Avenue Bridge', 40.8032, -73.9297],
+  [/whitestone exp/i, 'Whitestone Expressway Bridge', 40.766, -73.839], [/whitestone(?! exp)/i, 'Bronx-Whitestone Bridge', 40.7992, -73.8277], [/throgs/i, 'Throgs Neck Bridge', 40.8, -73.7935], [/willis/i, 'Willis Avenue Bridge', 40.8032, -73.9297],
   [/149th/i, '149th Street Bridge', 40.8196, -73.9326], [/high bridge/i, 'High Bridge', 40.8424, -73.9309], [/broadway/i, 'Broadway Bridge', 40.8734, -73.9116], [/henry hudson/i, 'Henry Hudson Bridge', 40.8782, -73.9217],
   [/george washington/i, 'George Washington Bridge', 40.853, -73.9586], [/verraz/i, 'Verrazzano-Narrows Bridge', 40.6058, -74.0474], [/bayonne/i, 'Bayonne Bridge', 40.6417, -74.1425], [/goethals/i, 'Goethals Bridge', 40.6362, -74.1988],
   [/outerbridge/i, 'Outerbridge Crossing', 40.5247, -74.25], [/lehigh/i, 'Lehigh Valley Lift Bridge', 40.6965, -74.1142], [/cross bay/i, 'Cross Bay Bridge', 40.5918, -73.8196], [/gil[ -]?hodges|marine park/i, 'Gil Hodges Memorial Bridge', 40.5778, -73.887],
-  [/pelham/i, 'Pelham Parkway Bridge', 40.862, -73.8159], [/hutchinson/i, 'Hutchinson River Parkway Bridge', 40.8689, -73.8213], [/boston post/i, 'Boston Post Road Bridge', 40.888, -73.8237], [/bruckner/i, 'Bruckner Boulevard Bridge', 40.8228, -73.8841],
+  [/pelham p/i, 'Pelham Parkway Bridge', 40.862, -73.8159], [/hutchinson river p/i, 'Hutchinson River Parkway Bridge', 40.8689, -73.8213], [/boston post/i, 'Boston Post Road Bridge', 40.888, -73.8237], [/bruckner/i, 'Bruckner Boulevard Bridge', 40.8228, -73.8841],
+  [/greenpoint/i, 'Greenpoint Avenue Bridge', 40.7335, -73.941], [/spuyten duyvil (rail|rr|swing|br)/i, 'Spuyten Duyvil Railroad Bridge', 40.878, -73.925], [/pelham bay (rail|rr|br)/i, 'Pelham Bay Railroad Bridge', 40.862, -73.8155],
+  [/south channel subway/i, 'South Channel Subway Bridge', 40.592, -73.815],
   [/newburgh/i, 'Newburgh-Beacon Bridge', null, null], [/bear mountain/i, 'Bear Mountain Bridge', null, null], [/tappan|cuomo/i, 'Tappan Zee Bridge', null, null],
 ];
 
