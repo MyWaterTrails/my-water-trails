@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
 import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
@@ -10,7 +10,7 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
@@ -54,7 +54,7 @@ let noticesShown;
  *  ends, the list becomes late). */
 function noticesKey() {
   const p = noticesPlace(), { near, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
-  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, S.alertsAt && checkedAt(S.alertsAt).label, !!S.zone, [...near, ...rest].map((x) => x.id + x.now.level + x.now.upcoming).join()].join('|');
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [...near, ...rest].map((x) => x.id + x.now.level + x.now.upcoming).join()].join('|');
 }
 /** Marine notices follow the place open in Explore; the bell's screen stays with the default location. */
 const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : S.ref);
@@ -69,15 +69,27 @@ function renderNotices(always = true) {
   scr.querySelector('#n-back')?.addEventListener('click', toExplore);
   scr.querySelector('#cg-retry')?.addEventListener('click', retryCoastGuard);
 }
+/** Keyboard and screen reader focus on the notices screens (owner, Dec 27). The screen covers Explore, so Explore cannot be
+ *  reached behind it. Focus starts at the screen's title, and goes back to the button that opened it. Not on the first load. */
+let noticesFrom = null, routed = false;
+function noticesFocus(h) {
+  const open = /^notifications(-marine)?$/.test(h), from = noticesFrom;
+  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#ov-measure', '#sheet'].forEach((s) => { $(s).inert = open; });
+  noticesFrom = open ? from || h : null;
+  if (routed && open) $('#screen h1').focus({ preventScroll: true });
+  if (routed && !open && from && h === 'explore') { const e = from === 'notifications-marine' && $('#m-notices'); (e && e.offsetParent ? e : $('#c-bell')).focus({ preventScroll: true }); }
+  routed = true;
+}
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
   $$('#nav a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.body.dataset.screen = h === 'explore' || h === '' ? '' : tab === 'explore' ? 'sub' : 'tab';
-  if (h === 'explore' || h === '') { scr.hidden = true; return; }
+  if (h === 'explore' || h === '') { scr.hidden = true; noticesFocus('explore'); return; }
   scr.hidden = false; scr.scrollTop = 0;
-  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); return; } // renderNotices binds Back
-  else if (h === 'diag') {
+  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); noticesFocus(h); return; } // renderNotices binds Back
+  noticesFocus(h);
+  if (h === 'diag') {
     // Hidden diagnostics (open the app link with #diag): what NOAA and NWS returned on this device. Not linked from the UI.
     const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
     const fails = Object.entries(S.cfail || {}).slice(0, 12).map(([id, m]) => `<li>${esc(id)}: ${esc(String(m))}</li>`).join('');
@@ -143,14 +155,27 @@ function coastGuardHTML(p) {
     ${near.length ? near.map(cgCard).join('') : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${esc(p.name)}.</p></div>`}
     ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map(cgCard).join('')}</details>` : ''}`;
 }
+const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New York City, with its active alerts
+const alertsNote = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" data-retry="nws" data-f="nws-retry">Try again</button><a class="textlink" href="${NWS_ALERTS_URL}" target="_blank" rel="noopener noreferrer" data-f="nws-online">NWS alerts online</a></div></div>`;
+/** Said above the alerts when the app cannot promise the list is whole or current. "No active alerts" is said only after a check
+ *  that had every answer. */
+function alertsGapHTML(marineOnly, count) {
+  const gap = alertsGap(), what = marineOnly ? 'Marine alerts' : 'Some NWS alerts';
+  if (!gap) return '';
+  const old = gap === 'late' ? `They were last checked ${agoText(Date.now() - S.alertsAt)} ago. ` : '';
+  if (gap === 'late' && count) return alertsNote('These alerts may be out of date', `${old}New alerts may be missing.`);
+  return alertsNote(`${count ? 'Some alerts' : what} could not be checked`, `${old}There may be active alerts that we can't show. Check with NWS before you go.`);
+}
 function notificationsHTML(marineOnly = false) {
-  const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
+  const all = alertsNow(), gap = S.alerts && alertsGap(), al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine alerts</h3><p>NWS has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>NWS has no active alerts for this area right now.</p></div>';
-  return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
-    ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : '', S.alerts === false)}
+  return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
+    ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', S.alerts === false || !!gap)}
+    ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length) : ''}
     <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${esc(S.ref.name)} and the harbor</p>
     ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
+    ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length) : ''}
+    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
     ${coastGuardHTML(noticesPlace())}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
@@ -407,7 +432,7 @@ on(() => {
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
-  const al = (S.alerts || []).length + cgNear(S.ref).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
+  const al = alertsNow().length + cgNear(S.ref).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();

@@ -1,7 +1,7 @@
 // NWS (api.weather.gov). The raw grid forecast (forecastGridData, about 2.5 km cells) is the main source: it carries
 // gusts, rain amount, visibility and, over water, wave and swell fields that the hourly text forecast does not.
 // The hourly forecast adds the short text and icon. Every value is a Forecast for an Area (the grid cell).
-import { getJSON, cached, HOUR, TZ } from '../util.js';
+import { getJSON, cached, HOUR, timeLabel, weekday, dateLabel, localMidnight } from '../util.js';
 import PLACES from './places.json';
 
 const H = { Accept: 'application/geo+json' };
@@ -91,14 +91,19 @@ const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...
   .flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)]);
 /** The short card's place line (owner, Dec 27). Only when the alert's own codes include NYC; otherwise the places NWS names. */
 export const alertPlace = (a) => (a.codes || []).some((c) => NYC_CODES.has(c)) ? 'Includes NYC area' : alertPart(a.desc, 'WHERE') || a.area || '';
-/** When an alert applies: start and end until it begins, then only the end. */
+/** When an alert applies: start and end until it begins, then only the end. A day a week or more away gets its date, since a
+ *  weekday alone would read as this week. */
 export function alertWhen(a, now = Date.now()) {
-  const f = (t) => new Date(t).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  const end = a.ends ? f(a.ends) : '';
+  const clock = (t) => timeLabel(new Date(t)), week = localMidnight(now, 7);
+  const f = (t) => `${Date.parse(t) >= week ? `${dateLabel(new Date(t))},` : weekday(new Date(t))} ${clock(t)}`, end = a.ends ? f(a.ends) : '';
   if (!(Date.parse(a.starts) > now)) return `Until ${end || 'further notice'}`;
-  const start = f(a.starts), day = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: TZ });
-  return !end ? `From ${start} until further notice` : `${start} to ${day(a.starts) === day(a.ends) ? end.replace(/^\w+,? /, '') : end}`;
+  return !end ? `From ${f(a.starts)} until further notice` : `${f(a.starts)} to ${dateLabel(new Date(a.starts)) === dateLabel(new Date(a.ends)) ? clock(a.ends) : end}`;
 }
+/** An alert NWS leaves open ("until further notice") has no end, and its code says so. When its message expires it is still in
+ *  force until NWS says otherwise, so that time is not shown or used as an end. */
+const OPEN_ENDED = /-0{6}T0{4}Z\//;
+/** Whether an alert has ended, by its own end time. An ended one never stays on screen, also when NWS cannot be reached. */
+export const alertEnded = (a, now = Date.now()) => Date.parse(a.ends) <= now;
 
 /** Active alerts for a launch: by its point, and by its NWS zones. A point query returns only the zones the point
  *  falls in, so a launch on land misses the marine zone (Dec 24: Pier 4 Beach returned the Coastal Flood Warning but
@@ -115,7 +120,7 @@ export async function alerts(lat, lon, zones = []) {
   if (!ok.length) throw new Error('Missing NWS alert collection');
   const complete = ok.length === asks.length;
   const seen = new Set(), features = ok.flat().filter((f) => { const id = f?.properties?.id; if (!id || seen.has(id)) return false; seen.add(id); return true; });
-  const list = features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, starts: p.onset || null, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, codes: p.geocode?.UGC || [], advice: p.instruction || '', sender: p.senderName }));
+  const list = features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, starts: p.onset || null, ends: p.ends || (OPEN_ENDED.test([].concat(p.parameters?.VTEC || []).join()) ? null : p.expires), sent: p.sent, area: p.areaDesc, codes: p.geocode?.UGC || [], advice: p.instruction || '', sender: p.senderName }));
   return { list, complete };
 }
 

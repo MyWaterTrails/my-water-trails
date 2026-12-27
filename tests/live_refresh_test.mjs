@@ -35,7 +35,7 @@ const settle = async () => { for (let i = 0; i < 400; i++) await Promise.resolve
 const pass = async (ms) => { for (let d = 0; d < ms; d += 30e3) { mock.timers.tick(30e3); await settle(); } };
 const events = () => (S.alerts || []).map((a) => a.event).sort().join(', ');
 
-const { S, loadAlerts, loadWindObs } = await import('../src/store.js');
+const { S, loadAlerts, loadWindObs, alertsNow, alertsGap, marineAlertsNow, PLACES } = await import('../src/store.js');
 
 // ---------- 1. alerts every 2 minutes, wind every 6 ----------
 net.marine = [alert('g1', 'Gale Warning')]; net.windAt = T0 - 6 * MIN;
@@ -59,7 +59,7 @@ net.down = (u) => u.includes('zone=ANZ'); const at = S.alertsAt; net.shore = [];
 check('marine lookup fails: the Gale Warning stays', events().includes('Gale Warning'), events());
 check('marine lookup fails: the check time does not move', S.alertsAt === at, [S.alertsAt, at]);
 net.shore = [alert('g2', 'Gale Warning', 700)]; await pass(2 * MIN);
-check('a newer alert of the same type replaces the kept one', S.alerts.filter((a) => a.event === 'Gale Warning').map((a) => a.id).join() === 'g2', S.alerts);
+check('partial lookup keeps both distinct Gale Warning IDs', S.alerts.filter((a) => a.event === 'Gale Warning').map((a) => a.id).sort().join() === 'g1,g2', S.alerts);
 net.shore = []; net.marine = []; net.down = () => false; await pass(2 * MIN);
 check('every lookup answers: a lifted warning goes', events() === '' && Array.isArray(S.alerts), events());
 net.shore = [alert('f1', 'Special Marine Warning', (Date.now() - T0) / MIN + 5)]; await pass(2 * MIN);
@@ -71,6 +71,11 @@ net.down = () => false; net.marine = [alert('g3', 'Gale Warning')]; await pass(2
 const at3 = S.alertsAt, wind3 = S.windObs; net.down = () => true; await pass(12 * MIN);
 check('NWS cannot be reached: the last list stays', events() === 'Gale Warning', events());
 check('NWS cannot be reached: the check time shows how old it is', S.alertsAt === at3);
+check('NWS cannot be reached for over 10 minutes: the list counts as late', alertsGap() === 'late' && marineAlertsNow().length === 1, [alertsGap(), marineAlertsNow()]);
+check('late starts after 10 minutes, not before', alertsGap(at3 + 9 * MIN) === null && alertsGap(at3 + 11 * MIN) === 'late');
+const over = Date.parse(S.alerts[0].ends) + 1;
+check('NWS cannot be reached: an alert that has ended is not shown', alertsNow(over).length === 0 && alertsNow(over - 2).length === 1);
+check('late, and every alert has ended: that is not "no marine alerts"', marineAlertsNow(over) === false, marineAlertsNow(over));
 check('no wind station answers: today\'s measured wind stays', S.windObs === wind3 && !!wind3, S.windObs);
 
 // ---------- 4. in the background, back in front, offline ----------
@@ -78,8 +83,22 @@ net.down = () => false; document.visibilityState = 'hidden'; await pass(2 * MIN)
 check('in the background: nothing is asked for', asked('/alerts/') === 0 && asked('product=wind') === 0, net.calls.length);
 document.visibilityState = 'visible'; tell('visibilitychange'); await settle();
 check('back in front: alerts and wind are asked for at once', asked('active?point=') === 1 && asked('product=wind') >= 1, [asked('active?point='), asked('product=wind')]);
+check('NWS answers again: no longer late', alertsGap() === null, alertsGap());
+const open = alert('o1', 'Gale Warning', 5); Object.assign(open.properties, { expires: open.properties.ends, ends: null, parameters: { VTEC: ['/O.NEW.KOKX.GL.W.0099.261228T1800Z-000000T0000Z/'] } });
+const plain = alert('p1', 'Marine Weather Statement', 5); Object.assign(plain.properties, { expires: plain.properties.ends, ends: null });
+net.marine = [open, plain]; await loadAlerts(); await settle();
+check('an alert with no end keeps none; a statement ends when its message does', S.alerts.find((a) => a.id === 'o1').ends === null && !!S.alerts.find((a) => a.id === 'p1').ends, S.alerts);
+net.marine = []; await loadAlerts(); await settle();
+const home = S.ref; S.ref = { kind: 'place', ...PLACES.find((p) => p.nwsMarineZone && p.id !== home.id) };
+net.down = (u) => u.includes('zone=ANZ'); net.shore = [alert('w1', 'Winter Weather Advisory', 5000)]; await loadAlerts(); await settle();
+check('first check of a launch, marine lookup fails: it is not "no marine alerts"', alertsGap() === 'part' && marineAlertsNow() === false, [alertsGap(), marineAlertsNow()]);
+check('first check of a launch, marine lookup fails: what did load still shows', events() === 'Winter Weather Advisory', events());
+net.down = () => false; net.shore = []; await pass(MIN);
+check('a minute later every lookup answers: now it can say there are none', alertsGap() === null && marineAlertsNow().length === 0, [alertsGap(), marineAlertsNow()]);
 tell('offline'); net.calls = []; await pass(6 * MIN);
 check('offline: no alert requests', asked('/alerts/') === 0, asked('/alerts/'));
+await pass(6 * MIN);
+check('offline for over 10 minutes: late', alertsGap() === 'late' && marineAlertsNow() === false, [alertsGap(), marineAlertsNow()]);
 
 console.log(fails ? `\n${fails} failed` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

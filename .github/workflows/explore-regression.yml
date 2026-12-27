@@ -1,0 +1,84 @@
+name: Explore regression (393px)
+
+on:
+  pull_request:
+    branches: [main, import/app, 'change/**']
+  push:
+    branches: [import/app]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explore-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact commit under review
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install source-build and pinned map libraries
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false maplibre-gl@5.6.2 pmtiles@4.3.0
+          test -s node_modules/maplibre-gl/dist/maplibre-gl.js
+          test -s node_modules/pmtiles/dist/pmtiles.js
+
+      - name: Install Playwright Chromium
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          python -m playwright install --with-deps chromium
+
+      - name: Retrieve the published NYC nautical-chart test fixture
+        run: |
+          mkdir -p tests/assets tests/out
+          curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
+            'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' \
+            -o tests/assets/mwt-enc-nyc-v8.pmtiles
+          test -s tests/assets/mwt-enc-nyc-v8.pmtiles
+          echo "MAPLIBRE_DIR=$GITHUB_WORKSPACE/node_modules/maplibre-gl/dist" >> "$GITHUB_ENV"
+          echo "PMTILES_DIR=$GITHUB_WORKSPACE/node_modules/pmtiles/dist" >> "$GITHUB_ENV"
+          echo "MWT_CHART_FILE=$GITHUB_WORKSPACE/tests/assets/mwt-enc-nyc-v8.pmtiles" >> "$GITHUB_ENV"
+
+      - name: Confirm generated index.html matches committed application source
+        run: npm run check-build
+
+      - name: Full rendered 393px Explore browser suite (do not skip map tests)
+        run: python tests/explore_test.py 393
+
+      - name: Rain Now cases
+        run: python tests/rain_now_test.py
+
+      - name: Nautical chart draw and map-type switching
+        run: python tests/hybrid_chart_test.py
+
+      - name: Node-only alert and Coast Guard regressions if included in this branch
+        run: |
+          for f in tests/*_test.mjs; do
+            if [ -f "$f" ]; then node "$f"; fi
+          done
+
+      - name: Keep browser screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: explore-browser-393px-${{ github.run_id }}
+          path: tests/out/
+          if-no-files-found: ignore
+          retention-days: 7
