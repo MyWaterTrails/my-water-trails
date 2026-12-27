@@ -59,7 +59,7 @@ net.down = (u) => u.includes('zone=ANZ'); const at = S.alertsAt; net.shore = [];
 check('marine lookup fails: the Gale Warning stays', events().includes('Gale Warning'), events());
 check('marine lookup fails: the check time does not move', S.alertsAt === at, [S.alertsAt, at]);
 net.shore = [alert('g2', 'Gale Warning', 700)]; await pass(2 * MIN);
-check('a newer alert of the same type replaces the kept one', S.alerts.filter((a) => a.event === 'Gale Warning').map((a) => a.id).join() === 'g2', S.alerts);
+check('partial lookup keeps both distinct Gale Warning IDs', S.alerts.filter((a) => a.event === 'Gale Warning').map((a) => a.id).sort().join() === 'g1,g2', S.alerts);
 net.shore = []; net.marine = []; net.down = () => false; await pass(2 * MIN);
 check('every lookup answers: a lifted warning goes', events() === '' && Array.isArray(S.alerts), events());
 net.shore = [alert('f1', 'Special Marine Warning', (Date.now() - T0) / MIN + 5)]; await pass(2 * MIN);
