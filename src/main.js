@@ -3,7 +3,7 @@ import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLAC
 import { CHART_THUMB } from './ui/thumbs.js';
 import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
-import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
+import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
 import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
@@ -93,16 +93,15 @@ addEventListener('hashchange', route);
 // Colour by NWS type: Warning red; Watch and Advisory amber (Figma has no Watch variant yet; the label keeps the NWS term);
 // Statement and other information blue.
 const noticeLevel = (ev = '') => { const t = nwsLevel(ev); return [t === 'Warning' ? 'warn' : t === 'Watch' || t === 'Advisory' ? 'adv' : 'inf', t]; };
-const nwsPart = (desc, key) => { const m = (desc || '').match(new RegExp('\\*\\s*' + key + '\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\*|$)')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
 function noticeCard(a) {
-  const [cls, label] = noticeLevel(a.event);
-  const what = nwsPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
-  const where = nwsPart(a.desc, 'WHERE');
-  const until = a.ends ? new Date(a.ends).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'further notice';
+  // Short card: what, when and one place line. Every location, and what NWS advises, is in the full alert (owner, Dec 27).
+  const [cls, label] = noticeLevel(a.event), place = alertPlace(a);
+  const what = alertPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  const full = [...alertParagraphs(a.desc), ...(a.advice ? [`PRECAUTIONARY/PREPAREDNESS ACTIONS...\n${alertParagraphs(a.advice).join('\n')}`] : [])];
   return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(a.event)}</div>
     <h3>${esc(a.event)}</h3>${what ? `<p class="sum">${esc(what)}</p>` : ''}
-    <p class="meta">Until ${esc(until)}${where ? `<br>${esc(where)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
-    ${a.desc && a.desc.replace(/\s+/g, ' ').trim().length > what.length + 20 ? `<details class="full"><summary>Full alert</summary><p>${esc(a.desc)}</p></details>` : ''}</article>`;
+    <p class="meta">${esc(alertWhen(a))}${place ? `<br>${esc(place)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
+    ${full.join(' ').length > what.length + 20 ? `<details class="full"><summary>Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
 }
 function notificationsHTML(marineOnly = false) {
   const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
