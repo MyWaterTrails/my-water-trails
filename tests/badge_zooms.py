@@ -35,7 +35,7 @@ async def view(pg, c, z):
     await pg.wait_for_timeout(1800)
 
 async def main():
-    only, known, errs, covered = sys.argv[1:], [], [], []
+    only, known, errs, covered, unseen = sys.argv[1:], [], [], [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for tag, (w, h) in SIZES.items():
@@ -45,6 +45,7 @@ async def main():
             async def look(name, c, z, state):
                 await view(pg, c, z); r = await pg.evaluate(COUNT); fail = r['arrows'] and not r['readableSpeeds']
                 print(f"{'NO SPEED TO READ' if fail else 'MEASURED'} · {name} · {tag} · {state} · zoom {z}: {json.dumps(r)}")
+                s = r['selected']; print('  selected speed not on the map' if s and not s['speed'] else '', end='\n' if s and not s['speed'] else ''); unseen.extend([f'{tag} zoom {z}'] if s and not s['speed'] and z >= 11 else [])
                 if fail and r['arrows'] >= 3 and not state.startswith('expanded'): known.append(f'{name} {tag} {state} zoom {z}')
                 for x in ([] if state.startswith('expanded') else await pg.evaluate(OVER)): covered.append(f'{name} {tag} {state} zoom {z}: {x}')
                 await pg.screenshot(path=OUT / f"speeds-{name}-{tag}-{state.replace(' ', '-')}-z{z}.png")
@@ -65,6 +66,6 @@ async def main():
         await b.close()
     print(f'{len(known)} views have three or more station arrows and no readable speed', known)
     print(f'{len(covered)} speeds cover something or are cut off'); print('\n'.join('  COVERS ' + x for x in covered[:60]))
-    print('page errors:', errs or 'none'); sys.exit(1 if errs or known or covered else 0)
+    print('page errors:', errs or 'none'); print('selected speed missing at zoom 11 or closer:', unseen or 'never'); sys.exit(1 if errs or known or covered or unseen else 0)
 
 asyncio.run(main())
