@@ -81,15 +81,18 @@ export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.
  *  not the Gale Warning for New York Harbor) and a point on the water misses the shore zone (the Battery returned only
  *  the Gale Warning). zones: the launch's shore and marine zones from places.json (nwsZone, nwsMarineZone: the NWS
  *  forecast zone containing or nearest the launch, and the marine zone within 1 nmi; none past that, as on the Hudson
- *  above the Battery). Without zones, only the point. Merged by alert ID; fails only if every lookup fails. */
+ *  above the Battery). Without zones, only the point. Merged by alert ID; fails only if every lookup fails. complete is
+ *  false when any lookup failed: an alert missing from that answer may still be in force. Returns {list, complete}. */
 export async function alerts(lat, lon, zones = []) {
   const at = `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const asks = [`point=${at}`, ...zones.filter((z) => /^[A-Z]{2}Z\d{3}$/.test(z)).map((z) => `zone=${z}`)];
   const got = await Promise.allSettled(asks.map((q) => getJSON(`https://api.weather.gov/alerts/active?${q}&status=actual`, NWS)));
   const ok = got.filter((x) => x.status === 'fulfilled' && Array.isArray(x.value?.features)).map((x) => x.value.features);
   if (!ok.length) throw new Error('Missing NWS alert collection');
+  const complete = ok.length === asks.length;
   const seen = new Set(), features = ok.flat().filter((f) => { const id = f?.properties?.id; if (!id || seen.has(id)) return false; seen.add(id); return true; });
-  return features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
+  const list = features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
+  return { list, complete };
 }
 
 /** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */
@@ -157,7 +160,7 @@ export async function stationRain(id) {
   });
 }
 export async function stationWind(id, since) {
-  return cached(`mwt14-nwsobs-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+  return cached(`mwt14-nwsobs-${id}`, 5 * 60e3, async () => {
     const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, NWS);
     const KT = 0.539957, by = new Map(); let latest = null;
     for (const f of j.features || []) {
