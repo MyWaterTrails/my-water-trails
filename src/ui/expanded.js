@@ -4,7 +4,7 @@
 import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
-import { I, wxIcon, arrowG, arrowModel, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
+import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { waveEnergyKJ, bearing as bearingTo } from '../data/waves.js';
@@ -143,7 +143,9 @@ function eventList(st, nt) {
     const last = lastCur || lastTide;
     if (last) d0 = last.t;
   }
-  const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'flood' ? e.fd : e.ty === 'ebb' ? e.ed : null })) : [];
+  // an arrow and its row in the list agree: NOAA's own direction at that time where there is one
+  const toward = (e) => { const c = currentAt(st, pred(st), e.t); return c && c.type !== 'slack' ? c.dir : e.ty === 'flood' ? e.fd : e.ed; };
+  const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'slack' ? null : toward(e) })) : [];
   const tid = nt && S.thl[nt.s.id] ? S.thl[nt.s.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: e.v.toFixed(1) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);
   if (!rows.length) return `<p class="note">${S.net.noaa === 'error' ? 'NOAA predictions could not be loaded.' : 'Loading NOAA events…'}</p>`;
@@ -613,7 +615,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   // Data, Sources & Glossary (decision, Dec 19): map key, sources and terms in one place; collapsed by default and
   // the safety line stays visible (decision, Dec 17). The map key moved here from the Layers panel.
   const place = (k, n) => `<span><span class="pmk place ${k}"><i></i></span>${n}</span>`;
-  const key = `<div class="key" aria-label="Map key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span>${arrowModel}Harbor model, an estimate</span><span class="ksmall">${arrowG}Zoom in for its speed</span><span>${SPATIAL_ICON}Spatial currents</span><span><span class="pmk data">${DATA_ICON}</span>Data station</span><span>${tideSquare}Tide station</span>${place('launch', 'Launch & Landing')}${place('landing', 'Shore Stop')}</div>`;
+  const key = `<div class="key" aria-label="Map key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span class="ksmall">${arrowG}Zoom in for its speed</span><span>${SPATIAL_ICON}Spatial currents</span><span><span class="pmk data">${DATA_ICON}</span>Data station</span><span>${tideSquare}Tide station</span>${place('launch', 'Launch & Landing')}${place('landing', 'Shore Stop')}</div>`;
   const G = [
     ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],

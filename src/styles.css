@@ -61,11 +61,12 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 @media(prefers-reduced-motion:reduce){#sheet.anim{transition-duration:.01s}}
 .grab{flex:none;height:28px;display:grid;place-items:center;cursor:grab;touch-action:none;background:none;border:0;width:100%}
 .grab span{width:36px;height:5px;border-radius:3px;background:var(--handle)}
-.sheet-acts{position:absolute;top:0;left:10px;right:10px;height:28px;display:flex;align-items:center;pointer-events:none;z-index:2}
+.sheet-acts{position:absolute;top:3px;left:10px;right:10px;height:28px;display:flex;align-items:center;pointer-events:none;z-index:2}
 .sheet-acts .grow{flex:1}
 .sheet-title{font-size:12px;color:var(--muted);padding:0 6px}
-/* Less and More: interactive green, icon plus word, 44 px tall tap area (decision, Dec 18) */
-.sheet-acts button{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:13px;font-weight:600;height:44px;margin:-8px 0;padding:0 8px;cursor:pointer}
+/* Less and More: interactive green, icon plus word, 44 px tall tap area (decision, Dec 18); 14 px, tops of the letters level with
+   the top of the handle (owner, Dec 27) */
+.sheet-acts button{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:14px;font-weight:600;height:44px;margin:-8px 0;padding:0 8px;cursor:pointer}
 .sheet-acts button .i{width:16px;height:16px}
 #dock{flex:none;padding:0 14px 8px}
 .locrow{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -271,7 +272,9 @@ dialog.dlg::backdrop{background:#00121dc0}
 
 /* ---------- Dec 16: compact time slider, simplified Partial ---------- */
 #dock{padding:0 18px 12px}
-.locrow{min-height:48px;padding-top:4px}
+.locrow{min-height:51px;padding-top:7px}
+/* Expanded: the sheet fills the screen, square at the top; on a phone with a notch its content starts below it (owner, Dec 27) */
+@media(max-width:899px){#sheet[data-state=expanded]{border-radius:0;border-top:0;padding-top:env(safe-area-inset-top)}#sheet[data-state=expanded] .sheet-acts{top:calc(3px + env(safe-area-inset-top))}}
 .locrow .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .locrow p{margin:0}
 .timerow{margin-top:4px;gap:8px}

@@ -4,7 +4,7 @@
 import { S, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
-import { arrowG, arrowModel, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
+import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
@@ -211,13 +211,14 @@ export function renderMap() {
   orient(); declutter(); supSoon();
 }
 let supT = null, laidFor = '';
-const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { probeMemo = null; placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
 /** An arrow's full size, by speed. It is drawn smaller while there is no room for its speed. */
 const setSize = (el, size) => { el.dataset.size = size; el.style.setProperty('--s', (el.classList.contains('compact') ? SMALL : size) + 'px'); };
 
 /** Harbor model arrows (decision, Dec 17): where NOAA has no current station within 0.75 nmi (Buttermilk
  *  Channel, the Brooklyn piers), or a station failed to load after a retry, an arrow from NOAA's harbor model
- *  (NYOFS) fills the gap. Outlined, so an estimate never looks like a station (owner, Dec 27); the tap card names the source.
+ *  (NYOFS) fills the gap. Same arrow as a station's: one style on the map (owner, Dec 27). Tapped, the sheet's
+ *  Current tile and its details say harbor model.
  *  Spaced about 110 px apart on screen, none at under 0.1 kt, none outside the model run's time range. */
 /** A tapped model arrow carries the ring itself; open water, or a model arrow no longer drawn after a pan, gets a ring
  *  of its own (decision, Dec 18: one ring for all). */
@@ -265,7 +266,7 @@ function paintModel(m, i, T) {
   const el = m.getElement(), v = modelAt(S.model, i, T), id = 'm' + i;
   el.classList.toggle('still', !v || v.kt < 0.1); if (!v || v.kt < 0.1) return;
   const size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
-  const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowModel}</span><span class="lbl">${v.kt.toFixed(1)} kt</span>`;
+  const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${v.kt.toFixed(1)} kt</span>`;
   setSize(el, size); el.classList.toggle('sel', !!(S.focus && S.focus.model === id));
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   el.setAttribute('aria-label', `NOAA harbor model: about ${v.kt.toFixed(1)} knots toward ${card(v.dir)}, estimate`);
@@ -381,7 +382,7 @@ function orient() {
     const el = m.getElement(), a = el.querySelector('.arw'); if (!a) continue;
     const r = +a.dataset.dir - b, size = parseFloat(el.style.getPropertyValue('--s')) || 32;
     a.style.transform = `rotate(${r}deg)`;
-    // badge 3 px below the lowest point of the rotated shape
+    // the badge sits against the rotated shape, half a pixel off (owner, Dec 27: touching, or 1 px at most)
     const l = el.querySelector('.lbl'); if (!l) continue;
     const at = badgeAt(reach(shapeOf(a), size, r), l.offsetWidth || 44, l.offsetHeight || 22, el.dataset.bside || 'below'), o = { x: size / 2 + at.x, y: size / 2 + at.y };
     l.style.left = `${o.x}px`; l.style.top = `${o.y}px`; l.style.transform = 'none';
@@ -403,7 +404,7 @@ function layoutSpeeds() {
   const rect = (e, m = 0) => { const r = e.getBoundingClientRect(); return { l: r.left - box.left - m, r: r.right - box.left + m, t: r.top - box.top - m, b: r.bottom - box.top + m }; };
   const shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
   for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#map-badge'), document.querySelector('#net'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
-  for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); if (!e.classList.contains('ref') && !(l && !l.hidden)) continue; blocked.push(rect(e.querySelector('i') || e)); if (l && !l.hidden) blocked.push(rect(l)); }
+  for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); blocked.push(rect(e.querySelector('i') || e)); if (l && !l.hidden) blocked.push(rect(l)); }
   const item = (id, m, model) => {
     const el = m.getElement(), a = el.querySelector('.arw'), l = el.querySelector('.lbl'); if (!a || !l) return null;
     const size = +el.dataset.size || 32, at = (ll) => { const p = map.project(ll || m._orig); return { x: p.x, y: p.y }; };
