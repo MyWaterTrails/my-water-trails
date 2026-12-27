@@ -58,7 +58,7 @@ export function locate(n) {
   if (given.length) return { pts: [...given, ...pts], sure: true };
   if (pts.length) return { pts, sure: !found.includes(null) };
   if (found.length && found.every((x) => x === 'outside')) return { outside: true, sure: true };
-  if (n.kind === 'bridge') { const b = BRIDGES.find(([re]) => re.test(text)); if (b) return b[2] == null ? { outside: true, sure: true } : { pts: [[b[2], b[3]]], sure: true }; }
+  if (n.kind === 'bridge') { const b = BRIDGES.filter(([re]) => re.test(text)), on = b.filter((x) => x[2] != null); if (b.length) return on.length ? { pts: on.map((x) => [x[2], x[3]]), sure: true } : { outside: true, sure: true }; }
   if (ELSEWHERE.test(`${n.place || ''} ${n.kind === 'bridge' ? text : ''}`)) return { outside: true, sure: true };
   if (upriver(names)) return { outside: true, sure: !nums.length };
   const w = WATERS.find(([re]) => re.test(n.place || '')) || WATERS.find(([re]) => re.test(text));
@@ -103,18 +103,22 @@ export function readNotice(n) {
     o.type = /regulated navigation/i.test(n.title) ? 'Regulated area' : 'Safety zone';
     if (/security/i.test(n.title)) o.type = 'Security zone';
     o.title = rule?.title || `${cap(name.toLowerCase())}${water ? `, ${water}` : ''}`;
-    const r = /(\d{2,4})[\s-]*yards?\b/i.exec(t), barge = /barge/i.test(t) && /firework/i.test(`${n.title} ${t}`);
+    const r = /(\d{2,3}|\d,?\d{3})[\s-]*(yard|foot|feet)s?\b/i.exec(t), barge = /barge/i.test(t) && /firework/i.test(`${n.title} ${t}`);
     o.sum = rule?.sum || (o.type === 'Regulated area' ? 'The Coast Guard limits how vessels move here. Read the rule before you go.'
-      : n.no_entry ? `No entry${r ? ` within ${r[1]} yards${barge ? ' of the fireworks barge' : ''}` : ''} while the zone is ${fr ? 'enforced' : 'in effect'}, unless the Coast Guard authorizes it.` : 'Read the notice for its limits.');
+      : n.no_entry ? `No entry${r ? ` within ${r[1]} ${/yard/i.test(r[2]) ? 'yards' : 'feet'}${barge ? ' of the fireworks barge' : ''}` : ''} while the zone is ${fr ? 'enforced' : 'in effect'}, unless the Coast Guard authorizes it.` : 'Read the notice for its limits.');
     if (rule?.exception) o.exception = rule.exception;
     if (!o.sureTime) o.quote = hoursQuoted(t);
   } else if (n.kind === 'bridge') {
     // the name comes from the list of bridges or from the notice's own place line, never from its free text
     const parts = String(n.place || '').split(/\s*-\s+|\s+-\s*|,\s*/).map((x) => x.trim()), b = parts.find((x) => /\bbridge$/i.test(x)), of = waterName(parts.filter((x) => x !== b).join(', '));
-    const what = (BRIDGES.find(([re]) => re.test(t)) || [])[1] || b || (of && t.toLowerCase().includes(`${of.toLowerCase()} bridge`) ? `${of} Bridge` : '');
-    const lights = /lights?\b[\s\S]{0,60}(?:out of service|extinguished)/i.test(t), why = /high winds?|heavy winds?/i.test(t) ? ' because of high winds' : /truck/i.test(t) ? ' after a truck hit a warning gate' : '', how = lights ? 'lights out' : 'out of service';
-    o.type = 'Bridge'; o.title = what ? `${what} ${how}` : `Bridge ${how}${of ? `, ${of}` : ''}`; if (of) o.where = of;
-    o.sum = lights ? 'Its navigation lights are reported out.' : `The drawbridge is reported out of service${why}.${/no etr/i.test(t) ? ' No estimated return to service.' : ''}`;
+    const what = BRIDGES.filter(([re]) => re.test(t)).map((x) => x[1]).join(' and ') || b || (of && t.toLowerCase().includes(`${of.toLowerCase()} bridge`) ? `${of} Bridge` : '');
+    const many = / and /.test(what), why = /high winds?|heavy winds?/i.test(t) ? ' because of high winds' : /truck/i.test(t) ? ' after a truck hit a warning gate' : '', open = /no etr/i.test(t) ? ' No estimated return to service.' : '';
+    const [how, sum] = /lights?\b[\s\S]{0,60}(?:out of service|extinguished)/i.test(t) ? ['lights out', 'Its navigation lights are reported out.']
+      : /stuck/i.test(t) ? [`stuck in the ${/stuck in the (?:open|up)/i.test(t) ? 'open' : 'down'} position`, `The drawbridge is reported stuck${why}.${open}`]
+        : /remain(?:s|ing)? (?:in the )?closed|closed position/i.test(t) ? [many ? 'stay closed' : 'stays closed', `The drawbridge${many ? 's' : ''} will not open${why}. Read the notice for the hours.`]
+          : /out of service|\boos\b|inoperable/i.test(t) ? ['out of service', `The drawbridge is reported out of service${why}.${open}`] : [': new notice', 'The Coast Guard has issued a notice about this bridge. Open it for the details.'];
+    o.type = 'Bridge'; o.title = `${what || 'Bridge'} ${how}`.replace(' : ', ': ') + (!what && of ? `, ${of}` : ''); if (of) o.where = of;
+    o.sum = sum;
   } else if (names.length) {
     const c = (CONDITIONS.find(([re]) => re.test(t)) || [])[1], no = /not\s+verified|unverified/i.test(t), yes = !no && /verified|confirmed/i.test(t), one = names.length === 1;
     const same = names[0].replace(/\s+(channel\s+)?(lighted\s+)?(bell\s+)?(buoy|bouy)?\s*\d+\w*$/i, '');
@@ -153,10 +157,10 @@ export function noticeNow(o, now = Date.now()) {
   const zone = o.kind === 'zone', on = zone && o.sureTime && a != null && a <= now && b != null;
   const red = on && o.noEntry && !o.partTime && o.type !== 'Regulated area';
   const level = red ? 'warn' : o.kind === 'bridge' ? 'inf' : 'adv', long = b != null && b - now > 60 * 24 * HOUR;
-  const when = !o.sureTime ? [] : zone && a != null && a > now ? [`Starts ${day(a)}, ${clock(a)}`, ...(b ? [`Ends ${day(b)}, ${clock(b)}`] : [])]
+  const when = !o.sureTime ? [] : a != null && a > now ? [`Starts ${day(a)}, ${clock(a)}`, ...(b ? [`Ends ${day(b)}, ${clock(b)}`] : [])]
     : zone && o.partTime ? [`Through ${day(b)} · enforced only during the work`] : on ? [long ? `In effect now · through ${day(b)}` : `In effect now · ends ${day(b)}, ${clock(b)}`]
       : [`Since ${day(ms(o.issued))} · ${b ? `until ${day(b)}` : r ? `until ${day(r)}` : 'until cancelled'}`];
-  return { gone: false, level, title: red && !/^no entry/i.test(o.title) ? `No entry: ${o.title.charAt(0).toLowerCase()}${o.title.slice(1)}` : o.title, when, unsure: !o.sureTime, upcoming: zone && a > now };
+  return { gone: false, level, title: red && !/^no entry/i.test(o.title) ? `No entry: ${o.title.charAt(0).toLowerCase()}${o.title.slice(1)}` : o.title, when, unsure: !o.sureTime, upcoming: a != null && a > now };
 }
 
 /** Splits the notices that still stand into those near a place and the rest. A notice whose place is not known counts as near:

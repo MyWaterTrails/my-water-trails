@@ -55,6 +55,12 @@ check('LB reads Lighted Buoy, RC stays RC', T('bnm:0586-26') === 'Ambrose Channe
 check('winter removals are not faults', T('bnm:0569-26') === '6 buoys and lights, Hudson River: removed for the winter' && one('bnm:0569-26').list.length === 6, one('bnm:0569-26'));
 check('bridges: blue, named, no claim about passage', noticeNow(one('bnm:0566-26'), T0).level === 'inf' && T('bnm:0566-26') === 'Pulaski Bridge out of service' && !/kayak|pass/i.test(U('bnm:0566-26')), one('bnm:0566-26'));
 check('bridge lights', T('bnm:0581-26') === 'Newburgh-Beacon Bridge lights out' && T('bnm:0604-26') === 'Raritan River Draw Bridge out of service', [T('bnm:0581-26'), T('bnm:0604-26')]);
+const bridge = (text, place = '') => readNotice({ id: 'bnm:1', kind: 'bridge', place, text }), dead = bridge('1. The Greenpoint Ave Bridge is currently stuck in the down position. No ETR at this time.', 'Newtown Creek');
+check('a stuck bridge is not called out of service', dead.title === 'Greenpoint Avenue Bridge stuck in the down position' && !/out of service/.test(dead.sum) && dead.sure, dead);
+const two = bridge('Due to forecasted high winds the Spuyten Duyvil Railroad Bridge, over the Harlem River in Manhattan, NY and the Pelham Bay Railroad Bridge, over the Hutchinson River in Bronx, NY will remain in the closed position from 1:00 a.m. to 8:00 p.m.', 'New York City');
+check('two bridges in one notice: both named and placed', two.title === 'Spuyten Duyvil Railroad Bridge and Pelham Bay Railroad Bridge stay closed' && two.pts.length === 2, two);
+check('a bridge notice the app cannot read says only that there is one', bridge('ACME BRIDGE WORK', 'Harlem River').title === 'Bridge: new notice, Harlem River', bridge('ACME BRIDGE WORK', 'Harlem River'));
+check('a radius in feet keeps its unit', /within 1,000 feet of the fireworks barge/.test(readNotice({ ...raw('bnm:0609-26'), text: 'BARGE-BASED FIREWORKS DISPLAY. ALL WATERS WITHIN A 1,000-FOOT RADIUS OF THE BARGE' }).sum));
 check('part-time zone: amber, says so', noticeNow(one('fr:2026-23567'), T0).level === 'adv' && /enforced only during the work/.test(noticeNow(one('fr:2026-23567'), T0).when[0]), noticeNow(one('fr:2026-23567'), T0));
 check('a notice with its own end time leaves the list then', noticeNow(one('bnm:0316-26'), at('2026-12-29T00:42:00Z')).gone && !noticeNow(one('bnm:0316-26'), T0).gone);
 check('no reporter, phone number or email anywhere', !/example|\d{3}[-. )]+\d{3}[-. ]\d{4}|reported by|@/i.test(JSON.stringify(items)));
