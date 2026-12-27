@@ -1,12 +1,12 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
-import { valueAt, isMarineAlert } from '../data/nws.js';
+import { valueAt } from '../data/nws.js';
 import { waveEnergyKJ, bearing as bearingTo } from '../data/waves.js';
 import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
@@ -66,7 +66,7 @@ export function renderExpanded(force) {
   const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.day === 0 && S.windObs ? S.windObs.id + S.windObs.latest?.t : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
   if (!force && s2 === sig) { patchRainNow(p, w); return; } sig = s2;
   const panel = innerWidth >= 900 ? $('#sheet') : $('#exp');
   const scroll = panel.scrollTop;
@@ -566,16 +566,16 @@ export function placeSwellScroll() {
 // Sample values and categories from the Marine Activity spec (Dec 19): ferries are a subset of vessels reported.
 const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs and towing vessels', 4], ['Cargo vessels', 3], ['Pleasure craft', 3], ['Other known vessels', 1], ['Unclassified', 1]] };
 function marineHTML(p) {
-  const marine = (S.alerts || []).filter(isMarineAlert); // same filter as the Marine notices view it opens
-  const nState = S.alerts == null ? ['…', 'Marine notices loading'] : S.alerts === false ? ['—', 'Marine notices could not be loaded'] : [String(marine.length), `${marine.length} active marine notice${marine.length === 1 ? '' : 's'}, live from NWS`];
+  const n = noticesNearby(p); // the same notices the Marine notices view lists for this place
+  const nState = n == null ? ['…', 'Notices nearby: loading'] : n === false ? ['—', 'Notices nearby: some could not be loaded'] : [String(n), `Notices nearby: ${n}`];
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
     <div class="mctx"><b>${esc(p.kind === 'place' && p.sub ? p.sub.split(' · ')[0] : p.name)}</b><span>Last 15 minutes</span></div>
     <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
-      <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
+      <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Notices nearby</span>${I.arrow}</button></div>
     <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
     <div id="m-types" hidden><table class="wtable mtypes" aria-label="Vessel types, sample numbers"><thead><tr><th scope="col" style="text-align:left">Vessel type</th><th scope="col" style="text-align:right">Reported</th></tr></thead><tbody>${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}<tr class="tot"><td style="text-align:left">Total</td><td style="text-align:right;font-weight:700">${MARINE_SAMPLE.types.reduce((a, [, v]) => a + v, 0)}</td></tr></tbody></table></div>
     <p class="note">Based on available AIS reports. Not all vessels are represented.</p>
-    <p class="note"><span class="badge smp">Sample</span> Vessel numbers are sample values for testing, not live traffic, so no update time is shown. Active notices are live from NWS.</p>`;
+    <p class="note"><span class="badge smp">Sample</span> Vessel numbers are sample values for testing, not live traffic, so no update time is shown. Notices are from NWS and the US Coast Guard.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------

@@ -5,6 +5,7 @@ import places from './data/places.json';
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
+import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
@@ -38,7 +39,9 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
+  // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
+  cg: lsGet('mwt14-cg2', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 
@@ -174,23 +177,72 @@ export const marineFor = (p) => S.mz[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 /** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
 export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
-let alertRequest = 0;
+let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
 /** Alerts for the reference launch. A new launch shows Loading; a refresh for the same launch keeps the list shown
- *  until the new one arrives, and keeps it if that request fails (what was shown stays until new data arrives). */
+ *  until the new one arrives, and keeps it if that request fails (what was shown stays until new data arrives).
+ *  When only some of the lookups answer, an alert already shown stays until it ends, matched by its ID, never by its name: a
+ *  failed marine lookup must never look like a Gale Warning that was lifted. S.alertsAt is the last time every lookup
+ *  answered; S.alertsMissed is true when the latest check did not get every answer. */
 export async function loadAlerts() {
+  alertsTried = Date.now();
   const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
-  if (!same) { S.alerts = null; emit(); }
+  if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
-    const alerts = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
+    const { list, complete } = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
     if (request !== alertRequest || r !== S.ref) return;
-    S.alerts = alerts; S.alertsFor = refKey(r);
+    const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
+    const next = [...list, ...kept];
+    // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
+    if (JSON.stringify(next) !== JSON.stringify(S.alerts)) S.alerts = next;
+    S.alertsFor = refKey(r); S.alertsMissed = !complete;
+    if (complete) S.alertsAt = Date.now(); else retryLater('alerts', loadAlerts);
     ok('nws');
   } catch {
     if (request !== alertRequest || r !== S.ref) return;
+    S.alertsMissed = true;
     if (!same) { S.alerts = false; retryLater('alerts', loadAlerts); } // nothing to show yet: try again in 1 minute
   }
   emit();
+}
+/** The alerts in force now. One that has ended is left out, also when it came before NWS stopped answering. */
+export const alertsNow = (now = Date.now()) => (S.alerts || []).filter((a) => !nws.alertEnded(a, now));
+const ALERTS_LATE = 10 * 60e3; // five missed checks
+/** What the alerts on screen cannot promise: 'part' when no check of this launch has had every answer yet, so an alert may be
+ *  missing; 'late' when the last full check is over 10 minutes old and the app cannot get a new one; null when they are current. */
+export function alertsGap(now = Date.now()) {
+  if (!Array.isArray(S.alerts) || !(S.alertsMissed || S.net.offline)) return null;
+  return S.alertsAt == null ? 'part' : now - S.alertsAt > ALERTS_LATE ? 'late' : null;
+}
+/** Marine alerts for the count: null while loading, false when a number would read as the whole story (nothing loaded, a check that
+ *  was never complete, or no alert on a list that is out of date). */
+export function marineAlertsNow(now = Date.now()) {
+  if (S.alerts == null) return null;
+  const list = alertsNow(now).filter(nws.isMarineAlert), gap = alertsGap(now);
+  return S.alerts === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list;
+}
+/** Coast Guard notices for the whole region; the screens pick those near a place. A failed check keeps the last good list,
+ *  also saved on the device, and the list says when it was checked: it never turns into "no notices". */
+let cgTried = 0, cgBusy = false;
+export async function loadCoastGuard() {
+  if (cgBusy) return;
+  cgTried = Date.now(); cgBusy = true;
+  try {
+    const next = readFile(await fetchNotices(), S.cg || null);
+    // an older copy from a cache never replaces a newer list
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg2', next); }
+  } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
+  emit();
+}
+export function retryCoastGuard() { clearTimeout(retryTimers.cg); delete retryTimers.cg; if (S.cg === false) S.cg = null; emit(); return loadCoastGuard(); }
+export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p, now);
+/** Notices near a place, all types: the marine NWS alerts and the Coast Guard notices. null while loading; false when either
+ *  could not be loaded, since a number would then read as the whole story. */
+export function noticesNearby(p) {
+  const marine = marineAlertsNow();
+  if (marine === false || S.cg === false || S.cg?.missing) return false;
+  if (marine == null || S.cg == null) return null;
+  return marine.length + cgNear(p).near.length;
 }
 /** One pending retry per source, 1 minute after a first load fails (the 10-minute refresh is too slow in a storm). */
 const retryTimers = {};
@@ -215,6 +267,7 @@ export async function loadOnce() {
     loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
     loadAlerts(),
+    loadCoastGuard(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
   ];
   await Promise.allSettled(tasks); emit();
@@ -248,15 +301,22 @@ export const rainNowFor = (p) => (p && S.rainNow[p.lat.toFixed(3) + ',' + p.lon.
 const WIND_NOAA = [{ id: '8518750', name: 'The Battery', lat: 40.7006, lon: -74.0142 }, { id: '8530973', name: 'Robbins Reef', lat: 40.6584, lon: -74.0647 },
   { id: '8531680', name: 'Sandy Hook', lat: 40.4669, lon: -74.0094 }, { id: '8516945', name: 'Kings Point', lat: 40.8103, lon: -73.7649 }];
 const WIND_NWS = [{ id: 'KLGA', name: 'LaGuardia Airport', lat: 40.7792, lon: -73.88 }, { id: 'KJFK', name: 'JFK Airport', lat: 40.6386, lon: -73.7622 }];
+let windRequest = 0, windTried = 0;
+/** What was measured stays on screen for the same launch when a later check finds no station reporting; the chart already
+ *  drops a latest reading that is too old. A slower answer for a launch left behind is dropped. */
 export async function loadWindObs(p = S.ref) {
+  windTried = Date.now();
+  const request = ++windRequest;
   const force = new URLSearchParams(location.search).get('obs') === 'airport', near = (a, b) => nm(p, a) - nm(p, b);
   const water = force ? [] : WIND_NOAA.filter((st) => nm(p, st) <= 15).sort(near);
   let r = null, tried = force ? [] : [];
   try { if (water.length) { const w = await noaa.windToday(water.map((x) => x.id)); tried = (w && w.tried) || []; if (w && w.rows) { const st = water.find((x) => x.id === w.id); r = { ...w, name: st.name, station: st }; } } } catch (e) { /* fall through */ }
   if (!r) for (const st of [...WIND_NWS].sort(near)) { try { const w = await nws.stationWind(st.id, dayStart(0) - HOUR); if (w) { r = { ...w, name: st.name, station: st }; break; } } catch (e) { /* next */ } }
+  if (request !== windRequest) return;
+  if (r || !S.windObs || S.windObs.for !== refKey(p)) S.windObs = r ? { ...r, for: refKey(p), dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
+  emit();
   // measured temperature for today's early hours, nearest NWS station (LaGuardia or JFK)
-  for (const st of [...WIND_NWS].sort(near)) { try { const tt = await nws.stationTemps(st.id, dayStart(0)); if (tt) { S.tempObs = { ...tt, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ } }
-  S.windObs = r ? { ...r, dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
+  for (const st of [...WIND_NWS].sort(near)) { try { const tt = await nws.stationTemps(st.id, dayStart(0)); if (request !== windRequest) return; if (tt) { S.tempObs = { ...tt, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ } }
   emit();
 }
 export function refreshAll() {
@@ -280,8 +340,21 @@ export function refreshIfStale() {
   refreshPlace();
   emit();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });
-addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
+// Readings that change fast are asked for again much sooner than FRESH: NWS alerts every 2 minutes, since a Special Marine
+// Warning can last under an hour, and measured wind every 6 minutes, as often as NOAA's harbor stations report. Only while
+// the app is open and online, and at once when it comes back to the front.
+// Coast Guard notices every 5 minutes: the file is small, and its own collector sets how new it can be.
+const ALERTS_EVERY = 2 * 60e3, WIND_EVERY = 6 * 60e3, CG_EVERY = 5 * 60e3;
+export function refreshLive() {
+  if (document.visibilityState !== 'visible' || S.net.offline) return;
+  const now = Date.now();
+  if (now - alertsTried >= ALERTS_EVERY) loadAlerts();
+  if (now - windTried >= WIND_EVERY) loadWindObs();
+  if (now - cgTried >= CG_EVERY) loadCoastGuard();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshIfStale(); refreshLive(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { refreshIfStale(); refreshLive(); } });
+setInterval(refreshLive, 30e3);
 setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale(); }, 10 * 60e3);
 // the radar updates every 2 minutes, so rain Now is read again every 2 minutes while the app is open (MWT-045)
 setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }, 2 * 60e3);
