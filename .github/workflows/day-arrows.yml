@@ -1,0 +1,44 @@
+name: Station arrows on each day (live map)
+
+on:
+  pull_request:
+    paths: ['tests/day_arrows.py', '.github/workflows/day-arrows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  days:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [this-branch, import/app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.build != 'this-branch'
+        with:
+          ref: ${{ matrix.build }}
+          path: other
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the test browser
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          python -m playwright install --with-deps chromium
+      - name: Count the arrows
+        run: python -u tests/day_arrows.py ${{ matrix.build != 'this-branch' && 'other/index.html' || '' }}
+      - name: Name the pictures
+        if: always()
+        id: n
+        run: echo "name=days-$(echo '${{ matrix.build }}' | tr / -)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.n.outputs.name }}
+          path: tests/out/days/
+          retention-days: 14
