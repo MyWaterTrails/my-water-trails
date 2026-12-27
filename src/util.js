@@ -28,6 +28,11 @@ export function localMidnight(t, addDays = 0) {
   u = wall - tzOffset(u);
   return u;
 }
+/** How long ago, in words: 12 min, 3 hr, 3 hr 20 min, 2 days. */
+export function agoText(ms) {
+  const m = Math.max(0, Math.round(ms / 60e3)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d > 1 ? `${d} days` : h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+}
 export const floorHour = (t) => Math.floor(t / HOUR) * HOUR;
 
 export const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
