@@ -20,6 +20,7 @@ const net = { file: FILE, calls: 0, alerts: [] };
 globalThis.fetch = async (url) => {
   const json = (b) => ({ ok: true, status: 200, json: async () => structuredClone(b) });
   if (url.includes('notices-data')) { net.calls++; return net.file ? json(net.file) : { ok: false, status: 404 }; }
+  if (url.includes('r2.dev/notices.json')) { net.liveCalls = (net.liveCalls || 0) + 1; return net.live ? json(net.live) : { ok: false, status: 404 }; }
   if (url.includes('/alerts/active')) return json({ features: net.alerts });
   return { ok: false, status: 404 };
 };
@@ -103,6 +104,13 @@ net.file = null; S.cg = null; await loadCoastGuard(); await settle();
 check('first visit and the check fails: not loaded, never zero', S.cg === false && noticesNearby(PIER4) === false, S.cg);
 net.file = fresh; await pass(1 * MIN);
 check('and it is tried again within a minute', noticesNearby(PIER4) === 5, noticesNearby(PIER4));
+// the 10-minute file, once its job is on
+net.live = structuredClone(FILE); net.live.generated = new Date(Date.now() - 4 * MIN).toISOString(); net.live.sources.forEach((s) => { s.checked = net.live.generated; }); net.calls = 0; await pass(5 * MIN);
+check('the 10-minute file is used as soon as it exists, and the GitHub copy is left alone', net.calls === 0 && S.cg.checked === at(net.live.generated) && noticesNearby(PIER4) === 6, [net.calls, noticesNearby(PIER4)]);
+net.live.generated = new Date(Date.now()).toISOString(); net.live.sources[1].ok = false; net.live.sources[1].checked = new Date(Date.now() - 90 * MIN).toISOString(); const was = S.cg.checked; S.cg = null; await loadCoastGuard(); await settle();
+check('a source the 10-minute job could not read: its list is kept and called late', was && S.cg.items.length === items.length && checkedAt(S.cg.checked).late && !S.cg.missing, S.cg && S.cg.checked);
+net.live.generated = new Date(Date.now() - 1e8).toISOString(); net.file = structuredClone(fresh); net.file.generated = new Date(Date.now() - 6 * 60 * MIN).toISOString(); S.cg = null; await loadCoastGuard(); await settle();
+check('the 10-minute job has stopped: the newer GitHub copy is used', S.cg.checked === at(net.file.generated), S.cg.checked);
 check('a broken file is refused', (() => { try { readFile({ notices: [] }); return false; } catch { return true; } })());
 
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
