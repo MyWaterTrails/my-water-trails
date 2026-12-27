@@ -179,7 +179,10 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .linkrow:first-child{border-top:0}.linkrow strong{font-size:14px;font-weight:600;display:block}.linkrow .sub{display:block}
 .srclist{font-size:11px;line-height:1.5;color:var(--muted);margin:0;padding-left:16px}
 .iconbtn{min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;color:var(--muted)}
-.back{display:flex;align-items:center;gap:5px;border:0;background:none;color:var(--muted);font-size:12px;min-height:44px;padding:0 6px}
+/* Links on the notices screens (owner, Dec 27): Explore matches Less and More on the sheet; Show all is a real link, underlined, 44 px tall */
+.back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:13px;font-weight:600;min-height:44px;padding:0 8px 0 0;margin-left:-4px}
+.back .i{width:16px;height:16px}
+.textlink{display:inline-flex;align-items:center;min-height:44px;color:var(--act);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- nav ---------- */
 #nav{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--canvas);border-top:1px solid var(--border);padding:5px 12px max(8px,env(safe-area-inset-bottom))}

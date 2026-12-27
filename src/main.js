@@ -31,6 +31,9 @@ const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? '
 // ---------- navigation (MWT-024: Explore | Route | Trip | Settings) ----------
 const TABS = [['explore', 'Explore', I.explore], ['route', 'Route', I.route], ['trip', 'Trip', I.trip], ['settings', 'Settings', I.settings]];
 $('#nav .bar').innerHTML = TABS.map(([k, n, ic]) => `<a href="#${k}" data-tab="${k}" aria-label="${n}">${ic}<span>${n}</span></a>`).join('');
+/** The Explore link on the notices screens: always Explore, with its sheet as it was left, however the screen was reached
+ *  (owner, Dec 27). It replaces the notices screen in the history, so the browser's own Back does not return to it. */
+function toExplore() { history.replaceState(null, '', '#explore'); route(); }
 function go(screen) { if (location.hash.slice(1) !== screen) location.hash = screen; else route(); }
 /** What the phone actually renders, to compare with the design (11 px badge, 38 to 56 px arrows). */
 function displayCheck() {
@@ -49,8 +52,7 @@ let noticesShown;
 function renderNotices() {
   const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop;
   scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = S.alerts; scr.scrollTop = y;
-  $('#n-all')?.addEventListener('click', () => go('notifications'));
-  scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
+  scr.querySelector('#n-back')?.addEventListener('click', toExplore);
 }
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
@@ -84,7 +86,6 @@ function route() {
     scr.querySelectorAll('[data-unit]').forEach((btn) => (btn.onclick = () => { setUnits(btn.dataset.unit, btn.dataset.v); route(); emit(); renderExpanded(true); }));
   }
   else scr.innerHTML = `<h1>${h === 'route' ? 'Route' : 'Trip'}</h1><p class="sub">${h === 'route' ? 'Routes' : 'Trip planning'} is outside this Explore test.</p><a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
-  scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
 }
 addEventListener('hashchange', route);
 
@@ -106,9 +107,9 @@ function noticeCard(a) {
 function notificationsHTML(marineOnly = false) {
   const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine notices</h3><p>The National Weather Service has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>';
-  return `<button class="back" id="n-back">‹ Explore</button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
+  return `<button class="back" id="n-back">${I.left}<span>Explore</span></button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
     <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
-    ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
+    ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
     <h2 style="font-size:17px;margin:14px 0 4px">Live from NWS</h2>
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
