@@ -39,7 +39,7 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg1', null),
 };
@@ -181,28 +181,45 @@ let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
 /** Alerts for the reference launch. A new launch shows Loading; a refresh for the same launch keeps the list shown
  *  until the new one arrives, and keeps it if that request fails (what was shown stays until new data arrives).
- *  When only some of the lookups answer, an alert already shown stays until it ends, unless the new answer has one of the
- *  same type: a failed marine lookup must never look like a Gale Warning that was lifted. S.alertsAt is the last time
- *  every lookup answered. */
+ *  When only some of the lookups answer, an alert already shown stays until it ends, matched by its ID, never by its name: a
+ *  failed marine lookup must never look like a Gale Warning that was lifted. S.alertsAt is the last time every lookup
+ *  answered; S.alertsMissed is true when the latest check did not get every answer. */
 export async function loadAlerts() {
   alertsTried = Date.now();
   const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
-  if (!same) { S.alerts = null; S.alertsAt = null; emit(); }
+  if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
     const { list, complete } = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
     if (request !== alertRequest || r !== S.ref) return;
-    const kept = complete || !same ? [] : S.alerts.filter((a) => !(Date.parse(a.ends) <= Date.now()) && !list.some((b) => b.id === a.id || b.event === a.event));
+    const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
     // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
     if (JSON.stringify(next) !== JSON.stringify(S.alerts)) S.alerts = next;
-    S.alertsFor = refKey(r);
+    S.alertsFor = refKey(r); S.alertsMissed = !complete;
     if (complete) S.alertsAt = Date.now(); else retryLater('alerts', loadAlerts);
     ok('nws');
   } catch {
     if (request !== alertRequest || r !== S.ref) return;
+    S.alertsMissed = true;
     if (!same) { S.alerts = false; retryLater('alerts', loadAlerts); } // nothing to show yet: try again in 1 minute
   }
   emit();
+}
+/** The alerts in force now. One that has ended is left out, also when it came before NWS stopped answering. */
+export const alertsNow = (now = Date.now()) => (S.alerts || []).filter((a) => !nws.alertEnded(a, now));
+const ALERTS_LATE = 10 * 60e3; // five missed checks
+/** What the alerts on screen cannot promise: 'part' when no check of this launch has had every answer yet, so an alert may be
+ *  missing; 'late' when the last full check is over 10 minutes old and the app cannot get a new one; null when they are current. */
+export function alertsGap(now = Date.now()) {
+  if (!Array.isArray(S.alerts) || !(S.alertsMissed || S.net.offline)) return null;
+  return S.alertsAt == null ? 'part' : now - S.alertsAt > ALERTS_LATE ? 'late' : null;
+}
+/** Marine alerts for the count: null while loading, false when a number would read as the whole story (nothing loaded, a check that
+ *  was never complete, or no alert on a list that is out of date). */
+export function marineAlertsNow(now = Date.now()) {
+  if (S.alerts == null) return null;
+  const list = alertsNow(now).filter(nws.isMarineAlert), gap = alertsGap(now);
+  return S.alerts === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list;
 }
 /** Coast Guard notices for the whole region; the screens pick those near a place. A failed check keeps the last good list,
  *  also saved on the device, and the list says when it was checked: it never turns into "no notices". */
@@ -222,11 +239,11 @@ export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p, now);
 /** Notices near a place, all types: the marine NWS alerts and the Coast Guard notices. null while loading; false when either
  *  could not be loaded, since a number would then read as the whole story. */
 export function noticesNearby(p) {
-  if (S.alerts === false || S.cg === false || S.cg?.missing) return false;
-  if (S.alerts == null || S.cg == null) return null;
-  return S.alerts.filter(nws.isMarineAlert).length + cgNear(p).near.length;
+  const marine = marineAlertsNow();
+  if (marine === false || S.cg === false || S.cg?.missing) return false;
+  if (marine == null || S.cg == null) return null;
+  return marine.length + cgNear(p).near.length;
 }
-
 /** One pending retry per source, 1 minute after a first load fails (the 10-minute refresh is too slow in a storm). */
 const retryTimers = {};
 function retryLater(key, fn, ms = 60e3) {
