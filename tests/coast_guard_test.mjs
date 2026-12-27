@@ -1,0 +1,102 @@
+/** Coast Guard notices: how each is read, worded, placed and timed, and what is shown when a check is late or fails.
+ *  Uses 20 real notices from the file of Dec 27, 2026 with every reporter replaced by a made-up name and number, and the app's
+ *  own code with a clock the test moves. No network, no browser and nothing to install. Usage: node tests/coast_guard_test.mjs */
+import { registerHooks } from 'node:module';
+import { mock } from 'node:test';
+import { readFileSync } from 'node:fs';
+registerHooks({ load(url, ctx, next) { if (!url.endsWith('.json')) return next(url, ctx); return { format: 'module', shortCircuit: true, source: `export default ${readFileSync(new URL(url), 'utf8')}` }; } });
+
+let fails = 0;
+const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : `  (got ${JSON.stringify(got)})`}`); if (!ok) fails++; };
+const FILE = JSON.parse(readFileSync(new URL('./fixtures/coast-guard-notices.json', import.meta.url), 'utf8'));
+const MIN = 60e3, MADE = Date.parse(FILE.generated), T0 = MADE + 20 * MIN;
+mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: T0 });
+const box = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+const listen = () => {};
+Object.assign(globalThis, { innerWidth: 390, addEventListener: listen, location: { search: '', hash: '' }, localStorage: box(), sessionStorage: box(), requestAnimationFrame: (f) => queueMicrotask(f) });
+globalThis.document = { visibilityState: 'visible', addEventListener: listen, querySelector: () => null };
+Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+const net = { file: FILE, calls: 0, alerts: [] };
+globalThis.fetch = async (url) => {
+  const json = (b) => ({ ok: true, status: 200, json: async () => structuredClone(b) });
+  if (url.includes('notices-data')) { net.calls++; return net.file ? json(net.file) : { ok: false, status: 404 }; }
+  if (url.includes('/alerts/active')) return json({ features: net.alerts });
+  return { ok: false, status: 404 };
+};
+const settle = async () => { for (let i = 0; i < 400; i++) await Promise.resolve(); await new Promise((r) => setImmediate(r)); for (let i = 0; i < 400; i++) await Promise.resolve(); };
+const pass = async (ms) => { for (let d = 0; d < ms; d += 30e3) { mock.timers.tick(30e3); await settle(); } };
+
+const { S, loadCoastGuard, loadAlerts, noticesNearby, cgNear, placeById } = await import('../src/store.js');
+const { readFile, readNotice, noticeNow, sortNotices, checkedAt, locate } = await import('../src/data/uscg.js');
+const items = readFile(FILE).items, at = (s) => Date.parse(s), one = (id) => items.find((x) => x.id === id), raw = (id) => FILE.notices.find((x) => x.id === id);
+const ids = (l) => l.map((x) => x.id.replace(/^\w+:/, '')).sort().join(' '), PIER4 = placeById['pier-4-beach'];
+
+// ---------- 1. Pier 66 ----------
+const p66 = one('fr:2026-09145'), n66 = noticeNow(p66, T0);
+check('Pier 66: red, in effect, through Jan 20, 2029', n66.level === 'warn' && n66.when[0] === 'In effect now · through Sat, Jan 20, 2029', n66);
+check('Pier 66: the exception for human-powered vessels is on the card', /human-powered vessels going directly to or from the Pier 66 area/.test(p66.exception), p66.exception);
+check('Pier 66: gone after Jan 20, 2029', noticeNow(p66, at('2029-01-21T05:00:00Z')).gone && !noticeNow(p66, at('2029-01-21T04:58:00Z')).gone);
+
+// ---------- 2. New Year's fireworks ----------
+const fw = one('bnm:0609-26'), before = noticeNow(fw, T0), during = noticeNow(fw, at('2027-01-01T05:00:00Z'));
+check('fireworks before: amber, both dates in full', before.level === 'adv' && before.when.join(' / ') === 'Starts Thu, Dec 31, 11:59 PM / Ends Fri, Jan 1, 12:30 AM', before);
+check('fireworks before: 720 yards of the barge', /within 720 yards of the fireworks barge/.test(fw.sum), fw.sum);
+check('fireworks during: red, No entry', during.level === 'warn' && during.title === 'No entry: fireworks safety zone, Hudson River' && /^In effect now · ends Fri, Jan 1, 12:30 AM$/.test(during.when[0]), during);
+check('fireworks one second before the start: still amber', noticeNow(fw, at(fw.starts) - 1000).level === 'adv');
+check('fireworks after: gone at 12:30 AM', noticeNow(fw, at(fw.ends)).gone && !noticeNow(fw, at(fw.ends) - 1000).gone);
+const vague = readNotice({ ...raw('bnm:0609-26'), starts: null, ends: null, message_ends: null, time_confirmed: false, text: 'CALL PAT EXAMPLE 212-555-0100. SAFETY ZONE ON DECEMBER 31, 2026, FROM 11:59 PM UNTIL 12:30 AM. PAT EXAMPLE AT 212-555-0100' }), vn = noticeNow(vague, T0);
+check('hours not read: said, never guessed, and quoted', vn.unsure && !vn.when.length && vn.level === 'adv' && vague.quote === 'on December 31, 2026, from 11:59 pm until 12:30 am', [vn, vague.quote]);
+
+// ---------- 3. other cards ----------
+const T = (id) => one(id).title, U = (id) => one(id).sum;
+check('light out', T('bnm:0614-26') === 'Poorhouse Flats Range Rear Light out', T('bnm:0614-26'));
+check('not verified is said', /not yet verified/.test(U('bnm:0573-26')) && /^Confirmed off station/.test(U('bnm:0557-26')), [U('bnm:0573-26'), U('bnm:0557-26')]);
+check('LB reads Lighted Buoy, RC stays RC', T('bnm:0586-26') === 'Ambrose Channel Lighted Buoy 10 off station' && T('bnm:0548-26') === 'Runway Channel Junction Lighted Buoy RC out', [T('bnm:0586-26'), T('bnm:0548-26')]);
+check('winter removals are not faults', T('bnm:0569-26') === '6 buoys and lights, Hudson River: removed for the winter' && one('bnm:0569-26').list.length === 6, one('bnm:0569-26'));
+check('bridges: blue, named, no claim about passage', noticeNow(one('bnm:0566-26'), T0).level === 'inf' && T('bnm:0566-26') === 'Pulaski Bridge out of service' && !/kayak|pass/i.test(U('bnm:0566-26')), one('bnm:0566-26'));
+check('bridge lights', T('bnm:0581-26') === 'Newburgh-Beacon Bridge lights out' && T('bnm:0604-26') === 'Raritan River Draw Bridge out of service', [T('bnm:0581-26'), T('bnm:0604-26')]);
+check('part-time zone: amber, says so', noticeNow(one('fr:2026-23567'), T0).level === 'adv' && /enforced only during the work/.test(noticeNow(one('fr:2026-23567'), T0).when[0]), noticeNow(one('fr:2026-23567'), T0));
+check('a notice with its own end time leaves the list then', noticeNow(one('bnm:0316-26'), at('2026-12-29T00:42:00Z')).gone && !noticeNow(one('bnm:0316-26'), T0).gone);
+check('no reporter, phone number or email anywhere', !/example|\d{3}[-. )]+\d{3}[-. ]\d{4}|reported by|@/i.test(JSON.stringify(items)));
+check('View notice links go only to the official sites', items.every((x) => !x.url || /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(x.url)) && readNotice({ ...raw('bnm:0614-26'), url: 'https://example.com/x' }).url === null);
+
+// ---------- 4. where ----------
+const near = (id) => ids(sortNotices(items, placeById[id], T0).near);
+check('Pier 4 Beach: five, and which', near('pier-4-beach') === '0566-26 0573-26 0609-26 0614-26 2026-09145', near('pier-4-beach'));
+check('Pier 4 Beach: the no-entry zone is first, bridges last', sortNotices(items, PIER4, T0).near.map((x) => x.kind).join() === 'zone,zone,aid-to-navigation,aid-to-navigation,bridge', sortNotices(items, PIER4, T0).near.map((x) => x.kind));
+check('Kaiser Park: the buoy that drifted into Gravesend Bay', near('kaiser-park').includes('0583-26') && near('kaiser-park').includes('0550-26'), near('kaiser-park'));
+check('Sebago Canoe Club: Jamaica Bay buoys, nothing on the Hudson', near('sebago-canoe-club').includes('0557-26') && !/0609|09145/.test(near('sebago-canoe-club')), near('sebago-canoe-club'));
+const all = sortNotices(items, PIER4, T0);
+check('near and rest together hold every notice', all.near.length + all.rest.length === items.length, [all.near.length, all.rest.length, items.length]);
+check('name and number disagree: Location not confirmed', one('bnm:0596-26').sure === false && all.rest.some((x) => x.id === 'bnm:0596-26'));
+const lost = readNotice({ ...raw('bnm:0614-26'), id: 'bnm:9999-26', place: '', area: '', title: 'Test Light', aids: ['Test Light'], points: [], text: 'TEST LIGHT IS REPORTED EXTINGUISHED.' });
+check('a notice that cannot be placed is shown as near, and says so', sortNotices([lost], PIER4, T0).near.length === 1 && !lost.sure);
+check('Light List numbers place an aid within about a mile', Object.entries({ 27330: [40.7233, -73.9623], 36895: [40.6717, -74.0192], 34680: [40.6003, -73.88], 34445: [40.6008, -73.8044], 35330: [40.5693, -74.0105], 34835: [40.5132, -73.9714], 37325: [40.6428, -74.1448], 25605: [40.9373, -73.717] })
+  .every(([n, [a, b]]) => { const p = locate({ id: 'x', kind: 'aid-to-navigation', text: `LLNR ${n}` }).pts[0]; return Math.hypot((p[0] - a) * 69, (p[1] - b) * 52.4) < 1.2; }));
+
+// ---------- 5. the live list in the app ----------
+net.alerts = [{ properties: { id: 'g', event: 'Gale Warning', description: '', ends: new Date(T0 + 1e9).toISOString() } }, { properties: { id: 'f', event: 'Flood Watch', description: '', ends: new Date(T0 + 1e9).toISOString() } }];
+check('before anything loads: loading, not zero', noticesNearby(PIER4) === null, noticesNearby(PIER4));
+await Promise.all([loadAlerts(), loadCoastGuard()]); await settle();
+check('tile: marine NWS alerts and nearby Coast Guard notices', noticesNearby(PIER4) === 6, noticesNearby(PIER4));
+check('the check time is the file\'s, not the phone\'s', S.cg.checked === MADE && !checkedAt(S.cg.checked).late, S.cg.checked);
+net.calls = 0; const list0 = S.cg; await pass(15 * MIN);
+check('asked for again every 5 minutes; no change, no redraw', net.calls === 3 && S.cg === list0, net.calls);
+net.file = null; await pass(40 * MIN);
+check('checks fail: the list stays and is called late', S.cg === list0 && checkedAt(S.cg.checked).late && checkedAt(S.cg.checked).ago === '1 hr 15 min' && noticesNearby(PIER4) === 6, [checkedAt(S.cg.checked), noticesNearby(PIER4)]);
+check('the list is saved on the device without free text', !/example|555-0100|narrative/i.test(localStorage.getItem('mwt14-cg1')) && JSON.parse(localStorage.getItem('mwt14-cg1')).items.length === items.length);
+const failed = structuredClone(FILE); failed.generated = new Date(Date.now()).toISOString(); failed.sources[1].ok = false; failed.notices = failed.notices.filter((n) => n.id.startsWith('fr:'));
+net.file = failed; await pass(5 * MIN);
+check('one source fails in a new file: its notices and its old time stay', S.cg.items.length === items.length && S.cg.checked === MADE && noticesNearby(PIER4) === 6, [S.cg.items.length, S.cg.checked]);
+check('the same failure with nothing saved: a dash, never a number', readFile(failed).missing === true && (() => { const keep = S.cg; S.cg = readFile(failed); const n = noticesNearby(PIER4); S.cg = keep; return n === false; })());
+const fresh = structuredClone(FILE); fresh.generated = new Date(Date.now()).toISOString(); fresh.notices = fresh.notices.filter((n) => n.id !== 'bnm:0614-26'); net.file = fresh; await pass(5 * MIN);
+check('a cancelled notice leaves at the next good check', noticesNearby(PIER4) === 5 && !cgNear(PIER4).near.some((x) => x.id === 'bnm:0614-26') && !checkedAt(S.cg.checked).late, noticesNearby(PIER4));
+net.file = FILE; await pass(5 * MIN);
+check('an older copy of the file never replaces a newer one', noticesNearby(PIER4) === 5, noticesNearby(PIER4));
+net.file = null; S.cg = null; await loadCoastGuard(); await settle();
+check('first visit and the check fails: not loaded, never zero', S.cg === false && noticesNearby(PIER4) === false, S.cg);
+net.file = fresh; await pass(1 * MIN);
+check('and it is tried again within a minute', noticesNearby(PIER4) === 5, noticesNearby(PIER4));
+check('a broken file is refused', (() => { try { readFile({ notices: [] }); return false; } catch { return true; } })());
+
+console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

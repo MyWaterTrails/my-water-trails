@@ -394,6 +394,14 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .wline{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--ink)}.wline strong{font-weight:inherit}
 .wsep{color:var(--muted)}
 .swbuoy{display:flex;flex-direction:column;gap:2px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line2,#2B4A63);font-size:15px}
+.nhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;margin:20px 0 4px}.nhead h2{font-size:17px;margin:0}.nhead span{font-size:12px;color:var(--muted)}
+.nhead.old span{color:var(--ink);font-weight:600}
+.nacts{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:8px}.nacts .retry{margin-top:0}
+.region{margin-top:14px;border-top:1px solid var(--border)}.region>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:14px;font-weight:600;color:var(--act);cursor:pointer;list-style:none}
+.region>summary::-webkit-details-marker{display:none}.region>summary .i{width:18px;height:18px;transform:rotate(90deg)}.region[open]>summary .i{transform:rotate(-90deg)}
+.notice .foot{display:flex;align-items:center;justify-content:space-between;gap:0 12px;margin:10px 0 -8px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}.notice .foot .src{min-width:0;margin:8px 0}
+.notice .foot a{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:13px;font-weight:600;color:var(--nt-acc)}.notice .foot a .i{width:14px;height:14px}
+.notice .flag{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;color:var(--nt-acc)}
 /* Notice card levels, from the Figma "Notice card" component (onLight / onDark) */
 .notice .lvl{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
 .notice .lic{flex:none;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;text-transform:none}
@@ -408,6 +416,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 [data-theme=dark] .notice.lv-inf{--nt-acc:#79D1FF;--nt-body:#DCE5E5;background:#184569;border-color:#61A3D0}
 .notice[class*=lv-] .lvl{color:var(--nt-acc)}.notice[class*=lv-] h3{font-size:16px;color:var(--nt-body,inherit)}
 [data-theme=dark] .notice[class*=lv-] h3{color:#F7F9F8}
+.counts button .i{width:20px;height:20px;margin:auto 0 0 auto;color:var(--ink)}
 .counts .badge.smp{align-self:flex-start;margin-top:4px;font-size:11px}
 .note.srcdiff{margin:8px 0 0}
 .gh{display:flex;align-items:center;gap:2px}.gh .iconbtn{min-width:40px;min-height:40px;margin:-6px 0}
