@@ -188,7 +188,7 @@ export async function loadAlerts() {
   try {
     const { list, complete } = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
     if (request !== alertRequest || r !== S.ref) return;
-    const kept = complete || !same ? [] : S.alerts.filter((a) => !(Date.parse(a.ends) <= Date.now()) && !list.some((b) => b.id === a.id || b.event === a.event));
+    const kept = complete || !same ? [] : S.alerts.filter((a) => !(Date.parse(a.ends) <= Date.now()) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
     // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
     if (JSON.stringify(next) !== JSON.stringify(S.alerts)) S.alerts = next;
