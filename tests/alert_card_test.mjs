@@ -78,9 +78,15 @@ const s = { starts: '2026-12-28T01:00:00-05:00', ends: '2026-12-28T19:00:00-05:0
 is('before it starts: start and end', alertWhen(s, at('2026-12-27T05:00:00-05:00')), 'Mon 1:00 AM to 7:00 PM');
 is('once it has started: only the end', alertWhen(s, at('2026-12-28T01:00:00-05:00')), 'Until Mon 7:00 PM');
 is('ends on another day: both days', alertWhen({ ...s, ends: '2026-12-29T07:00:00-05:00' }, at('2026-12-27T05:00:00-05:00')), 'Mon 1:00 AM to Tue 7:00 AM');
-is('no start given', alertWhen({ ends: s.ends }, 0), 'Until Mon 7:00 PM');
-is('no end given', alertWhen({ starts: s.starts }, 0), 'From Mon 1:00 AM until further notice');
+is('no start given', alertWhen({ ends: s.ends }, at('2026-12-27T05:00:00-05:00')), 'Until Mon 7:00 PM');
+is('no end given', alertWhen({ starts: s.starts }, at('2026-12-27T05:00:00-05:00')), 'From Mon 1:00 AM until further notice');
 is('neither given', alertWhen({}, 0), 'Until further notice');
+const sun = at('2026-12-27T12:00:00-05:00');
+is('ends within the week: the weekday is enough', alertWhen({ ends: '2027-01-02T23:59:00-05:00' }, sun), 'Until Sat 11:59 PM');
+is('ends a week from today: the date too', alertWhen({ ends: '2027-01-03T00:00:00-05:00' }, sun), 'Until Sun, Jan 3, 12:00 AM');
+is('ends more than a week away: the date too', alertWhen({ starts: '2026-12-27T10:00:00-05:00', ends: '2027-01-05T19:00:00-05:00' }, sun), 'Until Tue, Jan 5, 7:00 PM');
+is('one day more than a week away: the date once', alertWhen({ starts: '2027-01-04T13:00:00-05:00', ends: '2027-01-04T19:00:00-05:00' }, sun), 'Mon, Jan 4, 1:00 PM to 7:00 PM');
+is('starts soon, ends more than a week away', alertWhen({ starts: '2026-12-28T13:00:00-05:00', ends: '2027-01-05T19:00:00-05:00' }, sun), 'Mon 1:00 PM to Tue, Jan 5, 7:00 PM');
 
 is('harbor zone among others', alertPlace({ desc: STORM, codes: ['ANZ331', 'ANZ338'] }), 'Includes NYC area');
 is('a borough\'s shore zone', alertPlace({ desc: FLOOD, codes: ['CTZ005', 'NYZ075'] }), 'Includes NYC area');

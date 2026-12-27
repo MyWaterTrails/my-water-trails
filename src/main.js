@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, alertsNow, alertsGap, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
 import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
@@ -9,7 +9,7 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
@@ -49,20 +49,36 @@ function displayCheck() {
 /** The alerts screen. Drawn when opened, and again whenever the alerts change (loading, failed, retried, refreshed),
  *  keeping the scroll position; before, it kept whatever it showed when it was opened. */
 let noticesShown;
+// what the screen shows that can change with the clock alone: an alert that ends, and how old a list that cannot be checked is
+const noticesKey = () => [location.hash, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), alertsNow().map((a) => a.id)].join('|');
 function renderNotices() {
-  const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop;
-  scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = S.alerts; scr.scrollTop = y;
+  const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop, focus = scr.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+  scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = { alerts: S.alerts, key: noticesKey() };
+  if (focus) $$('[data-f]', scr).find((e) => e.dataset.f === focus)?.focus({ preventScroll: true });
+  scr.scrollTop = y;
   scr.querySelector('#n-back')?.addEventListener('click', toExplore);
+}
+/** Keyboard and screen reader focus on the notices screens (owner, Dec 27). The screen covers Explore, so Explore cannot be
+ *  reached behind it. Focus starts at the screen's title, and goes back to the button that opened it. Not on the first load. */
+let noticesFrom = null, routed = false;
+function noticesFocus(h) {
+  const open = /^notifications(-marine)?$/.test(h), from = noticesFrom;
+  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#ov-measure', '#sheet'].forEach((s) => { $(s).inert = open; });
+  noticesFrom = open ? from || h : null;
+  if (routed && open) $('#screen h1').focus({ preventScroll: true });
+  if (routed && !open && from && h === 'explore') { const e = from === 'notifications-marine' && $('#m-notices'); (e && e.offsetParent ? e : $('#c-bell')).focus({ preventScroll: true }); }
+  routed = true;
 }
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
   $$('#nav a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.body.dataset.screen = h === 'explore' || h === '' ? '' : tab === 'explore' ? 'sub' : 'tab';
-  if (h === 'explore' || h === '') { scr.hidden = true; return; }
+  if (h === 'explore' || h === '') { scr.hidden = true; noticesFocus('explore'); return; }
   scr.hidden = false; scr.scrollTop = 0;
-  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); return; } // renderNotices binds Back
-  else if (h === 'diag') {
+  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); noticesFocus(h); return; } // renderNotices binds Back
+  noticesFocus(h);
+  if (h === 'diag') {
     // Hidden diagnostics (open the app link with #diag): what NOAA and NWS returned on this device. Not linked from the UI.
     const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
     const fails = Object.entries(S.cfail || {}).slice(0, 12).map(([id, m]) => `<li>${esc(id)}: ${esc(String(m))}</li>`).join('');
@@ -102,16 +118,28 @@ function noticeCard(a) {
   return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(a.event)}</div>
     <h3>${esc(a.event)}</h3>${what ? `<p class="sum">${esc(what)}</p>` : ''}
     <p class="meta">${esc(alertWhen(a))}${place ? `<br>${esc(place)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
-    ${full.join(' ').length > what.length + 20 ? `<details class="full"><summary>Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
+    ${full.join(' ').length > what.length + 20 ? `<details class="full"><summary data-f="${esc(a.id)}">Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
+}
+const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New York City, with its active alerts
+const alertsNote = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" data-retry="nws" data-f="nws-retry">Try again</button><a class="textlink" href="${NWS_ALERTS_URL}" target="_blank" rel="noopener noreferrer" data-f="nws-online">NWS alerts online</a></div></div>`;
+/** Said above the alerts when the app cannot promise the list is whole or current. "No active alerts" is said only after a check
+ *  that had every answer. */
+function alertsGapHTML(marineOnly, count) {
+  const gap = alertsGap(), what = marineOnly ? 'Marine alerts' : 'Some NWS alerts';
+  if (!gap) return '';
+  const old = gap === 'late' ? `They were last checked ${agoText(Date.now() - S.alertsAt)} ago. ` : '';
+  if (gap === 'late' && count) return alertsNote('These alerts may be out of date', `${old}New alerts may be missing.`);
+  return alertsNote(`${count ? 'Some alerts' : what} could not be checked`, `${old}There may be active alerts that we can't show. Check with NWS before you go.`);
 }
 function notificationsHTML(marineOnly = false) {
-  const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
+  const all = alertsNow(), gap = S.alerts && alertsGap(), live = Array.isArray(S.alerts) && !gap, al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine notices</h3><p>The National Weather Service has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>';
-  return `<button class="back" id="n-back">${I.left}<span>Explore</span></button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
-    <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
-    ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
-    <h2 style="font-size:17px;margin:14px 0 4px">Live from NWS</h2>
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
+  return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
+    <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor.${live ? ' Live from the National Weather Service.' : ''}</p>
+    ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
+    <h2 style="font-size:17px;margin:14px 0 4px">${live ? 'Live from NWS' : 'Weather alerts'}</h2>
+    ${gap ? alertsGapHTML(marineOnly, al.length) : ''}
+    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
 
@@ -363,12 +391,12 @@ on(() => {
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
   renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
-  if (/^#notifications(-marine)?$/.test(location.hash) && S.alerts !== noticesShown) renderNotices();
+  if (/^#notifications(-marine)?$/.test(location.hash) && !(noticesShown && noticesShown.alerts === S.alerts && noticesShown.key === noticesKey())) renderNotices();
   { const bd = $('#map-badge'), net = $('#net'); bd.hidden = S.base !== 'chart'; bd.style.top = net && !net.hidden && net.offsetHeight ? `${net.offsetTop + net.offsetHeight + 6}px` : ''; } // below the status banner when it shows
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
-  const al = (S.alerts || []).length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}`);
+  const al = alertsNow().length, gap = alertsGap(); $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${gap ? ', some could not be checked' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();
