@@ -1,15 +1,16 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
 import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
-import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
+import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
+import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
 import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
@@ -31,6 +32,9 @@ const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? '
 // ---------- navigation (MWT-024: Explore | Route | Trip | Settings) ----------
 const TABS = [['explore', 'Explore', I.explore], ['route', 'Route', I.route], ['trip', 'Trip', I.trip], ['settings', 'Settings', I.settings]];
 $('#nav .bar').innerHTML = TABS.map(([k, n, ic]) => `<a href="#${k}" data-tab="${k}" aria-label="${n}">${ic}<span>${n}</span></a>`).join('');
+/** The Explore link on the notices screens: always Explore, with its sheet as it was left, however the screen was reached
+ *  (owner, Dec 27). It replaces the notices screen in the history, so the browser's own Back does not return to it. */
+function toExplore() { history.replaceState(null, '', '#explore'); route(); }
 function go(screen) { if (location.hash.slice(1) !== screen) location.hash = screen; else route(); }
 /** What the phone actually renders, to compare with the design (11 px badge, 38 to 56 px arrows). */
 function displayCheck() {
@@ -46,21 +50,52 @@ function displayCheck() {
 /** The alerts screen. Drawn when opened, and again whenever the alerts change (loading, failed, retried, refreshed),
  *  keeping the scroll position; before, it kept whatever it showed when it was opened. */
 let noticesShown;
-function renderNotices() {
-  const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop;
-  scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = S.alerts; scr.scrollTop = y;
-  $('#n-all')?.addEventListener('click', () => go('notifications'));
-  scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
+/** Everything the notices screens show that can change: the lists, the place, and what the clock does to them (a zone starts or
+ *  ends, the list becomes late). */
+function noticesKey() {
+  const p = noticesPlace(), { near, unplaced, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
+}
+/** Marine notices follow the place open in Explore; the bell's screen stays with the default location. */
+const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : S.ref);
+function renderNotices(always = true) {
+  const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop, key = noticesKey();
+  if (!always && noticesShown && noticesShown.alerts === S.alerts && noticesShown.key === key) return;
+  const open = new Set($$('details[open][data-k]', scr).map((d) => d.dataset.k)), focus = scr.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+  scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = { alerts: S.alerts, key };
+  $$('details[data-k]', scr).forEach((d) => { d.open = open.has(d.dataset.k); }); // what the paddler opened stays open
+  if (focus) $$('[data-f]', scr).find((e) => e.dataset.f === focus)?.focus({ preventScroll: true });
+  scr.scrollTop = y;
+  scr.querySelector('#n-back')?.addEventListener('click', toExplore);
+  scr.querySelector('#cg-retry')?.addEventListener('click', retryCoastGuard);
+  // Close ends a long read where it began: at the card's own row, in view and with focus
+  $$('[data-close]', scr).forEach((b) => b.addEventListener('click', () => {
+    const d = b.closest('details'), row = d.querySelector('summary'), top = d.closest('.notice').getBoundingClientRect().top - scr.getBoundingClientRect().top;
+    d.open = false; if (top < 0) scr.scrollTop += top - 12;
+    row.focus({ preventScroll: true });
+  }));
+}
+/** Keyboard and screen reader focus on the notices screens (owner, Dec 27). The screen covers Explore, so Explore cannot be
+ *  reached behind it. Focus starts at the screen's title, and goes back to the button that opened it. Not on the first load. */
+let noticesFrom = null, routed = false;
+function noticesFocus(h) {
+  const open = /^notifications(-marine)?$/.test(h), from = noticesFrom;
+  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#ov-measure', '#sheet'].forEach((s) => { $(s).inert = open; });
+  noticesFrom = open ? from || h : null;
+  if (routed && open) $('#screen h1').focus({ preventScroll: true });
+  if (routed && !open && from && h === 'explore') { const e = from === 'notifications-marine' && $('#m-notices'); (e && e.offsetParent ? e : $('#c-bell')).focus({ preventScroll: true }); }
+  routed = true;
 }
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
   $$('#nav a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.body.dataset.screen = h === 'explore' || h === '' ? '' : tab === 'explore' ? 'sub' : 'tab';
-  if (h === 'explore' || h === '') { scr.hidden = true; return; }
+  if (h === 'explore' || h === '') { scr.hidden = true; noticesFocus('explore'); return; }
   scr.hidden = false; scr.scrollTop = 0;
-  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); return; } // renderNotices binds Back
-  else if (h === 'diag') {
+  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); noticesFocus(h); return; } // renderNotices binds Back
+  noticesFocus(h);
+  if (h === 'diag') {
     // Hidden diagnostics (open the app link with #diag): what NOAA and NWS returned on this device. Not linked from the UI.
     const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
     const fails = Object.entries(S.cfail || {}).slice(0, 12).map(([id, m]) => `<li>${esc(id)}: ${esc(String(m))}</li>`).join('');
@@ -84,7 +119,6 @@ function route() {
     scr.querySelectorAll('[data-unit]').forEach((btn) => (btn.onclick = () => { setUnits(btn.dataset.unit, btn.dataset.v); route(); emit(); renderExpanded(true); }));
   }
   else scr.innerHTML = `<h1>${h === 'route' ? 'Route' : 'Trip'}</h1><p class="sub">${h === 'route' ? 'Routes' : 'Trip planning'} is outside this Explore test.</p><a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
-  scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
 }
 addEventListener('hashchange', route);
 
@@ -93,44 +127,70 @@ addEventListener('hashchange', route);
 // Colour by NWS type: Warning red; Watch and Advisory amber (Figma has no Watch variant yet; the label keeps the NWS term);
 // Statement and other information blue.
 const noticeLevel = (ev = '') => { const t = nwsLevel(ev); return [t === 'Warning' ? 'warn' : t === 'Watch' || t === 'Advisory' ? 'adv' : 'inf', t]; };
-const nwsPart = (desc, key) => { const m = (desc || '').match(new RegExp('\\*\\s*' + key + '\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\*|$)')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
 function noticeCard(a) {
-  const [cls, label] = noticeLevel(a.event);
-  const what = nwsPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
-  const where = nwsPart(a.desc, 'WHERE');
-  const until = a.ends ? new Date(a.ends).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'further notice';
+  // Short card: what, when and one place line. Every location, and what NWS advises, is in the full alert (owner, Dec 27).
+  const [cls, label] = noticeLevel(a.event), place = alertPlace(a);
+  const what = alertPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  const full = [...alertParagraphs(a.desc), ...(a.advice ? [`PRECAUTIONARY/PREPAREDNESS ACTIONS...\n${alertParagraphs(a.advice).join('\n')}`] : [])];
   return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(a.event)}</div>
     <h3>${esc(a.event)}</h3>${what ? `<p class="sum">${esc(what)}</p>` : ''}
-    <p class="meta">Until ${esc(until)}${where ? `<br>${esc(where)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
-    ${a.desc && a.desc.replace(/\s+/g, ' ').trim().length > what.length + 20 ? `<details class="full"><summary>Full alert</summary><p>${esc(a.desc)}</p></details>` : ''}</article>`;
+    <p class="meta">${esc(alertWhen(a))}${place ? `<br>${esc(place)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
+    ${full.join(' ').length > what.length + 20 ? `<details class="full" data-k="${esc(a.id)}"><summary data-f="${esc(a.id)}">Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
 }
-// Example notices for testing (decision, Dec 19): one real recent notice per level, from the Figma "Notice card"
-// examples, so every level is visible even when NWS has no active alert. Always under their own heading, after the live
-// content, and stated as examples, never as current alerts. Remove after testing (EXAMPLES_ON).
-const EXAMPLES_ON = true;
-const NOTICE_EXAMPLES = [
-  { cls: 'warn', label: 'Warning', type: 'Safety zone', title: 'No entry near Pier 66, Hudson River', sum: 'Coast Guard safety zone for Hudson Tunnel Project construction. Vessels and people may not enter unless the Captain of the Port, New York, authorizes it.', when: 'Through Sat, Jan 20, 2029', where: 'Hudson River, Manhattan · near Pier 66', src: 'US Coast Guard · Federal Register 2026-09145' },
-  { cls: 'adv', label: 'Advisory', type: 'Small Craft Advisory', title: 'Small Craft Advisory', sum: 'West winds 10 to 15 kt and seas 3 to 5 ft. Conditions will be hazardous to small craft.', when: 'Fri, Dec 18, 5 PM to Sat, Dec 19, 6 AM (ended)', where: 'Sandy Hook, NJ to Montauk Point, NY, out 20 nm', src: 'National Weather Service, Upton, NY' },
-  { cls: 'adv', label: 'Advisory', type: 'Aid to navigation', title: 'Erie Basin Entrance Light 2 extinguished', sum: 'Reported to the Coast Guard, not yet verified. Mariners are urged to use caution in the area.', when: 'Since Mon, Nov 23 · until further notice', where: 'Erie Basin, Red Hook, Brooklyn', src: 'US Coast Guard Sector New York · BNM 0573-26' },
-  { cls: 'inf', label: 'Information', type: 'Bridge', title: 'Pulaski Bridge out of service', sum: 'The drawbridge is out of service after a truck hit one of its warning gates. No estimated return to service.', when: 'Since Tue, Nov 17 · until further notice', where: 'Newtown Creek, between Brooklyn and Queens', src: 'US Coast Guard Sector New York · BNM 0566-26' },
-];
-const exampleCard = (e) => `<article class="notice lv-${e.cls} example" aria-label="Sample data: ${esc(e.title)}"><div class="lvl"><span class="lic" aria-hidden="true">${e.cls === 'inf' ? 'i' : '!'}</span>${e.label} · ${esc(e.type)}<span class="badge smpl">Sample data</span></div>
-    <h3>${esc(e.title)}</h3><p class="sum">${esc(e.sum)}</p><p class="meta">${esc(e.when)}<br>${esc(e.where)}</p><p class="src">${esc(e.src)}</p></article>`;
-function examplesHTML() {
-  if (!EXAMPLES_ON) return '';
-  // directly under the Notifications title, each card badged Sample data (decision, Dec 19)
-  return `<div class="exhead"><h2 style="font-size:17px;margin:14px 0 4px">Example notices</h2><span class="badge smpl">Sample data</span></div>
-    <p class="sub">Recent real notices, one for each level, so you can see how they look. Shown as of Dec 18 and not checked since: for what is in effect now, see the live alerts below and the Coast Guard.</p>${NOTICE_EXAMPLES.map(exampleCard).join('')}
-    <h2 style="font-size:17px;margin:22px 0 4px">${'Live from NWS'}</h2>`;
+/** The notice itself, opened inside its card (owner, Dec 27: "Expand in the card"). Close stays in view while a long one is read.
+ *  The file holds only the dates of a Federal Register rule, so there the link goes to the full rule. */
+function readHTML(o) {
+  const id = esc(o.id), what = o.rule ? "Read the rule's dates" : 'Read the notice', name = o.rule ? 'Full rule, Federal Register' : 'Original at the Coast Guard';
+  const link = o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${id}" aria-label="${name}: ${esc(o.now.title)}. Opens in a new tab">${name}</a>` : '';
+  if (!o.text?.length) return link ? `<div class="ntbar">${link}</div>` : '';
+  return `<details class="full nt" data-k="n-${id}"><summary data-f="n-${id}" aria-label="${what}: ${esc(o.now.title)}">${what}</summary>${o.text.map((x) => `<p>${esc(x)}</p>`).join('')}<div class="ntbar">${link}<button data-close data-f="c-${id}" aria-label="Close: ${esc(o.now.title)}">Close ${I.up}</button></div></details>`;
+}
+/** Coast Guard notice, in the same card as an NWS alert. Written from facts (data/uscg.js), never from the notice's own free text. */
+function cgCard(o, grouped = false) {
+  const cls = o.now.level, label = { warn: 'Warning', adv: 'Advisory', inf: 'Information' }[cls];
+  return `<article class="notice lv-${cls}" data-cg><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</div>
+    <h3>${esc(o.now.title)}</h3><p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
+    ${o.now.unsure ? `<p class="meta"><span class="flag">Hours not confirmed</span></p>${o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}` : ''}
+    <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure || grouped === true ? '' : '<p class="meta"><span class="flag">Location not confirmed</span></p>'}
+    <p class="src">${esc(o.src)}</p>${readHTML(o)}</article>`;
+}
+const secHead = (title, note, old) => `<div class="nhead${old ? ' old' : ''}"><h2>${title}</h2><span>${esc(note)}</span></div>`;
+const cgState = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" id="cg-retry" data-f="cg-retry">Try again</button><a class="textlink" href="${esc(OFFICIAL_URL)}" target="_blank" rel="noopener noreferrer">Coast Guard notices online</a></div></div>`;
+/** The Coast Guard section. Late, failed and missing are said here, and never look like "no notices". */
+function coastGuardHTML(p) {
+  if (S.cg == null) return secHead('Coast Guard notices', '') + '<div class="notice"><p>Loading Coast Guard notices…</p></div>';
+  const FAILED = "There may be active notices that we can't show. Check with the Coast Guard before you go.";
+  if (S.cg === false) return secHead('Coast Guard notices', 'Not loaded', true) + cgState('Coast Guard notices could not be loaded', FAILED);
+  const at = checkedAt(S.cg.checked), { near, unplaced, rest } = cgNear(p);
+  return `${secHead('Coast Guard notices', at.label, at.late)}
+    ${S.cg.missing ? cgState('Some Coast Guard notices could not be loaded', FAILED) : at.late ? cgState('This list may be out of date', `It was last checked ${at.ago} ago. New notices may be missing, and some shown here may have ended.`) : ''}
+    <p class="sub">Within ${NEAR_MI} miles of ${esc(p.name)}</p>
+    ${near.length ? near.map((o) => cgCard(o)).join('') : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : unplaced.length ? 'No active Coast Guard notices are confirmed' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${esc(p.name)}.</p></div>`}
+    ${unplaced.length ? `<p class="sub unplaced"><b>Location not confirmed</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
+    ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map((o) => cgCard(o)).join('')}</details>` : ''}`;
+}
+const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New York City, with its active alerts
+const alertsNote = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" data-retry="nws" data-f="nws-retry">Try again</button><a class="textlink" href="${NWS_ALERTS_URL}" target="_blank" rel="noopener noreferrer" data-f="nws-online">NWS alerts online</a></div></div>`;
+/** Said above the alerts when the app cannot promise the list is whole or current. "No active alerts" is said only after a check
+ *  that had every answer. */
+function alertsGapHTML(marineOnly, count) {
+  const gap = alertsGap(), what = marineOnly ? 'Marine alerts' : 'Some NWS alerts';
+  if (!gap) return '';
+  const old = gap === 'late' ? `They were last checked ${agoText(Date.now() - S.alertsAt)} ago. ` : '';
+  if (gap === 'late' && count) return alertsNote('These alerts may be out of date', `${old}New alerts may be missing.`);
+  return alertsNote(`${count ? 'Some alerts' : what} could not be checked`, `${old}There may be active alerts that we can't show. Check with NWS before you go.`);
 }
 function notificationsHTML(marineOnly = false) {
-  const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
-  const none = marineOnly ? '<div class="notice"><h3>No active marine notices</h3><p>The National Weather Service has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>';
-  return `<button class="back" id="n-back">‹ Explore</button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
-    <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
-    ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
-    ${examplesHTML()}
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
+  const all = alertsNow(), gap = S.alerts && alertsGap(), al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
+  const none = marineOnly ? '<div class="notice"><h3>No active marine alerts</h3><p>NWS has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>NWS has no active alerts for this area right now.</p></div>';
+  return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
+    ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', S.alerts === false || !!gap)}
+    ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length) : ''}
+    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${esc(S.ref.name)} and the harbor</p>
+    ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
+    ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length) : ''}
+    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
+    ${coastGuardHTML(noticesPlace())}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
 
@@ -319,11 +379,11 @@ function marineInfo() {
   // What the ⓘ must explain (Marine Activity spec, Dec 19): sources, method, coverage, reporting delays, limitations.
   const dlg = $('#dlg');
   dlg.innerHTML = `<div class="ovh"><h2 id="dialog-title">About Marine Activity</h2><button class="x" aria-label="Close">${I.close}</button></div>
-    <p class="sub"><b>In this test:</b> vessel numbers are sample values that show how the card works. They are not real reports. Active notices are live NWS alerts.</p>
+    <p class="sub"><b>In this test:</b> vessel numbers are sample values that show how the card works. They are not real reports. Notices nearby are real.</p>
     <p class="sub"><b>Vessels reported:</b> unique vessels reporting by AIS in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it.</p>
     <p class="sub"><b>Coverage and delays:</b> AIS reaches the app with a delay of a few minutes, and coverage varies by waterway. Many small craft, including kayaks, do not carry AIS, and some vessels transmit only now and then.</p>
     <p class="sub"><b>Ferries:</b> counted from AIS reports. Published ferry schedules are planned service, not observed vessels, and are never counted as traffic.</p>
-    <p class="sub"><b>Active notices:</b> live NWS marine alerts for this area, counted the same way as the Marine notices list they open. Coast Guard Broadcast and Local Notices to Mariners will be added.</p>
+    <p class="sub"><b>Notices nearby:</b> NWS marine alerts for the harbor and US Coast Guard notices within ${NEAR_MI} miles of this place, in a straight line: safety zones, buoys and lights, and bridges. The Marine notices list it opens shows the same ones, says when each source was last checked, and holds the rest of the region.</p>
     <p class="sub">No reports does not mean no vessels. Counts are not a safety rating, and the app never predicts where vessels will be.</p>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); dlg.showModal();
 }
@@ -382,18 +442,20 @@ on(() => {
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
   renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
-  if (/^#notifications(-marine)?$/.test(location.hash) && S.alerts !== noticesShown) renderNotices();
   { const bd = $('#map-badge'), net = $('#net'); bd.hidden = S.base !== 'chart'; bd.style.top = net && !net.hidden && net.offsetHeight ? `${net.offsetTop + net.offsetHeight + 6}px` : ''; } // below the status banner when it shows
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
-  const al = (S.alerts || []).length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}`);
+  const al = alertsNow().length + cgNear(S.ref).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();
   if (location.hash === '#diag') route();
-  if (location.hash === '#notifications' || location.hash === '#notifications-marine') renderNotices();
+  if (/^#notifications(-marine)?$/.test(location.hash)) renderNotices(false);
 });
+
+// Zones start and end by the clock, and a list grows old, with no new data: look again every 30 seconds.
+setInterval(() => { if (document.visibilityState === 'visible') emit(); }, 30e3);
 
 // ---------- boot ----------
 initDock(actions); initExpanded(actions);
