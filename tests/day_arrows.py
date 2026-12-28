@@ -121,6 +121,7 @@ async def main():
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
                 line.append(f"{utc(t - 5 * 3600000):%a %H:%M} {ok}/{m} (model {c['model']})")
             print(f'DAY {d}: {first} arrows at once, {best} after {sec} s |', ' | '.join(line))
+        print('stations the app could not load, and why:', await pg.evaluate("window.__mwt.S.cfail"))
         print('NOAA sent the app different replies for', await pg.evaluate("window.__mwt.S.codd||[]"), 'and this test for', ODD)
         # where they differ, both sides in full, and NOAA asked twice more: is it the app, or two different replies from NOAA?
         for name in sorted({w.split(' EST, ')[1].split(':')[0] + '|' + w.split(',')[0].split()[1] for w in wrong if ' EST, ' in w})[:4]:

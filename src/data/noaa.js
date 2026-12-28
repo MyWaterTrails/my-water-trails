@@ -69,7 +69,7 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
   const start = new Date(from);
   const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(start), range: String(hours), interval: 'MAX_SLACK' };
   if (s.bin != null) p.bin = s.bin;
-  return kept(`mwt14-cpe-${s.id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
+  return kept(`mwt14-cpe-${s.id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => { const l = parseCurrent(await api(p), true); if (!l.length) throw new Error('NOAA sent no times for ' + s.id); return l; }); // when it is busy NOAA now and then answers with nothing: that is not an answer, so it is asked again
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
@@ -86,6 +86,7 @@ export function sameTimes(a, b) {
  *  the pair that agrees is used; with no pair nothing is shown. known: what is already loaded, fresh: new lists, second: the other reply. */
 export async function agreedEvents(s, from, known, fresh, second, again = currentEvents) {
   if (!sameTimes(second, second)) second = await again(s, from - DAY, 96).catch(() => []);
+  if (fresh.length && !sameTimes(second, second)) throw new Error('NOAA sent no second reply for ' + s.id); // one reply alone is never shown
   const lists = [known, ...fresh].filter((l) => l && l.length), all = (l) => lists.reduce((m, x) => mergeEvents(m, x), l);
   if (lists.every((l) => sameTimes(l, second) !== false && lists.every((k) => sameTimes(l, k) !== false))) return { events: all([]), changed: false };
   const third = await again(s, from - DAY, 97), good = lists.filter((l) => sameTimes(l, third) !== false);

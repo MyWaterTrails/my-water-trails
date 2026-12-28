@@ -2,7 +2,7 @@
 import { cellsOnLand, spotOf } from '../src/data/arrowSpots.js';
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay, sameTimes, agreedEvents } = await import('../src/data/noaa.js');
+const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay, sameTimes, agreedEvents, currentEvents } = await import('../src/data/noaa.js');
 const { planSpeeds, reach, badgeAt, badgeGap } = await import('../src/ui/speeds.js');
 const { ARROW_PTS, BAR_PTS } = await import('../src/icons.js');
 let n = 0; const ok = (what, fn) => { fn(); n++; console.log('PASS', what); };
@@ -38,6 +38,9 @@ ok('a later reply without directions never wipes the ones already there', () => 
   const c = await agreedEvents(S, F, [], [day], lateTwo, good); ok('when the second reply is the wrong one the first is kept', () => { assert.equal(sameTimes(c.events, day), true); assert.equal(c.changed, true); });
   const d = await agreedEvents(S, F, late, [day], two, good); ok('a wrong list loaded earlier is dropped, so its other days load again', () => { assert.equal(d.dropped, true); assert.equal(sameTimes(d.events, day), true); });
   await assert.rejects(agreedEvents(S, F, [], [late], two, bad)); ok('three replies that all differ show nothing', () => {});
+  const none = async () => { throw new Error('no reply'); };
+  await assert.rejects(agreedEvents(S, F, [], [day], [], none)); ok('one reply alone, with no second to compare it with, is not shown', () => {});
+  const k = await agreedEvents(S, F, day, [], [], none); ok('a day already loaded and checked stays when a later question gets no reply', () => assert.equal(sameTimes(k.events, day), true));
 }
 
 // ---------- which day a station has been loaded for ----------
@@ -60,6 +63,11 @@ const full = (ser) => ser.length === series.length && ser.every((e) => e.dir ===
 { const a = await currentSeries({ id: 'A', type: 'H', bin: 1 }, T0); ok('a main station gets both its series and NOAA\'s own directions', () => assert.ok(full(a))); }
 { kept.set('B60', 'speed_dir'); kept.set('B61', 'default'); const b = await currentSeries({ id: 'B', type: 'H', bin: 1 }, T0); ok('when someone else\'s request left the other kind behind, it asks another way', () => assert.ok(full(b))); }
 { for (const r of [61, 63, 65]) kept.set('C' + r, 'default'); const c = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('with no directions to be had it keeps the series, and knows they are missing', () => { assert.equal(c.length, series.length); assert.ok(lacksDirection({ type: 'H' }, c)); assert.ok(!lacksDirection({ type: 'S' }, c)); }); kept.set('C61', 'speed_dir'); const n0 = calls, d = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('and asking again later asks NOAA again, only for the directions', () => { assert.ok(full(d)); assert.equal(calls - n0, 1); }); }
+
+// ---------- an empty reply is not an answer ----------
+{ const f = globalThis.fetch; let n = 0; globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ current_predictions: { cp: n++ ? [{ Time: '2026-12-28 03:00', Type: 'slack', Velocity_Major: 0 }] : [] } }) });
+  await assert.rejects(currentEvents({ id: 'E', bin: 1 }, T0, 96)); const l = await currentEvents({ id: 'E', bin: 1 }, T0, 96); globalThis.fetch = f;
+  ok('an empty reply from NOAA counts as a failure, is not kept, and the next one is used', () => { assert.equal(n, 2); assert.equal(l.length, 1); }); }
 
 // ---------- arrows never stand on land ----------
 { const g = { nx: 160, ny: 138, ox: -74.34327697753906, oy: 40.41712951660156, dx: 0.00354766845703125, dy: 0.003543853759765625 }, land = cellsOnLand(g);
