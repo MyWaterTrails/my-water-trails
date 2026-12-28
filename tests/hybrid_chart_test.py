@@ -14,7 +14,7 @@ def check(name, ok, got=''):
 
 STATE = """(()=>{const m=window.__mwt.getMap(); const ls=m?m.getStyle().layers:[]; const hc=ls.filter(l=>l.id.startsWith('hc-'));
   return {n: hc.length, vis: hc.filter(l=>(l.layout||{}).visibility==='visible').length, raster: ls.filter(l=>/^base-chart/.test(l.id)).length,
-    chart: window.__mwt.chartStatus(), box: /not for navigation|low water/i.test([...document.querySelectorAll('#app *, body > *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
+    chart: window.__mwt.chartStatus(), box: /not for navigation|low water/i.test([...document.querySelectorAll('body *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
     sup: ls.findIndex(l=>l.id==='sup'), lastHc: ls.map(l=>l.id).lastIndexOf(hc.length?hc[hc.length-1].id:'-')}})()"""
 
 async def main():
@@ -49,6 +49,11 @@ async def main():
         await pg.click('#c-layers'); await pg.wait_for_timeout(400)
         thumb = await pg.evaluate("(()=>{const i=[...document.querySelectorAll('#ov-layers img')].find(x=>x.src.startsWith('data:image/jpeg')); return i?i.src.length:0})()")
         check('Layers: Nautical Chart thumbnail is the built-in hybrid chart picture', thumb > 1000, thumb)
+        note = "(document.querySelector('#l-chart')||{innerText:null}).innerText"
+        t = await pg.evaluate(note)
+        check('Layers: with Nautical Chart on, what the depths mean and that it is not for navigation', t == ('NOAA chart · Not for navigation\nDepths in feet at low water (MLLW)' if drawn else None), t)
+        await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(500)
+        t = await pg.evaluate(note); check('Layers: the chart note is not there with Standard', t is None, t)
         check('no page errors', not errs, errs)
         await b.close()
     print('\nall checks passed' if not FAILS else f'\n{len(FAILS)} failed')
