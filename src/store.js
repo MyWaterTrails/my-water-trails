@@ -9,6 +9,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
+import { refFromKey, HARBOR, SKIPPED, isChosen, refKey as keyOfRef } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -19,11 +20,16 @@ const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true
  * landings and pull-ins both show as Shore Stops. Limits and conditions stay in the place details. */
 export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
 export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
-const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
+
+/** Whether the intro screen has had its answer on this device: a place was chosen, or it was skipped. */
+export const introDone = () => !!(lsGet('mwt14-intro', null) || lsGet('mwt14-ref', null));
 
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
-  ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
+  // where the app starts: the place you chose last, kept on this device; with none chosen, a later visit opens where Skip does (owner,
+  // Dec 28), and before the intro screen has been answered there is no place, and the app asks
+  ref: refFromKey(lsGet('mwt14-ref', null), PLACES) || (introDone() ? SKIPPED : HARBOR),
+  you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
@@ -45,6 +51,11 @@ export const S = {
   cg: lsGet('mwt14-cg2', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
+/** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
+export function setRef(ref) {
+  const first = asking();
+  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+}
 
 const subs = new Set();
 let queued = false;
@@ -54,16 +65,26 @@ export function emit() { if (queued) return; queued = true; requestAnimationFram
  *  by one. NOAA answers in a tenth of a second; redrawing the whole app after each answer took five times as long (Dec 27). */
 let soon = 0;
 export function emitSoon() { if (!soon) soon = setTimeout(() => { soon = 0; emit(); }, 200); }
-export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
+export function set(patch) { Object.assign(S, patch); fit(); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
 /** What the sheet is about: what you tapped, else the water you are looking at, else the reference, where the map starts. */
 export const loc = () => S.focus || S.view || S.ref;
 export const isAway = () => !!(S.focus || S.view);
+/** True once there is a place to return to. */
+export const hasPlace = () => S.ref !== HARBOR;
+/** The place the bell is about: the one the user chose, else all New York City waters. */
+export const bellPlace = () => (isChosen(S.ref) ? S.ref : HARBOR);
+/** True while the app has no place to read: none chosen, nothing tapped, and the map not zoomed in on any water. The sheet asks then. */
+export const asking = () => loc() === HARBOR;
+/** With no place there are no detailed conditions, so the sheet has two sizes. */
+function fit() { if (S.sheet === 'expanded' && asking()) S.sheet = 'partial'; }
+fit();
 export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
 // ---------- network bookkeeping ----------
-function ok(src) { S.net[src] = 'ok'; S.net.lastOk = Date.now(); }
+let noaaOk = 0; // when NOAA last answered
+function ok(src) { S.net[src] = 'ok'; S.net.lastOk = Date.now(); if (src === 'noaa') noaaOk = S.net.lastOk; }
 function fail(src) { S.net[src] = 'error'; }
 addEventListener('offline', () => { S.net.offline = true; emit(); });
 addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); });
@@ -144,7 +165,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     // NOAA is asked again after 45 seconds, after 3 minutes and then every 5 minutes, but for a station it has no predictions for
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n] || (noPredictions(s.id) ? 0 : 300e3); tries.set(k, n + 1);
-    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; if (Date.now() - noaaOk > 60e3) fail('noaa'); } // one station missing while NOAA answers for the others is not "NOAA could not be reached"
     if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
   full ? emit() : emitSoon();
@@ -241,11 +262,11 @@ const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
  *  answered; S.alertsMissed is true when the latest check did not get every answer. */
 export async function loadAlerts() {
   alertsTried = Date.now();
-  const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
+  const request = ++alertRequest, r = bellPlace(), same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
   if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
-    const { list, complete } = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
-    if (request !== alertRequest || r !== S.ref) return;
+    const { list, complete } = r === HARBOR ? await nws.alertsNYC() : await nws.alerts(r.lat, r.lon, placeById[r.id] ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
+    if (request !== alertRequest || r !== bellPlace()) return;
     const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
     // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
@@ -254,7 +275,7 @@ export async function loadAlerts() {
     if (complete) S.alertsAt = Date.now(); else retryLater('alerts', loadAlerts);
     ok('nws');
   } catch {
-    if (request !== alertRequest || r !== S.ref) return;
+    if (request !== alertRequest || r !== bellPlace()) return;
     S.alertsMissed = true;
     if (!same) { S.alerts = false; retryLater('alerts', loadAlerts); } // nothing to show yet: try again in 1 minute
   }
@@ -290,7 +311,8 @@ export async function loadCoastGuard() {
   emit();
 }
 export function retryCoastGuard() { clearTimeout(retryTimers.cg); delete retryTimers.cg; if (S.cg === false) S.cg = null; emit(); return loadCoastGuard(); }
-export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p, now);
+/** With no place chosen: near any launch or landing in the app. */
+export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p === HARBOR ? PLACES : p, now);
 /** Notices near a place, all types: the marine NWS alerts and the Coast Guard notices. null while loading; false when either
  *  could not be loaded, since a number would then read as the whole story. */
 export function noticesNearby(p) {
@@ -307,12 +329,12 @@ function retryLater(key, fn, ms = 60e3) {
 }
 /** Try again now: the NWS forecast for the place in view and the alerts. Shown with the could-not-be-loaded messages. */
 export function retryNws() {
-  const p = loc(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  const p = loc(), none = asking(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   for (const key of ['w' + k, 'alerts']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
   if (S.net.nws === 'error') S.net.nws = null; // show Loading while it tries
   if (S.alerts === false) S.alerts = null;
   if (S.wx[k]) S.wx[k].at = 0; delete S.wxfail[k];
-  emit(); ensureWx(p); loadAlerts();
+  emit(); if (!none) ensureWx(p); loadAlerts();
 }
 
 const loadHarborModel = () => loadModel().then((m) => { S.model = m; S.modelErr = null; emit(); }).catch((e) => { S.modelErr = String(e.message || e); if (!S.model) retryLater('model', loadHarborModel); });
@@ -334,7 +356,7 @@ export async function loadOnce() {
 const RAIN_NWS = [{ id: 'KNYC', name: 'Central Park', lat: 40.78333, lon: -73.96667 }, { id: 'KLGA', name: 'LaGuardia', lat: 40.77917, lon: -73.88 },
   { id: 'KJFK', name: 'JFK', lat: 40.63915, lon: -73.76393 }, { id: 'KEWR', name: 'Newark', lat: 40.6825, lon: -74.16944 }];
 export async function loadRainNow(p = loc()) {
-  if (!p) return;
+  if (!p || p === HARBOR) return;
   const id = p.id || null, now = Date.now(), key = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   const had = S.rainNow[key];
   if ((had && now - had.at < 60e3) || pending.has('r' + key)) return;
@@ -385,7 +407,7 @@ export function refreshAll() {
 }
 /** Forecasts for the place in view that age: weather, waves (here and at the harbor entrance) and the NWS harbor
  *  forecast. Each loader fetches again only when its data is older than FRESH and keeps what is shown meanwhile. */
-function refreshPlace() { const p = loc(); ensureWx(p); ensureWaves(p); ensureWaves(HARBOR_ENTRANCE, false); ensureMarine(p); }
+function refreshPlace() { const p = loc(); if (asking()) { ensureWaves(HARBOR_ENTRANCE, false); return; } ensureWx(p); ensureWaves(p); ensureWaves(HARBOR_ENTRANCE, false); ensureMarine(p); }
 // Stale data (feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
 // FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
 // on screen until the new data arrives; each source keeps its own "updated" time.
@@ -421,6 +443,7 @@ export const stationsNear = (p, maxNm = 1.2) => (S.cst || []).map((s) => ({ s, d
 export const nearestTide = (p) => (S.tst || []).map((s) => ({ s, d: nm(p, s) })).sort((a, b) => a.d - b.d)[0] || null;
 /** The station whose events drive the Slack chip and tidal charts for the current location. */
 export function primaryStation(p = loc()) {
+  if (p === HARBOR) return null;
   if (p.kind === 'station') return (S.cst || []).find((s) => s.id === p.id) || null;
   const near = stationsNear(p, 1.5);
   return (near.find((x) => x.s.type === 'H') || near[0] || {}).s || null;

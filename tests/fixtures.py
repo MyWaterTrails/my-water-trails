@@ -15,7 +15,7 @@ SLACK = H0 + dt.timedelta(hours=3, minutes=17)  # a published slack at an off-ho
 fmt = lambda t: t.strftime('%Y-%m-%d %H:%M')
 iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%S+00:00')
 STYLE = {"version": 8, "sources": {}, "layers": [{"id": "background", "type": "background", "paint": {"background-color": "#dfe7ea"}}]}
-CUR = [{"id": "NYH1929", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9980, "currbin": 1, "type": "H", "depth": 8},
+CUR = [{"id": "NYH1920", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9980, "currbin": 1, "type": "H", "depth": 8},
        {"id": "NYH1927", "name": "The Battery, 0.2 mi W of", "lat": 40.7010, "lng": -74.0190, "currbin": 1, "type": "H", "depth": 8},
        {"id": "NYH1931", "name": "Buttermilk Channel", "lat": 40.6870, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8},
        # subordinate stations where NOAA declines a 6-minute series: the map estimates between published events (Table 3)
@@ -36,7 +36,7 @@ CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386,
 CYCLE = 744  # minutes between slacks of the same kind, x2
 
 
-OFF = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}
+OFF = {'NYH1920': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}
 
 
 def cur_events(station, start, hours=192):
@@ -115,9 +115,18 @@ def rain_now_fixture(rates=None, age_min=4):
     return {"source": "NOAA MRMS (NSSL) via NOAA Open Data Dissemination", "kind": "radar estimate", "product": "PrecipRate",
             "valid": t.strftime('%Y-%m-%dT%H:%M:%SZ'), "generated": NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), "grid_deg": 0.01, "notes": [], "points": pts}
 
-async def install(pg, mode='up', nbm=None, rain=None, obs=None):
+# The intro screen shows on a first visit only, and the app has no starting place until one is chosen. The other tests are about Explore
+# at a place, so for them it has been answered before, with Pier 4 Beach.
+SEEN = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
+CHOSE = '''try{if(!localStorage.getItem('mwt14-ref'))localStorage.setItem('mwt14-ref','"pier-4-beach"')}catch(e){}'''
+
+
+async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, place=True):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
-    rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
+    rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}.
+    intro: a first visit. place=False: a later visit after the intro was skipped, so no place is chosen."""
+    if not intro: await pg.add_init_script(SEEN)
+    if not intro and place: await pg.add_init_script(CHOSE)
     if _FIXED: await pg.clock.install(time=NOW)
     kept = {}
     async def noaa(route):

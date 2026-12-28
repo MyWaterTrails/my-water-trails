@@ -27,6 +27,11 @@ export const I = {
   flag: s('<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>', ' stroke-width="2"'),
   // Return to Reference: the v13 navigation arrow (decision, Dec 15)
   ret: '<svg class="i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 5L5 14L14 18L18 27Z"/></svg>',
+  // Location and Clear: from the owner's Figma set (Location permission, Location off, Clear), on its 32 px grid
+  target: s('<path d="M2.67 16H6.67M25.33 16H29.33M16 2.67V6.67M16 25.33V29.33"/><circle cx="16" cy="16" r="9.33"/><circle cx="16" cy="16" r="4"/>').replace('0 0 24 24', '0 0 32 32').replace('1.8', '2.6'),
+  targetOff: s('<path d="M2.67 16H6.67M25.33 16H29.33M16 2.67V6.67M16 25.33V29.33"/><circle cx="16" cy="16" r="9.33"/><path d="M5 5L27 27"/>').replace('0 0 24 24', '0 0 32 32').replace('1.8', '2.6'),
+  clear: s('<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+  back: s('<path d="M12 19l-7-7 7-7M19 12H5"/>'),
   close: s('<path d="M6 6l12 12M18 6 6 18"/>'),
   cal: s('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   arrow: s('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),

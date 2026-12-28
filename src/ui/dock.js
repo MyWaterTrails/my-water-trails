@@ -1,12 +1,13 @@
 // The dock: location header (Return to Reference lives on the map controls and the Expanded header, not here),
 // the time row (live time label, desktop Play, date button, Now), a compact slider (today: now to 24 hours
 // ahead with a midnight tick; other days: the whole day) in 15-minute steps, and the four readings.
-import { S, set, loc, viewT, dayStart, pred, tidalOnly } from '../store.js';
+import { S, set, loc, viewT, dayStart, pred, tidalOnly, placeById, asking } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
+import { AREA_NM } from '../places.js';
 import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
 import { TIDE, WX } from '../glyphs.js';
-import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU } from '../util.js';
+import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU, nm, fmtDist } from '../util.js';
 
 let playTimer = null;
 const dash = '—';
@@ -20,7 +21,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
-  <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div></div>
+  <div class="locrow"><div class="nm"><h1><button class="placebtn" id="loc-open" aria-haspopup="dialog"><span id="loc-name"></span>${I.down}</button><span id="loc-ask" hidden>Where are you paddling?</span></h1><p id="loc-sub"></p></div></div>
   <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span id="t-place"></span><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
@@ -29,9 +30,12 @@ export function initDock(actions) {
     <input type="range" id="t-range" min="0" max="95" step="1" aria-label="Time of day"></div>
   <div class="readings partial-only" id="readings">
     <button class="reading" data-go="current"></button><button class="reading" data-go="wind"></button>
-    <button class="reading" data-go="tide"></button><button class="reading" data-go="weather"></button></div>`;
+    <button class="reading" data-go="tide"></button><button class="reading" data-go="weather"></button></div>
+  <div class="readings asks partial-only" id="asks" hidden><button class="ask pri" id="ask-loc">${I.target}<span>Use my location</span></button><button class="ask" id="ask-enter">${I.explore}<span>Enter a place</span></button></div><p class="vh" role="status" id="ask-live"></p>`;
+  $('#ask-loc').onclick = () => actions.locate(askBusy); $('#ask-enter').onclick = () => actions.choosePlace();
   $('#t-now').onclick = () => { stopPlay(); set({ t: null, exact: false, day: 0 }); };
   $('#t-date').onclick = () => actions.openDate();
+  $('#loc-open').onclick = () => actions.choosePlace();
   $('#play').onclick = () => (playTimer ? stopPlay() : startPlay());
   for (const b of d.querySelectorAll('[data-go]')) b.onclick = () => actions.expandTo(b.dataset.go);
   const range = $('#t-range');
@@ -66,9 +70,21 @@ function startPlay() {
 }
 function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#play'); if (p) p.innerHTML = I.play; }
 
+/** The line under the place's name. While the phone gives your position, the starting launch says how far it is from you, in a straight line. */
+export function subOf(p) {
+  const l = S.you && p === S.ref && p.kind === 'place' && placeById[p.id], d = l && nm(S.you, p);
+  return l && d <= AREA_NM ? `${l.waterway} · ${fmtDist(d)} from you` : p.sub || '';
+}
+/** The sheet's own "Use my location" while the phone looks for the paddler. */
+function askBusy(on) {
+  const b = $('#ask-loc'), t = on ? 'Finding you…' : 'Use my location'; b.toggleAttribute('aria-disabled', on); if (on) b.setAttribute('aria-disabled', 'true');
+  b.querySelector('span').textContent = t; $('#ask-live').textContent = on ? t : '';
+}
 export function renderDock() {
-  const p = loc(), T = viewT();
-  $('#loc-name').textContent = p.name; $('#t-place').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
+  const p = loc(), T = viewT(), ask = asking();
+  // no place chosen: the question and two ways to answer, in the room the name and the readings have (owner, Dec 28)
+  $('#loc-open').hidden = ask; $('#loc-ask').hidden = !ask; $('#readings').hidden = ask; $('#asks').hidden = !ask;
+  $('#loc-name').textContent = p.name; $('#loc-open').setAttribute('aria-label', `${p.name}, choose another place`); $('#t-place').textContent = ask ? '' : p.name; $('#loc-sub').textContent = ask ? 'Choose a place to see its current, wind and tide.' : subOf(p);
   // time row: live time label, date button, Now
   const now = S.t == null && S.day === 0, ex = S.exact && EV_NAME[S.exact];
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);
@@ -88,7 +104,7 @@ export function renderDock() {
   $('#scrub .thumb').style.left = frac * 100 + '%';
   const tick = $('#scrub .tick'), mid = dayStart(1);
   tick.hidden = !w.today; if (w.today) tick.style.left = clamp((mid - w.a) / (w.b - w.a), 0, 1) * 100 + '%';
-  renderReadings(T);
+  if (!ask) renderReadings(T);
 }
 
 function renderReadings(T) {

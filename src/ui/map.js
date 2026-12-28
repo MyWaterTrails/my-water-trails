@@ -6,12 +6,13 @@ import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
+import { isPicked } from '../places.js';
 import { cellsOnLand, spotOf } from '../data/arrowSpots.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
 
 let map = null, ready = false, userMoved = false;
-const markers = { model: new Map(), cur: new Map(), tide: new Map(), data: new Map(), place: new Map(), water: null };
+const markers = { model: new Map(), cur: new Map(), tide: new Map(), data: new Map(), place: new Map(), water: null, you: null };
 const handlers = {};
 export const getMap = () => map;
 export const onMap = (name, fn) => { handlers[name] = fn; };
@@ -91,7 +92,7 @@ export function initMap(status, fails = 0) {
   };
   const r = S.ref;
   try {
-    map = new maplibregl.Map({ container: 'map', style: STREET, center: [r.lon, r.lat], zoom: 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+    map = new maplibregl.Map({ container: 'map', style: STREET, center: [r.lon, r.lat], zoom: r.zoom || 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
   } catch (e) { map = null; status('This browser could not draw the map. Conditions below still work.'); return; }
   if (fails) map.setPadding(padFor(sheetPad)); // a new try: the sheet has already taken its place
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
@@ -113,7 +114,7 @@ export function initMap(status, fails = 0) {
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', () => { probeMemo = null; declutter(); });
   // while the zoom changes arrows close in on each other: speeds that would overlap are put away as it happens
-  map.on('zoom', () => { const n = performance.now(); if (n - zoomT > 80) { zoomT = n; layoutSpeeds(true); } });
+  map.on('zoom', () => { sizeYou(); const n = performance.now(); if (n - zoomT > 80) { zoomT = n; layoutSpeeds(true); } });
   let recheck = 0;
   map.on('idle', () => {
     if (!ready) return;
@@ -198,7 +199,7 @@ function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.r
 export function renderMap() {
   const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (map && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
-  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus;
+  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus || (S.view || S.ref.kind !== 'station' ? null : S.ref); // the station Skip opens at has its ring, as if tapped
   // current stations
   const keepC = new Set();
   if (L.currents && S.cst) for (const s of S.cst) {
@@ -249,7 +250,7 @@ export function renderMap() {
   // places: by layer, plus the reference always
   const keepP = new Set();
   for (const p of PLACES) {
-    const isRef = S.ref.id === p.id; // reference saved by older builds may lack 'kind'
+    const isRef = isPicked(S.ref, p);
     if (!isRef && !L[placeCat(p)]) continue;
     keepP.add(p.id);
     const typeName = placeTypeName(p);
@@ -261,14 +262,14 @@ export function renderMap() {
   }
   drop(markers.place, keepP);
   // tapped water point
-  syncWaterRing();
+  syncWaterRing(); syncYou();
   // measurement
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
   refreshModelValues();
   // a new selection or place gets its speed at once. While you scrub or play, the same arrows keep theirs, and a speed that
   // would come to cover something moves to another side or is put away; new ones appear when the slider rests
-  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size, topNote()].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
+  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size, S.you && S.you.lat.toFixed(4) + S.you.lon.toFixed(4), topNote()].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
   laidT = T;
   const have = markers.cur.size + (S.model && S.cst ? 1e4 : 0); if (have !== drawnFor) { drawnFor = have; drawSoon(); } // new arrows find their place at once
   orient(); declutter(); supSoon();
@@ -292,6 +293,22 @@ function syncWaterRing() {
     if (!markers.water) markers.water = new maplibregl.Marker({ element: mk('water', '<i></i>', 'Selected water point', null), anchor: 'center' }).setLngLat([sel.lon, sel.lat]).addTo(map);
     else markers.water.setLngLat([sel.lon, sel.lat]);
   } else if (markers.water) { markers.water.remove(); markers.water = null; }
+}
+/** The paddler's own position: a blue dot that always says You, so it is never taken for a launch, a station or the middle of the map
+ *  (owner, Dec 27). The pale ring is how sure the phone is. A tap on the dot does nothing, so that spot is never sent anywhere as a tapped place. */
+function syncYou() {
+  const y = S.you;
+  if (!y) { if (markers.you) { markers.you.remove(); markers.you = null; } return; }
+  if (!markers.you) {
+    const el = document.createElement('div'); el.className = 'mk you'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'You are here');
+    el.innerHTML = '<span class="halo"></span><i></i><span class="lbl">You</span>'; el.addEventListener('click', (e) => e.stopPropagation());
+    markers.you = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([y.lon, y.lat]).addTo(map);
+  } else markers.you.setLngLat([y.lon, y.lat]);
+  sizeYou();
+}
+function sizeYou() {
+  if (!markers.you || !S.you) return; const mpp = (40075016.686 * Math.cos((S.you.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  markers.you.getElement().style.setProperty('--r', Math.round(Math.max(26, Math.min(400, S.you.acc / mpp))) + 'px');
 }
 /** Model arrows sit on a fixed, nested grid of NOAA harbor model cells (feedback, Dec 18: arrows jumped or
  *  vanished on zoom). Level 0 = squares of about 1.5 km (about 105 px at zoom 12); each level halves the square. A cell
@@ -479,6 +496,7 @@ function layoutSpeeds(hold = false) {
   const far = map.getZoom() < 12, shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
   for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#net'), document.querySelector('#depth'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
   for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); blocked.push({ ...rect(e.querySelector('i') || e), soft: far && !e.classList.contains('ref') && !(l && !l.hidden) }); if (l && !l.hidden) blocked.push(rect(l)); }
+  if (markers.you) for (const e of markers.you.getElement().querySelectorAll('i, .lbl')) blocked.push(rect(e));
   const item = (id, m, model) => {
     const el = m.getElement(), a = el.querySelector('.arw'), l = el.querySelector('.lbl'); if (!a || !l) return null;
     const size = +el.dataset.size || 32, at = (ll) => { const p = map.project(ll || m._orig); return { x: p.x, y: p.y }; };
@@ -711,9 +729,14 @@ function footprint(el) {
   return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [0, by], [-26, by], [26, by]];
 }
 
+/** The map at a new starting place, at once: it was behind the search, so there is nothing to follow. */
+export function openAt(p) {
+  if (!map) return; userMoved = false; clearTimeout(viewTimer);
+  map.jumpTo({ center: [p.lon, p.lat], zoom: p.zoom || 13.6, bearing: 0, padding: padFor(sheetPad) });
+}
 export function flyTo(p, padBottom) {
   if (!map) return;
-  map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 13.6), padding: { bottom: padBottom || 0, top: 0, left: 0, right: 0 }, duration: 500 });
+  map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), p.zoom || 13.6), padding: { bottom: padBottom || 0, top: 0, left: 0, right: 0 }, duration: 500 });
 }
 /** Keep the map's centre in the visible area above the sheet; until the user moves the map, keep the reference centred there. */
 const padFor = (bottom) => ({ top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom: bottom || 0 });

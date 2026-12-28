@@ -75,8 +75,31 @@ def model(M, s, t):
     a, b = uv(k), uv(k + 1); u, v = [(1 - f) * a[n] + f * b[n] for n in (0, 1)]
     return round(math.hypot(u, v), 2), round(math.degrees(math.atan2(u, v)) % 360), round(best[0], 2)
 
+# stations whose request for the shown day failed, but for those NOAA says it has no predictions for
+FAILED = "()=>{const M=window.__mwt,S=M.S,f=M.dayStart(S.day);return S.cst.filter(s=>S.dload['c'+s.id+'|'+f]==='error'&&!/not available from the requested station/.test(S.cfail[s.id]||'')).map(s=>s.id+' '+s.name+': '+S.cfail[s.id])}"
+# every station the test finds without an arrow: what the app holds for it, and every arrow whose name starts the same way
+WHY = """(ids)=>{const M=window.__mwt,S=M.S,m=M.getMap(),box=m.getContainer().getBoundingClientRect(),T=M.S.t??Date.now();return ids.map(id=>{const s=S.cst.find(x=>x.id===id),q=m.project([s.lon,s.lat]),ser=S.cser[id]||[],six=s.name.split(',')[0].slice(0,6);
+  return {id,name:s.name,at:[Math.round(q.x),Math.round(q.y)],state:Object.fromEntries(Object.entries(S.dload).filter(([k])=>k.startsWith('c'+id+'|'))),fail:S.cfail[id]||null,gone:S.cgone[id]||null,events:(S.cev[id]||[]).length,series:ser.length,first:ser.length?new Date(ser[0].t).toISOString():null,last:ser.length?new Date(ser[ser.length-1].t).toISOString():null,shown:new Date(T).toISOString(),
+    arrows:[...document.querySelectorAll('.mk.cur:not(.model)')].filter(e=>(e.getAttribute('aria-label')||'').startsWith(six)).map(e=>{const r=e.getBoundingClientRect();return [e.getAttribute('aria-label'),e.className.replace(/maplibregl\\S*/g,'').trim(),Math.round(r.left+r.width/2-box.left),Math.round(r.top+r.height/2-box.top)]})}})}"""
+
+async def start(times):
+    """Only the first look at the map, on fresh pages: every station has its arrow. Usage: station_check.py start 5"""
+    lost = 0
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        for n in range(times):
+            ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg, 12000)
+            await pg.evaluate("window.__mwt.set({sheet:'map'})")
+            for k in range(6): await pg.evaluate("(c)=>window.__mwt.getMap().jumpTo({center:c,zoom:10,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [-73.97 + k * 0.01, 40.72]); await pg.wait_for_timeout(6000)
+            await pg.evaluate(AT, int(time.time() * 1000) // 360000 * 360000); await pg.wait_for_timeout(3500)
+            have = {r['id'] for r in await pg.evaluate(READ)}; ids = await pg.evaluate("window.__mwt.S.cst.map(s=>s.id)"); why = await pg.evaluate(WHY, [i for i in ids if i not in have])
+            print(f'PAGE {n + 1}: {len(have)} of {len(ids)} stations have an arrow'); [print('  WITHOUT', json.dumps(w)) for w in why]
+            await pg.wait_for_timeout(15000); later = {r['id'] for r in await pg.evaluate(READ)}; print('  15 s later:', len(later), 'back:', sorted(later - have), 'gone:', sorted(have - later)); lost += len(later - have); await ctx.close()
+        await b.close()
+    sys.exit(1 if lost else 0)
+
 async def main():
-    errs = []
+    errs, unsaid = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -94,7 +117,18 @@ async def main():
         print('TIMES (UTC):', {k: iso(v).strftime('%b %d %H:%M') for k, v in times.items()})
         seen = {}
         for k, t in times.items():
-            await pg.evaluate(AT, t); await pg.wait_for_timeout(3500)
+            await pg.evaluate(AT, t); await pg.wait_for_timeout(3500); t1 = time.time()
+            # NOAA can take a while for one station: read the map once every station has its answer. A station still without an arrow then is a fault
+            try: await pg.wait_for_function("!Object.values(window.__mwt.S.dload).includes('loading')", timeout=60000)
+            except Exception: print('STILL LOADING after a minute:', await pg.evaluate("Object.entries(window.__mwt.S.dload).filter(x=>x[1]==='loading').map(x=>x[0])"))
+            # a request NOAA did not answer: the app must say that a station is missing, and asks again after 45 seconds. Its arrow is judged after that
+            late = await pg.evaluate(FAILED)
+            if late:
+                says = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText})()"); print(f'NOT ANSWERED BY NOAA, {k}:', late, '| the app says:', says)
+                if 'didn’t load' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
+                try: await pg.wait_for_function(f'!({FAILED})().length', timeout=75000)
+                except Exception: print('  still not answered:', await pg.evaluate(FAILED))
+            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):
@@ -106,7 +140,7 @@ async def main():
             moved[i] = next((r for r in await pg.evaluate(READ) if r['id'] == i), None)
         await b.close()
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
-    n = slacks = none = 0; dv, dd = [], []; wrong = []
+    n = slacks = none = 0; dv, dd = [], []; wrong = unsaid
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
         s = st[i]; ref = noaa(s, min(times.values())); hevs = noaa_events(s, min(times.values())); evs = None if ref else hevs; row = []
         for k, t in times.items():
@@ -125,7 +159,7 @@ async def main():
             elif a and o:
                 n += 1; bar = a[2] == 'bar'
                 if (bar and o[0] > 0.3) or (not bar and (abs(a[0] - o[0]) > 0.1 or (o[0] >= 0.3 and turn(a[1], o[1]) > 5))): wrong.append(f"{s['name']} {k}: app {'Slack' if bar else a[:2]}, NOAA {o}")
-            elif a: none += 1
+            elif a: none += 1; print(f"NOT COMPARED {s['name']} ({i}, {s['type']}) {k}: NOAA gave this test {'no list' if hevs is None else 'nothing near this time'}")
             if not ref: o = None
             if o and m and o[0] >= 0.5: dv.append(m[0] - o[0]); dd.append(turn(m[1], o[1]))
         q = moved.get(i) or {}
@@ -134,4 +168,4 @@ async def main():
     if dv: dv.sort(); dd.sort(); print(f'MODEL beside stations (NOAA 0.5 kt and over, {len(dv)} readings): middle speed difference {dv[len(dv) // 2]:+.2f} kt, middle direction difference {dd[len(dd) // 2]:.0f} degrees, {sum(x > 45 for x in dd)} over 45 degrees')
     print('page errors:', errs or 'none'); sys.exit(1 if errs or wrong or n < 100 else 0)
 
-if __name__ == "__main__": asyncio.run(main())
+if __name__ == "__main__": asyncio.run(start(int((sys.argv[2:] or ['5'])[0])) if sys.argv[1:2] == ['start'] else main())

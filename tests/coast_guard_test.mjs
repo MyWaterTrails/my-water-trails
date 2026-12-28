@@ -27,7 +27,8 @@ globalThis.fetch = async (url) => {
 const settle = async () => { for (let i = 0; i < 400; i++) await Promise.resolve(); await new Promise((r) => setImmediate(r)); for (let i = 0; i < 400; i++) await Promise.resolve(); };
 const pass = async (ms) => { for (let d = 0; d < ms; d += 30e3) { mock.timers.tick(30e3); await settle(); } };
 
-const { S, loadCoastGuard, loadAlerts, noticesNearby, cgNear, placeById } = await import('../src/store.js');
+const { HARBOR } = await import('../src/places.js');
+const { S, PLACES, loadCoastGuard, loadAlerts, noticesNearby, cgNear, placeById } = await import('../src/store.js');
 const { readFile, readNotice, noticeNow, sortNotices, checkedAt, locate } = await import('../src/data/uscg.js');
 const items = readFile(FILE).items, at = (s) => Date.parse(s), one = (id) => items.find((x) => x.id === id), raw = (id) => FILE.notices.find((x) => x.id === id);
 const ids = (l) => l.map((x) => x.id.replace(/^\w+:/, '')).sort().join(' '), PIER4 = placeById['pier-4-beach'];
@@ -135,6 +136,11 @@ check('Light List numbers place an aid within about 100 yards', Object.entries({
 
 // ---------- 5. the live list in the app ----------
 net.alerts = [{ properties: { id: 'g', event: 'Gale Warning', description: '', ends: new Date(T0 + 1e9).toISOString() } }, { properties: { id: 'f', event: 'Flood Watch', description: '', ends: new Date(T0 + 1e9).toISOString() } }];
+{ // no place chosen yet (owner, Dec 28): near any of the app's places, each notice once, and nothing near a place is left out
+  S.cg = readFile(FILE); const all = cgNear(HARBOR, T0), want = new Set(PLACES.flatMap((p) => sortNotices(items, p, T0).near.map((x) => x.id)));
+  check('no place chosen: every notice within 5 miles of any launch or landing, once', all.near.length === want.size && all.near.every((x) => want.has(x.id)) && want.size > 5, [all.near.length, want.size]);
+  check('no place chosen: the rest of the region is still listed', all.near.length + all.unplaced.length + all.rest.length === items.filter((x) => !noticeNow(x, T0).gone).length, [all.near.length, all.unplaced.length, all.rest.length]); S.cg = null;
+}
 check('before anything loads: loading, not zero', noticesNearby(PIER4) === null, noticesNearby(PIER4));
 await Promise.all([loadAlerts(), loadCoastGuard()]); await settle();
 check('tile: marine NWS alerts and nearby Coast Guard notices', noticesNearby(PIER4) === 6, noticesNearby(PIER4));

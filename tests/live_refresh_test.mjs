@@ -15,6 +15,7 @@ mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: T0 });
 const box = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
 const heard = {}, listen = (n, f) => (heard[n] ||= []).push(f), tell = (n, e = {}) => (heard[n] || []).forEach((f) => f(e));
 Object.assign(globalThis, { innerWidth: 390, addEventListener: listen, location: { search: '', hash: '' }, localStorage: box(), sessionStorage: box(), requestAnimationFrame: (f) => queueMicrotask(f) });
+localStorage.setItem('mwt14-ref', '"pier-4-beach"'); // the place chosen last
 globalThis.document = { visibilityState: 'visible', addEventListener: listen, querySelector: () => null };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 
@@ -40,7 +41,7 @@ const { S, loadAlerts, loadWindObs, alertsNow, alertsGap, marineAlertsNow, PLACE
 // ---------- 1. alerts every 2 minutes, wind every 6 ----------
 net.marine = [alert('g1', 'Gale Warning')]; net.windAt = T0 - 6 * MIN;
 await Promise.all([loadAlerts(), loadWindObs()]); await settle();
-check('alerts load for the default place', events() === 'Gale Warning', events());
+check('alerts load for the place chosen', events() === 'Gale Warning', events());
 check('the time of the last full check is kept', S.alertsAt === T0, S.alertsAt);
 const list0 = S.alerts;
 net.calls = []; await pass(12 * MIN);
@@ -100,5 +101,15 @@ check('offline: no alert requests', asked('/alerts/') === 0, asked('/alerts/'));
 await pass(6 * MIN);
 check('offline for over 10 minutes: late', alertsGap() === 'late' && marineAlertsNow() === false, [alertsGap(), marineAlertsNow()]);
 
+// ---------- no place chosen: all New York City waters ----------
+{
+  const { HARBOR } = await import('../src/places.js'); net.down = () => false; net.shore = []; net.marine = [alert('n1', 'Gale Warning', 9000)];
+  S.ref = HARBOR; net.calls = []; await loadAlerts(); await settle();
+  const ask = net.calls.filter((u) => u.includes('/alerts/active')), zones = new Set((/zone=([^&]+)/.exec(ask[0] || '') || [, ''])[1].split(','));
+  const need = [...new Set(PLACES.flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)), 'NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085'];
+  check('no place chosen: one request, for every zone of every launch and the five counties', ask.length === 1 && !ask[0].includes('point=') && need.every((z) => zones.has(z)) && zones.size === need.length, ask);
+  check('no place chosen: its alerts show', events() === 'Gale Warning', events());
+  net.down = () => true; await loadAlerts(); await settle(); check('no place chosen: a failed check keeps them', events() === 'Gale Warning', events());
+}
 console.log(fails ? `\n${fails} failed` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

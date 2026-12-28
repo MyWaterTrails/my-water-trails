@@ -242,6 +242,58 @@ dialog.dlg::backdrop{background:#00121dc0}
 .notice h3{font-size:15px;margin:2px 0 6px}.notice p{font-size:12.5px;line-height:1.5;color:var(--muted);margin:4px 0;white-space:pre-line}
 .tag{font-size:11px;color:var(--label);font-weight:600}
 
+/* ---------- intro screen and place search (owner, Dec 27 and 28): src/ui/intro.js ---------- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.placebtn{display:inline-flex;align-items:center;gap:3px;max-width:100%;min-height:44px;margin:-10px 0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-align:left;color:inherit;border-radius:6px;position:relative}
+.placebtn span:first-child{min-width:0;overflow-wrap:anywhere}.placebtn .i{width:18px;height:18px;color:var(--act)}
+.mk.you{cursor:default;z-index:101;--r:26px}.mk.you .halo{position:absolute;left:50%;top:50%;width:calc(2*var(--r));height:calc(2*var(--r));transform:translate(-50%,-50%);border-radius:50%;background:#2F7DF63D;border:1px solid #2F7DF6;pointer-events:none}
+.mk.you i{position:relative;width:20px;height:20px;border-radius:50%;background:#2368D8;border:3px solid #fff;box-shadow:0 1px 5px #0006}
+.mk.you .lbl{top:36px;background:#2368D8;color:#fff;font-size:12px;z-index:1}
+dialog.intro{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#0B2230;color:#F3F7F8;overflow:hidden}
+dialog.intro::backdrop{background:#0B2230}
+.in-ask{position:relative;height:100%;overflow-y:auto;display:flex;flex-direction:column;padding:0 24px max(16px,env(safe-area-inset-bottom));isolation:isolate}
+.in-art{position:absolute;z-index:-1;left:0;right:0;top:0;height:52%;min-height:230px;background:#1B4A66;overflow:hidden}
+.in-art .art{position:absolute;inset:0;width:100%;height:100%}.in-art path{fill:#12303F}.in-art circle{fill:#6BDCD6;opacity:.9}
+.in-art::after{content:"";position:absolute;inset:0;background:linear-gradient(#0B2230E6,#0B223000 130px),linear-gradient(#0B223000 60%,#0B2230 98%)}
+.in-brand{display:flex;align-items:center;gap:10px;margin:0;padding-top:calc(env(safe-area-inset-top) + 28px);font-size:18px;font-weight:600}.in-brand svg{width:28px;height:24px;color:#6BDCD6}
+.in-body{margin-top:auto;padding-top:120px}
+.in-body h1{font-size:34px;line-height:40px;letter-spacing:-.4px;font-weight:700;margin:0;outline:none!important}
+.in-sub{font-size:16px;line-height:24px;color:#B7CBD2;margin:6px 0 20px}
+.in-btn,.in-field{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 18px;border-radius:16px;font-size:17px}
+.in-btn{justify-content:center;border:0;background:#B8F35D;color:#0B2230;font-weight:700;gap:10px}
+.in-field{margin-top:12px;border:1.5px solid #7E9FAF;background:#103043;color:#F3F7F8;font-size:16px;font-weight:500;text-align:left}
+.in-priv{margin:18px 0 0;font-size:13px;color:#B7CBD2;text-align:center}
+.in-skip{align-self:center;flex:none;min-height:44px;margin-top:20px;padding:0 16px;border:0;background:none;color:#B8F35D;font-size:15px;font-weight:600;border-radius:10px}
+.in-note{display:flex;gap:14px;padding:16px;border:1.5px solid #F2C46B;border-radius:16px;background:#103043;outline:none}.in-note>.i{width:24px;height:24px;color:#F2C46B}
+.in-note b{font-size:16px;font-weight:700;line-height:24px}.in-note p{margin:4px 0 0;font-size:15px;line-height:21px;color:#B7CBD2}
+.in-again{min-height:44px;margin:4px 0 -12px -8px;padding:0 8px;border:0;background:none;color:#B8F35D;font-size:15px;font-weight:600}
+.noted .in-sub,.noted .in-priv{display:none}.noted .in-body h1{margin-bottom:20px}.noted .in-field{border:2px solid #B8F35D;margin-top:18px}.noted .in-field .i{color:#B8F35D}
+.in-search{height:100%;display:flex;flex-direction:column}
+.in-bar{flex:none;display:flex;align-items:center;gap:2px;padding:calc(env(safe-area-inset-top) + 12px) 16px 8px 6px}
+.in-ic{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;display:grid;place-items:center;color:#F3F7F8}
+.in-q{flex:1;min-width:0;display:flex;align-items:center;min-height:52px;border:2px solid #B8F35D;border-radius:16px;background:#103043;padding:0 4px 0 16px}.in-q .in-ic{color:#B7CBD2}
+.in-q input{flex:1;min-width:0;height:48px;border:0;background:none;color:#F3F7F8;font:500 17px Inter,-apple-system,sans-serif;padding:0;outline:none;caret-color:#B8F35D}.in-q input::placeholder{color:#B7CBD2;opacity:1}
+.in-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px calc(24px + env(safe-area-inset-bottom) + var(--kb,0px))}
+.in-scroll ul{list-style:none;margin:0;padding:0}.in-scroll li{border-top:1px solid #365364;margin:0 6px 0 54px}.in-scroll li .in-row{margin-left:-54px;width:calc(100% + 60px)}
+.in-row{display:flex;align-items:center;gap:0;width:100%;min-height:60px;padding:8px 8px 8px 0;border:0;border-radius:12px;background:none;color:#F3F7F8;text-align:left}
+.in-row b{display:block;font-size:16px;font-weight:600;line-height:20px;overflow-wrap:anywhere}.in-row small{display:block;font-size:13px;line-height:18px;color:#B7CBD2}
+.in-row:active,.in-row[aria-current=true]{background:#244739}.in-row[aria-current=true] small{color:#D5E3DC}
+.in-row.loc{color:#B8F35D;font-size:16px;font-weight:600}.in-row.loc .i{width:24px;height:24px;margin:0 15px}
+.ri{flex:none;width:54px;display:grid;place-items:center;color:#79D1FF}.ri .i{width:24px;height:24px}
+.in-scroll .in-note{margin:4px 6px 12px}
+.in-none{margin:0;padding:20px 14px;font-size:15px;line-height:22px;color:#B7CBD2}.in-none b{display:block;font-size:16px;color:#F3F7F8;margin-bottom:4px;overflow-wrap:anywhere}
+.intro button:focus-visible{outline:2px solid #79D1FF;outline-offset:2px}.in-row:focus-visible{outline-offset:-2px!important}
+@media(min-width:900px){dialog.intro{width:440px;height:min(820px,calc(100dvh - 48px));margin:auto;border:1px solid #365364;border-radius:24px}dialog.intro::backdrop{background:#00121dc0}}
+@media(max-height:620px){.in-body{padding-top:40px}.in-body h1{font-size:28px;line-height:34px}}
+
+/* no place chosen: the sheet asks, in the room the readings have (owner, Dec 28) */
+.asks{grid-template-columns:1fr 1fr;gap:10px;align-items:center;min-height:88px;border:0;border-radius:0;background:none;overflow:visible}
+.ask{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:54px;padding:6px 10px;border:2px solid #B8F35D;border-radius:14px;background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.2}
+.ask .i{width:20px;height:20px;flex:none;color:#B8F35D}.ask.pri{background:#B8F35D;color:#0B2230}.ask.pri .i{color:#0B2230}
+/* a phone on its side: the question first, the time comes back with Less */
+@media(max-height:480px){body[data-ask][data-sheet=partial] #dock :is(.timerow,.scrub){display:none}.asks{min-height:62px}}
+@media(max-width:360px){.ask{font-size:14px;gap:6px;padding:6px}.ask .i{width:18px;height:18px}}
+
 /* ---------- desktop ---------- */
 @media(min-width:900px){
  #sheet{left:16px;right:auto;width:420px;top:16px;bottom:16px;height:auto;border-radius:18px;transform:none!important}
