@@ -168,6 +168,12 @@ async def checks(p, w, h, dpr):
         await setS("{sheet:'partial'}"); await pg.wait_for_timeout(700)
     await pg.click('#c-ret'); await pg.wait_for_timeout(400)
     ok(f'{tag} return restores reference', await S('focus') is None)
+    # the water in the middle of the map, once it has been moved (Pier 4 Beach is only where it starts)
+    await setS("{view:{kind:'view',id:'v',name:'Hudson River',sub:'Near Pier 96',lat:40.7715,lon:-74.0}}"); await pg.wait_for_timeout(400)
+    vw = await ev("[document.getElementById('loc-name').textContent,document.getElementById('loc-sub').textContent,document.getElementById('c-ret').dataset.state,document.querySelectorAll('.mk.water').length].join('|')")
+    ok(f'{tag} with nothing tapped the sheet names the water in the middle of the map, with no mark on it', vw == 'Hudson River|Near Pier 96|away|0', vw)
+    await pg.click('#c-ret'); await pg.wait_for_timeout(400)
+    ok(f'{tag} return goes back to the starting place', await S('view') is None and await ev("document.getElementById('loc-name').textContent") == 'Pier 4 Beach')
 
     # water tap -> area reading
     # a spot on the map with no marker or control on top (launches and landings show by default)

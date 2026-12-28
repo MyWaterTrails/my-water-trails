@@ -121,8 +121,8 @@ export function initMap(status, fails = 0) {
     // a second look once the last tiles can be queried: arrows placed against coarser tiles are judged again
     clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
-  map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
-  map.on('moveend', () => { loadVisible(); stale = true; clearTimeout(dueT); dueT = 0; drawSoon(); });
+  map.on('dragstart', () => { userMoved = true; }); map.on('movestart', (e) => { if (e.originalEvent) userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
+  map.on('moveend', () => { viewSoon(); loadVisible(); stale = true; clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
   map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -157,6 +157,26 @@ function drawSoon() {
   if (streetDrawn() && !map.isMoving() && !stale) { clearTimeout(dueT); dueT = setTimeout(() => { if (due && !map.isMoving()) drawNow(); }, 0); return; }
   if (!dueT) dueT = setTimeout(() => { dueT = 0; if (due && !map.isMoving()) drawNow(); }, DRAW_MAX);
   map.triggerRepaint();
+}
+/** Tells the app which water is in the middle of the map, once the map has stood still for 0.7 s after you moved it. A quick look
+ *  around asks for one place's readings, not for every place passed on the way. */
+let viewT0 = 0, viewTimer = 0;
+export function viewSoon() { if (!map || !userMoved) return; clearTimeout(viewTimer); viewT0 = Date.now(); viewTimer = setTimeout(viewNow, 700); }
+function viewNow() {
+  if (map.isMoving()) return; // its own stop starts this again
+  if ((!streetDrawn() || stale) && Date.now() - viewT0 < 8000) { viewTimer = setTimeout(viewNow, 300); return; } // names and shores come with the street map
+  const pt = middleWater(); if (pt && handlers.view) handlers.view(pt);
+}
+/** The water a boat can be on nearest the middle of the map you can see: rivers, bays and the sea, not a lake or pond in a park. With the
+ *  middle on land it is the nearest such water on screen; null with none on screen, and the sheet then stays as it was. */
+function middleWater() {
+  const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, q = map.project(map.getCenter()), left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad);
+  const wet = waterMask(W, H, (f) => !/^(lake|pond|swimming_pool)$/.test(f.properties.class || '')); if (!wet) return null;
+  const open = (x, y) => x >= left + 4 && y >= 4 && x <= W - 4 && y <= low - 4 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([a, b]) => wet(x + a, y + b));
+  for (let r = 0; r <= Math.hypot(W, H); r += 4) for (let k = 0, n = r ? Math.max(12, Math.round(r / 2)) : 1; k < n; k++) {
+    const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a); if (open(x, y)) { const g = r ? map.unproject([x, y]) : map.getCenter(); return { lat: g.lat, lon: g.lng }; }
+  }
+  return null;
 }
 function drawNow() { due = 0; clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
 
@@ -541,7 +561,7 @@ const landIds = () => (map.getStyle().layers || []).filter((l) => l.type !== 'sy
  *  harbor's outline again for each of thousands of points, which held the app up for seconds zoomed out (measured Dec 27). null when the
  *  map is tilted or has no such picture to give: the points are then asked for one by one. */
 let maskCtx = null;
-function waterMask(W, H) {
+function waterMask(W, H, only = null) {
   if (map.getPitch() > 0.01 || !W || !H) return null;
   try {
     const ids = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id); if (!ids.length) return null;
@@ -551,7 +571,7 @@ function waterMask(W, H) {
     const c = map.getCenter(), D = 0.01, o = map.project(c), e = map.project([c.lng + D, c.lat]), n = map.project([c.lng, c.lat + D]), X0 = mx(c.lng), Y0 = my(c.lat), dx = mx(c.lng + D) - X0, dy = my(c.lat + D) - Y0;
     maskCtx ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!maskCtx) return null;
     maskCtx.canvas.width = W; maskCtx.canvas.height = H; maskCtx.fillStyle = '#000';
-    for (const f of fs) for (const poly of f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : []) {
+    for (const f of only ? fs.filter(only) : fs) for (const poly of f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : []) {
       maskCtx.beginPath();
       for (const ring of poly) { ring.forEach(([lng, lat], i) => { const a = (mx(lng) - X0) / dx, b = (my(lat) - Y0) / dy, x = o.x + a * (e.x - o.x) + b * (n.x - o.x), y = o.y + a * (e.y - o.y) + b * (n.y - o.y); i ? maskCtx.lineTo(x, y) : maskCtx.moveTo(x, y); }); maskCtx.closePath(); }
       maskCtx.fill('evenodd');
@@ -676,13 +696,13 @@ export function setPadding(bottom) {
   if (!map) return;
   if (bottom !== sheetPad) { sheetPad = bottom; supSoon(); } // the visible part of the map changed: give the speeds out again
   const padding = padFor(bottom);
-  if (!userMoved && !S.focus) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
+  if (!userMoved && !S.focus && !S.view) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
 }
 
 /** Nearest water names from the basemap's own labels (OpenMapTiles water_name): the nearest small cove or inlet
  *  (point label) and the nearest larger bay (line label), each with its distance in nmi, within 2.5 nmi. */
 export function waterNames(pt) {
-  const out = { small: null, large: null };
+  const out = { small: null, large: null, river: null };
   if (!map) return out;
   const st = map.getStyle() || {}, src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
   if (!src) return out;
@@ -693,6 +713,16 @@ export function waterNames(pt) {
     const g = f.geometry, small = g.type === 'Point' || g.type === 'MultiPoint';
     const pts = g.type === 'Point' ? [g.coordinates] : g.type === 'MultiPoint' || g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : [];
     for (const [lon, lat] of pts) { const d = nm(pt, { lat, lon }); const k = small ? 'small' : 'large'; if (d <= 2.5 && (!out[k] || d < out[k].d)) out[k] = { name, d }; }
+  }
+  // the river whose middle line, on the street map, runs nearest: the Hudson has no other name on the map between its launches
+  try { feats = map.querySourceFeatures(src, { sourceLayer: 'waterway' }); } catch (e) { feats = []; }
+  const ky = 60, kx = 60 * Math.cos((pt.lat * Math.PI) / 180);
+  for (const f of feats) {
+    const p = f.properties || {}, name = p['name:en'] || p['name:latin'] || p.name; if (!name || p.class !== 'river') continue;
+    for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) for (let i = 1; i < line.length; i++) {
+      const ax = (line[i - 1][0] - pt.lon) * kx, ay = (line[i - 1][1] - pt.lat) * ky, bx = (line[i][0] - pt.lon) * kx - ax, by = (line[i][1] - pt.lat) * ky - ay, t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1))), d = Math.hypot(ax + t * bx, ay + t * by);
+      if (d <= 1 && (!out.river || d < out.river.d)) out.river = { name, d };
+    }
   }
   return out;
 }

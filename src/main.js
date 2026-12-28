@@ -1,7 +1,7 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
-import { initMap, renderMap, applyBase, chartStatus, chartMissing, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { initMap, renderMap, applyBase, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
 import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
@@ -16,7 +16,7 @@ window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, 
 
 // ---------- actions ----------
 const actions = {
-  returnToRef() { set({ focus: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
+  returnToRef() { set({ focus: null, view: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
     let day = 0; for (let d = 0; d <= DAYS_TIDE; d++) if (t >= dayStart(d) && t < dayStart(d + 1)) { day = d; break; }
@@ -309,13 +309,13 @@ function openPlace(p) {
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a;
-    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, measure: null }); loadAlerts(); loadForLoc(); loadWindObs(); }
+    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, view: null, measure: null }); loadAlerts(); loadForLoc(); loadWindObs(); }
     if (a === 'cond') { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); }
     if (a === 'measure') { closePlace(); set({ measure: { to: p } }); showMeasure(p); }
   }));
   ov.querySelector('.x').focus();
 }
-function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); }
+function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); viewSoon(); }
 function showMeasure(p) {
   const ov = $('#ov-measure'), d = nm(S.ref, p);
   ov.innerHTML = `<div class="ovh"><h2>${fmtDist(d)}</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(S.ref.name)} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
@@ -394,6 +394,21 @@ onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id
 onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: shortName(t.name), sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('place', (p) => openPlace(p));
 onMap('data', (o) => openStation(o));
+/** Pier 4 Beach is only where the map starts (owner, Dec 27). With nothing tapped, the sheet follows the water in the middle of the map
+ *  once it has stood still for a moment: its name, a launch or landing nearby, and its readings. Something tapped stays until something
+ *  else is tapped or the arrow button is pressed. Near the reference the sheet is the reference's again. */
+onMap('view', (pt) => {
+  if (S.focus || S.place || S.station) return;
+  if (nm(pt, S.ref) <= 0.3) { if (S.view) set({ view: null }); return; }
+  if (S.view && nm(pt, S.view) < 0.1) return; // the same water still: nothing to ask for again
+  set({ view: { kind: 'view', id: 'v' + pt.lat.toFixed(4) + pt.lon.toFixed(4), ...nameWater(pt), lat: pt.lat, lon: pt.lon } });
+});
+/** The water's own name, and the nearest launch or landing within 1 nmi, without the kind of dock or ramp it is. */
+function nameWater(pt) {
+  const near = PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0], wn = waterNames(pt);
+  const name = wn.small && wn.small.d <= 0.2 ? wn.small.name : near && near.d <= 0.6 ? near.x.waterway.split(',')[0] : wn.river && wn.river.d <= 0.4 ? wn.river.name : wn.large ? wn.large.name : wn.small && wn.small.d <= 1.5 ? wn.small.name : wn.river ? wn.river.name : 'Open water';
+  return { name, sub: near && near.d <= 1 ? 'Near ' + near.x.name.replace(/ (public access|rowing|kayak|canoe)?\s*(dock|launch|boat ramp|boat launch|boat landing)$/i, '') : coordLabel(pt.lat, pt.lon) };
+}
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
   // Named by place, not by station (decision, Dec 18), in this order: a launch or landing within 0.3 nmi ("Off

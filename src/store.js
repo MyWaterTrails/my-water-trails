@@ -24,7 +24,8 @@ const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
-  focus: null, // inspected location; null = the reference
+  focus: null, // tapped location; null = nothing tapped
+  view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
@@ -55,8 +56,9 @@ let soon = 0;
 export function emitSoon() { if (!soon) soon = setTimeout(() => { soon = 0; emit(); }, 200); }
 export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
-export const loc = () => S.focus || S.ref;
-export const isAway = () => !!S.focus;
+/** What the sheet is about: what you tapped, else the water you are looking at, else the reference, where the map starts. */
+export const loc = () => S.focus || S.view || S.ref;
+export const isAway = () => !!(S.focus || S.view);
 export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
