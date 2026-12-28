@@ -354,10 +354,11 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° · L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const g=S.wx[k].g;S.wx[k]._q=g.qpf;S.wx[k]._p=g.pop;S.wx[k]._t=S.wx[k].text;g.qpf=new Map();g.pop=new Map([...g.pop].map(([t])=>[t,60]));S.wx[k].text=[];}})()")
-    await setS("{atmoTab:'precip'}"); await pg.wait_for_timeout(500)
+    last = await ev("+new Date().toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'})") == 23  # from 11 PM no hour is left today to give an amount for: look at tomorrow
+    await setS("{atmoTab:'precip',day:%d}" % last); await pg.wait_for_timeout(500)
     rl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
     ok(f'{tag} rain: 60% chance with no amount says amount not available, never 0.00 in', 'amount not available' in rl and '0.00' not in rl and '60%' in rl, rl)
-    await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(500)
+    await setS("{atmoTab:'weather',day:0}"); await pg.wait_for_timeout(500)
     ic = await ev("[...document.querySelectorAll('#g-weather .hstrip svg')].map(e=>e.getAttribute('aria-label'))")
     ok(f'{tag} weather: missing description shows a neutral icon labelled not available, never sun', bool(ic) and all(x == 'Weather description not available' for x in ic), str(ic[:3]))
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const w=S.wx[k];if(w._q){w.g.qpf=w._q;w.g.pop=w._p;w.text=w._t;}}})()")

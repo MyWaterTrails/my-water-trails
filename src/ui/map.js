@@ -615,18 +615,22 @@ function overWater(probe, a, b) {
   for (let i = 1; i <= n; i++) if (probe(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n) === false) return false;
   return true;
 }
-/** The water point an arrow belongs to: its own position, or the nearest water if NOAA's position falls on land. */
+/** The water point an arrow belongs to: its own position, or the nearest water if that falls on land. It has water 2 px around it too, so
+ *  an arrow's middle never sits on the shoreline itself. Where there is only a thread of water, a point on that, marked thin. */
+const AROUND = [[2, 0], [-2, 0], [0, 2], [0, -2]];
 function waterPoint(probe, q, maxPx) {
-  if (probe(q.x, q.y) !== false) return q;
+  const clear = (x, y) => AROUND.every(([a, b]) => probe(x + a, y + b) !== false);
+  let thin = null;
+  if (probe(q.x, q.y) !== false) { if (clear(q.x, q.y)) return q; thin = q; }
   for (let r = 3; r <= maxPx; r += 3) {
     const n = Math.max(12, Math.round(r));
-    for (let k = 0; k < n; k++) { const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a); if (probe(x, y) === true) return { x, y }; }
+    for (let k = 0; k < n; k++) { const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a); if (probe(x, y) !== true) continue; if (clear(x, y)) return { x, y }; thin ||= { x, y }; }
   }
-  return null;
+  return thin && { x: thin.x, y: thin.y, thin: true };
 }
 /** The spot for an arrow of a size: nearest to its water point, reachable over open water, where it fits; tier says how well. */
 function spot(probe, q, size, maxPx, free) {
-  const home = waterPoint(probe, q, maxPx); if (!home) return { pt: q, tier: 3 };
+  const home = waterPoint(probe, q, maxPx); if (!home || home.thin) return { pt: home || q, tier: 3 };
   for (const margin of [SHORE_PX, 0]) {
     const pts = arrowPts(size, margin);
     if (clearPts(probe, pts, home.x, home.y) && free(home.x, home.y)) return { pt: home, tier: margin ? 0 : 1 };
@@ -654,6 +658,7 @@ function placeArrows(list, probe, isModel) {
     const cap = (s) => (z < FAR_Z ? FAR_PX : s * MOVE_SIZES), ll = (pt) => { if (pt === q) return orig; const u = map.unproject([pt.x, pt.y]); return [u.lng, u.lat]; };
     // the shore is not known here yet: the arrow's own checked spot is on water, so it is drawn there and stays until the zoom changes
     const own = { pt: q, tier: 1 }, full = drawn ? spot(probe, q, size, cap(size), free) : own, small = drawn ? spot(probe, q, SMALL, cap(SMALL), any) : own;
+    if (small.tier === 3 && full.tier !== 3) small.pt = full.pt; // within a small arrow's reach there is no water, within the full one's there is
     if (full.tier === 3) out.kept++; else if (full.pt === q) out.same++; else out.moved++;
     m._full = ll(full.pt); m._small = ll(small.pt); m.setLngLat(el.classList.contains('compact') ? m._small : m._full); taken.push(full.pt);
     el.dataset.tier = full.tier; if (isModel) el.dataset.dry = full.tier === 3 ? 1 : ''; // no water near it: a model arrow is left out, never drawn on land
