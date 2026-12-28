@@ -1,3 +1,4 @@
+import { MOON } from '../glyphs.js';
 // Moon phase (Predicted, computed; decision, Dec 19). No data source: astronomy only.
 //  - Illumination and waxing or waning: Meeus, Astronomical Algorithms, ch. 48 (low-precision phase angle).
 //  - Times of full and new moon: Meeus ch. 49 with the main periodic terms, about a minute from the U.S. Naval
@@ -48,11 +49,8 @@ export function nextFullOrNew(t) {
   return out.sort((a, b) => a.t - b.t)[0];
 }
 
-/** A small moon icon lit like the sky: the right side waxing, the left side waning (northern hemisphere). */
-export function moonIcon({ illum, waxing }, size = 15) {
-  const r = 9, rx = Math.abs(1 - 2 * illum) * r, gib = illum > 0.5;
-  const a = waxing ? 1 : 0, b = waxing ? (gib ? 1 : 0) : gib ? 0 : 1;
-  const lit = illum < 0.02 ? '' : illum > 0.98 ? `<circle cx="12" cy="12" r="${r}" fill="currentColor"/>`
-    : `<path d="M12 3A${r} ${r} 0 0 ${a} 12 21A${rx.toFixed(2)} ${r} 0 0 ${b} 12 3z" fill="currentColor"/>`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.6"/>${lit}</svg>`;
+/** The MWT moon phase glyph for the phase name (eight fixed glyphs, Figma Moon Phases); the percentage gives the accuracy. */
+export function moonIcon({ name }, size = 16) {
+  const key = String(name || '').toLowerCase().replace(/ moon$/, '').replace(/ /g, '-');
+  return (MOON[key] || MOON.full).replace('class="i moonph"', `class="i moonph" width="${size}" height="${size}"`);
 }

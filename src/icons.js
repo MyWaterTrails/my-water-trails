@@ -1,4 +1,5 @@
 // Icon set (24 px grid, stroke). Shapes follow the v13 study; Return uses the reference flag, distinct from Route.
+import { WX, TIDE } from './glyphs.js';
 const s = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
 export const I = {
   current: s('<path d="M3 8h15l-3.5-3.5M21 16H6l3.5 3.5"/>'),
@@ -48,15 +49,24 @@ export function wxIcon(text, day = true) {
   const raw = String(text || '').trim(), t = raw.toLowerCase();
   const lab = (svg) => svg.replace(' aria-hidden="true"', ` role="img" aria-label="${(raw || 'Weather description not available').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}"`);
   if (!raw) return lab(I.na);
-  if (/thunder|t-storm/.test(t)) return lab(I.storm);
-  if (/freezing|sleet|ice pellet|wintry mix|rain and snow|snow and rain/.test(t)) return lab(I.sleet); // freezing rain, sleet, mixed
-  if (/snow|flurr|blizzard/.test(t)) return lab(I.snow);
-  if (/rain|shower|drizzle/.test(t)) return lab(I.rain);
-  if (/fog|mist/.test(t)) return lab(I.fog);
-  if (/haze|smoke|dust/.test(t)) return lab(I.haze);
-  if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return lab(I.cloud);
-  if (/partly|mostly/.test(t)) return lab(day ? I.weather : I.cloud);
-  if (/sunny|clear|fair/.test(t)) return lab(day ? I.sun : I.moon);
+  if (/tornado|funnel/.test(t)) return lab(WX.tornado);
+  if (/hurricane/.test(t)) return lab(WX.hurricane);
+  if (/tropical storm/.test(t)) return lab(WX['tropical-storm']);
+  if (/thunder|t-storm/.test(t)) return lab(/rain|shower/.test(t) ? WX['thunderstorm-rain'] : WX.thunderstorm);
+  if (/hail/.test(t)) return lab(WX.hail);
+  if (/freezing|sleet|ice pellet|wintry mix|rain and snow|snow and rain/.test(t)) return lab(WX.sleet); // freezing rain, sleet, mixed
+  if (/blowing snow|drifting snow/.test(t)) return lab(WX['blowing-snow']);
+  if (/snow|flurr|blizzard/.test(t)) return lab(WX.snow);
+  if (/drizzle|light rain|sprinkle/.test(t)) return lab(WX.drizzle);
+  if (/heavy rain/.test(t)) return lab(WX['rain-heavy']);
+  if (/rain|shower/.test(t)) return lab(WX.rain);
+  if (/fog|mist/.test(t)) return lab(WX.fog);
+  if (/smoke|dust|ash/.test(t)) return lab(WX.smoke);
+  if (/haze/.test(t)) return lab(day ? I.haze : WX['haze-night']); // the set has no day haze glyph
+  if (/windy|breezy|blustery/.test(t) && !/rain|snow|cloud|sunny|clear/.test(t)) return lab(WX.wind);
+  if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return lab(WX.cloudy);
+  if (/partly|mostly/.test(t)) return lab(day ? WX['partly-cloudy-day'] : WX['partly-cloudy-night']);
+  if (/sunny|clear|fair/.test(t)) return lab(day ? WX['clear-day'] : WX['clear-night']);
   return lab(I.na); // words we do not recognise: neutral, the words stay in the label
 }
 /** Option C current arrow (30 x 30), pointing up; rotate the svg to the TO direction. */
