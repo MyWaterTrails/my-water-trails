@@ -1,7 +1,7 @@
 """No current arrow on land: opens the built app on the real map and looks at every arrow drawn, station and harbor model, over the whole
 harbor with New Jersey, in Standard and in Nautical Chart, zoomed out and close up. Each arrow's middle must be on water as that style
 draws it. It also moves the map with the street map held back, as on a weak signal: arrows must appear on water, and not move once
-the map comes in. Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/arrow_land.py <standard|chart|slow> [0|1] (needs network)"""
+the map comes in. Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/arrow_land.py <standard|chart|slow> [part/parts] (needs network)"""
 import asyncio, sys
 from playwright.async_api import async_playwright
 from chart_depth_places import page
@@ -27,7 +27,7 @@ async def look(style):
         else: await pg.evaluate("window.__mwt.set({sheet:'map',base:'standard'})"); await pg.wait_for_timeout(3000)
         await pg.wait_for_function(READY, timeout=90000)
         views = [('harbor', z, c) for z, cs in AREA.items() for c in cs] + [(name, z, c) for name, c in PLACES.items() for z in ZOOMS]
-        if len(sys.argv) > 2: views = views[int(sys.argv[2])::2]  # in two halves, to be done sooner
+        if len(sys.argv) > 2: views = views[int(sys.argv[2][0])::int(sys.argv[2][2])]  # 0/4 is the first of four parts that can run side by side
         for name, z, c in views:
             await jump(pg, c, z, 2500)
             await pg.evaluate(WATER + ';0')
@@ -36,7 +36,7 @@ async def look(style):
         await b.close()
     for q in bad: print('ON LAND', *q)
     print(f'{style}: {n[0]} station and {n[1]} harbor model arrows looked at in {len(views)} views, {len(bad)} on land; page errors: {errs or "none"}')
-    return bool(bad or errs or min(n) < 100)
+    return bool(bad or errs or min(n) < 40)
 
 # every arrow in view, by its position on the ground, each 100 ms
 TRACK = """()=>{const m=window.__mwt.getMap(),b=m.getContainer().getBoundingClientRect();window.__seen={};window.__first=null;const t0=performance.now();clearInterval(window.__tr);

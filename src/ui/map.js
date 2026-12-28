@@ -585,13 +585,16 @@ function waterProbe() {
   if (probeMemo) return probeMemo;
   const wIds = waterIds(), lIds = landIds(), ids = [...wIds, ...lIds], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
   if (!wIds.length) return () => true;
-  const mask = waterMask(W, H);
-  return probeMemo = (x, y) => {
+  const mask = waterMask(W, H), land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
+  const probe = (x, y) => {
     if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return null;
     const k = ((x / 2) | 0) * 100000 + ((y / 2) | 0); if (memo.has(k)) return memo.get(k);
-    let r; try { if (mask) { r = mask(x, y) && !(lIds.length && map.queryRenderedFeatures([x, y], { layers: lIds }).length); memo.set(k, r); return r; } const fs = map.queryRenderedFeatures([x, y], { layers: ids }); r = fs.some((f) => wet.has(f.layer.id)) && !fs.some((f) => !wet.has(f.layer.id)); } catch (e) { r = true; }
+    let r; try { if (mask) { r = mask(x, y) && !land(x, y, 0); memo.set(k, r); return r; } const fs = map.queryRenderedFeatures([x, y], { layers: ids }); r = fs.some((f) => wet.has(f.layer.id)) && !fs.some((f) => !wet.has(f.layer.id)); } catch (e) { r = true; }
     memo.set(k, r); return r;
   };
+  // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
+  probe.sure = (x, y) => { try { return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
+  return probeMemo = probe;
 }
 const clearPts = (probe, pts, x, y) => pts.every(([dx, dy]) => probe(x + dx, y + dy) !== false);
 /** The arrow as drawn, as a disc since it rotates, with a margin of clear water. */
@@ -619,7 +622,7 @@ function overWater(probe, a, b) {
  *  an arrow's middle never sits on the shoreline itself. Where there is only a thread of water, a point on that, marked thin. */
 const AROUND = [[2, 0], [-2, 0], [0, 2], [0, -2]];
 function waterPoint(probe, q, maxPx) {
-  const clear = (x, y) => AROUND.every(([a, b]) => probe(x + a, y + b) !== false);
+  const clear = (x, y) => AROUND.every(([a, b]) => probe(x + a, y + b) !== false) && (!probe.sure || probe.sure(x, y));
   let thin = null;
   if (probe(q.x, q.y) !== false) { if (clear(q.x, q.y)) return q; thin = q; }
   for (let r = 3; r <= maxPx; r += 3) {
@@ -638,7 +641,7 @@ function spot(probe, q, size, maxPx, free) {
       const n = Math.max(16, Math.round(r / 2));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * 2 * Math.PI, c = { x: home.x + r * Math.cos(a), y: home.y + r * Math.sin(a) };
-        if (probe(c.x, c.y) === true && clearPts(probe, pts, c.x, c.y) && free(c.x, c.y) && overWater(probe, home, c)) return { pt: c, tier: margin ? 0 : 1 };
+        if (probe(c.x, c.y) === true && (!probe.sure || probe.sure(c.x, c.y)) && clearPts(probe, pts, c.x, c.y) && free(c.x, c.y) && overWater(probe, home, c)) return { pt: c, tier: margin ? 0 : 1 };
       }
     }
   }
@@ -661,7 +664,7 @@ function placeArrows(list, probe, isModel) {
     if (small.tier === 3 && full.tier !== 3) small.pt = full.pt; // within a small arrow's reach there is no water, within the full one's there is
     if (full.tier === 3) out.kept++; else if (full.pt === q) out.same++; else out.moved++;
     m._full = ll(full.pt); m._small = ll(small.pt); m.setLngLat(el.classList.contains('compact') ? m._small : m._full); taken.push(full.pt);
-    el.dataset.tier = full.tier; if (isModel) el.dataset.dry = full.tier === 3 ? 1 : ''; // no water near it: a model arrow is left out, never drawn on land
+    el.dataset.tier = full.tier; if (isModel) { el.dataset.dry = full.tier === 3 ? 1 : ''; if (full.tier === 3) el.classList.add('off'); } // no water near it: a model arrow is left out, never drawn on land
     el.dataset.wz = z.toFixed(2); el.dataset.ws = shape; el.classList.remove('wait');
   }
   return out;
