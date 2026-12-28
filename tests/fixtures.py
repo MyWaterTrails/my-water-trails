@@ -115,14 +115,18 @@ def rain_now_fixture(rates=None, age_min=4):
     return {"source": "NOAA MRMS (NSSL) via NOAA Open Data Dissemination", "kind": "radar estimate", "product": "PrecipRate",
             "valid": t.strftime('%Y-%m-%dT%H:%M:%SZ'), "generated": NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), "grid_deg": 0.01, "notes": [], "points": pts}
 
-# The intro screen shows on a first visit only. The other tests are about Explore, so for them it has been answered before.
+# The intro screen shows on a first visit only, and the app has no starting place until one is chosen. The other tests are about Explore
+# at a place, so for them it has been answered before, with Pier 4 Beach.
 SEEN = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
+CHOSE = '''try{if(!localStorage.getItem('mwt14-ref'))localStorage.setItem('mwt14-ref','"pier-4-beach"')}catch(e){}'''
 
 
-async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False):
+async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, place=True):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
-    rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
+    rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}.
+    intro: a first visit. place=False: the intro was skipped, so no place is chosen."""
     if not intro: await pg.add_init_script(SEEN)
+    if not intro and place: await pg.add_init_script(CHOSE)
     if _FIXED: await pg.clock.install(time=NOW)
     kept = {}
     async def noaa(route):

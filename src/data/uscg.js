@@ -186,13 +186,13 @@ export function noticeNow(o, now = Date.now()) {
     sum: red && o.sumNow ? o.sumNow : !o.sureTime ? o.sumUnsure || `${o.sum} ${UNREAD}` : o.sum, when, unsure: !o.sureTime, upcoming: a != null && a > now };
 }
 
-/** Splits the notices that still stand by where they are from a place: near; unplaced, which could be near but the app cannot say
+/** Splits the notices that still stand by where they are from a place, or from the closest of several: near; unplaced, which could be near but the app cannot say
  *  so; and the rest. Only near ones count as "nearby". An unplaced one is shown with that said, never hidden and never counted.
  *  Order: no-entry zones in effect, zones, buoys and lights, bridges; nearest first. */
 export function sortNotices(items, p, now = Date.now()) {
   const rank = (x) => (x.now.level === 'warn' ? 0 : x.kind === 'zone' ? 1 : x.kind === 'bridge' ? 3 : 2);
-  const all = (items || []).map((o) => {
-    const mi = o.pts ? Math.min(...o.pts.map(([lat, lon]) => miles(nm(p, { lat, lon })))) : null;
+  const from = [].concat(p), all = (items || []).map((o) => {
+    const mi = o.pts ? Math.min(...o.pts.flatMap(([lat, lon]) => from.map((q) => miles(nm(q, { lat, lon }))))) : null;
     return { ...o, now: noticeNow(o, now), mi, sure: o.sure && !(o.rough && Math.abs(mi - NEAR_MI) <= ROUGH_MI) }; // too rough to say which side of 5 miles it is on
   }).filter((x) => !x.now.gone)
     .sort((x, y) => rank(x) - rank(y) || (x.mi ?? 1e3) - (y.mi ?? 1e3) || (Date.parse(y.issued) || 0) - (Date.parse(x.issued) || 0));

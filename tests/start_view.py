@@ -1,11 +1,12 @@
-"""Pier 4 Beach as a starting view only (owner, Dec 27), on the real map with live NOAA and NWS data: the sheet follows the water in the middle
-of the map, a quick look around asks for one place and not for every place passed, no place's readings show under another's name, land
+"""Where the app starts, on the real map with live NOAA and NWS data. With no place chosen (owner, Dec 28: "Give users the choice"): the harbor,
+and a sheet that asks. With one, here Pier 4 Beach: it is a starting view only (owner, Dec 27), the sheet follows the water in the middle of the map, a quick look around asks for one place and not for every place passed, no place's readings show under another's name, land
 and water beyond the app's range are handled, and something tapped stays. Usage: python3 tests/start_view.py (needs network)"""
-import asyncio, sys
+import asyncio, json, pathlib, sys, time, urllib.request
 from playwright.async_api import async_playwright
 from live import open_app
 
 HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.30], [-73.8900, 41.1500]
+OUT = pathlib.Path('tests/out/arrows')
 bad = []
 def ok(name, good, seen=''):
     print(('PASS ' if good else 'FAIL ') + name + (f'  [{seen}]' if seen != '' else ''), flush=True)
@@ -17,12 +18,34 @@ MOVE = "([c,z,ms])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveen
 # every change of the sheet, with whether the new place's own forecast was in when it showed
 WATCH = """()=>{const M=window.__mwt,look=()=>{const S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),q=(s)=>(document.querySelector(s)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim(),o={name:q('#loc-name'),want:p.name,sub:q('#loc-sub'),wantSub:p.sub||'',wx:!!S.wx[k],wind:q('#readings [data-go=wind]')},s=JSON.stringify(o);if(s!==window.__last){window.__last=s;window.__seen.push(o)}requestAnimationFrame(look)};window.__seen=[];if(!window.__on){window.__on=1;look()}}"""
 
+ASKS = "()=>{const S=window.__mwt.S,on=(s)=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0};return {asks:on('#loc-ask')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings'),ret:on('#c-ret'),ref:S.ref.id,zoom:window.__mwt.getMap().getZoom(),alerts:Array.isArray(S.alerts)?S.alerts.map(a=>a.event):S.alerts,whole:!!S.alertsAt&&!S.alertsMissed,arrows:document.querySelectorAll('.mk.cur:not(.off)').length}}"
+
+async def nobody_chose(b):
+    """No place chosen: nothing is read for one, alerts are NWS's own for all the zones, and the sheet follows only once zoomed in."""
+    ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
+    asked = []; pg.on('request', lambda r: asked.append(r.url)); await open_app(pg, 15000, place=False); s = await pg.evaluate(ASKS); print(s); OUT.mkdir(parents=True, exist_ok=True); await pg.screenshot(path=OUT / 'start-harbor.png')
+    ok('no place chosen: the harbor, with current arrows, and the sheet asks', s['asks'] and s['ref'] == 'harbor' and s['zoom'] == 10 and not s['ret'] and s['arrows'] >= 15, f"{s['arrows']} arrows")
+    pts = {u.split('/points/')[1] for u in asked if '/points/' in u}; ok('NWS is asked for no launch', not any('40.7' in x for x in pts) and not [u for u in asked if 'point=' in u and '/alerts/' in u], sorted(pts))
+    # the one request for every zone, against NWS asked zone by zone
+    one = next(u for u in asked if '/alerts/active' in u); zones = one.split('zone=')[1].split('&')[0].replace('%2C', ',').split(',')
+    def nws(z):
+        for k in range(3):
+            try: return {f['properties']['id'] for f in json.load(urllib.request.urlopen(urllib.request.Request(f'https://api.weather.gov/alerts/active?zone={z}&status=actual', headers={'User-Agent': 'app-test', 'Accept': 'application/geo+json'}), timeout=30))['features']}
+            except Exception as e: err = e; time.sleep(3)
+        raise err
+    each = set().union(*[nws(z) for z in zones]); every = nws(','.join(zones)); app = await pg.evaluate("window.__mwt.S.alerts&&window.__mwt.S.alerts.length")
+    ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
+    await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
+    await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')
+    ok('zoomed in, the sheet reads the water there', not a['asks'] and s['name'] == 'Hudson River' and s['wx'] and 'kt' in s['current'] and 'ft' in s['tide'] and not a['ret'], s['name'] + ' · ' + s['sub'])
+    await pg.evaluate(MOVE, [HUDSON, 10.6, 600]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('zoomed out, it asks again', s['asks'], s); await ctx.close()
+
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: bad.append('page error ' + str(e)) or print('FAIL page error', e))
+        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); await nobody_chose(b); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: bad.append('page error ' + str(e)) or print('FAIL page error', e))
         asked = []; pg.on('request', lambda r: asked.append(r.url) if any(h in r.url for h in ('api.weather.gov', 'tidesandcurrents.noaa.gov', 'open-meteo.com')) else None)
         await open_app(pg, 9000); await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(2500); s = await pg.evaluate(SHEET); print(s)
-        ok('the app opens on Pier 4 Beach, with the arrow button off', s['name'] == 'Pier 4 Beach' and s['ret'] == 'at', s['name'])
+        ok('with Pier 4 Beach chosen the app opens there, with the arrow button off', s['name'] == 'Pier 4 Beach' and s['ret'] == 'at', s['name'])
         await pg.evaluate(WATCH); await pg.evaluate("window.__mwt.set({t:Math.ceil(Date.now()/9e5)*9e5+36e5*3})"); t0 = await pg.evaluate("window.__mwt.S.t")
         await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); print(s); hud = s
         ok('on the Hudson the sheet reads Hudson River, near a launch', s['name'] == 'Hudson River' and s['sub'].startswith('Near ') and s['ret'] == 'away', s['name'] + ' · ' + s['sub'])

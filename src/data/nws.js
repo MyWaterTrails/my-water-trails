@@ -114,7 +114,12 @@ export const alertEnded = (a, now = Date.now()) => Date.parse(a.ends) <= now;
  *  false when any lookup failed: an alert missing from that answer may still be in force. Returns {list, complete}. */
 export async function alerts(lat, lon, zones = []) {
   const at = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const asks = [`point=${at}`, ...zones.filter((z) => /^[A-Z]{2}Z\d{3}$/.test(z)).map((z) => `zone=${z}`)];
+  return activeAlerts([`point=${at}`, ...zones.filter((z) => /^[A-Z]{2}Z\d{3}$/.test(z)).map((z) => `zone=${z}`)]);
+}
+/** Active alerts for all New York City waters: every shore and marine zone the app's launches are in, and the five counties. Used until a
+ *  place is chosen. NWS takes the whole list in one request. */
+export const alertsNYC = () => activeAlerts([`zone=${[...NYC_CODES].sort().join(',')}`]);
+async function activeAlerts(asks) {
   const got = await Promise.allSettled(asks.map((q) => getJSON(`https://api.weather.gov/alerts/active?${q}&status=actual`, NWS)));
   const ok = got.filter((x) => x.status === 'fulfilled' && Array.isArray(x.value?.features)).map((x) => x.value.features);
   if (!ok.length) throw new Error('Missing NWS alert collection');

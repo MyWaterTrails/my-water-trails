@@ -1,7 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -64,6 +64,7 @@ export function initExpanded(actions) {
 }
 
 export function renderExpanded(force) {
+  if (asking()) { sig = null; $('#exp').innerHTML = ''; return; } // no place, no conditions
   if (S.sheet !== 'expanded' && innerWidth < 900) return;
   const p = loc(), st = primaryStation(p), nt = nearestTide(p), w = wxFor(p), wv = wavesFor(p);
   if (wv === undefined) ensureWaves(p);
@@ -599,7 +600,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   if (w && S.tempObs && S.day === 0) li.push(`Today's high and low: hours before the NWS forecast begins use air temperature measured at NWS ${esc(S.tempObs.name)} (${S.tempObs.id}), ${S.tempObs.dist.toFixed(1)} nmi away. Feels like is the NWS apparent temperature.`);
   if (w) li.push('Rain amounts: NWS forecasts rain for periods of several hours (often 6). Hourly amounts here are the period total shared evenly across its hours, so they are estimates; the day total adds them up. A dash means NWS gave no amount, which is not the same as no rain.');
   if (S.windObs && S.windObs.rows) {
-    const o = S.windObs, who = o.kind === 'nws' ? `NWS ${o.name} (${o.id})` : `NOAA ${o.name}`, far = Number.isFinite(o.dist) ? `, ${o.dist.toFixed(1)} nmi from ${esc(spotName(S.ref))}` : '';
+    const o = S.windObs, who = o.kind === 'nws' ? `NWS ${o.name} (${o.id})` : `NOAA ${o.name}`, far = Number.isFinite(o.dist) && hasPlace() ? `, ${o.dist.toFixed(1)} nmi from ${esc(spotName(S.ref))}` : '';
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
     li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
@@ -609,13 +610,18 @@ function sourcesHTML(p, st, nt, w, wv) {
   const wh = wavesFor(p);
   if (wh && wh.src === 'om') li.push(`Waves here (chart): Open-Meteo Marine API, best-match wave models (NOAA GFS-Wave, DWD, ECMWF and others), the nearest sea cell (${wh.at.lat.toFixed(3)}, ${wh.at.lon.toFixed(3)}), ${wh.at.dist.toFixed(1)} nmi ${card(wh.at.dir)}. Model values on a grid of several kilometres, so narrow waterways and sheltered shore are not resolved. Swell and wind waves are shown separately. Weather data by Open-Meteo.com (CC BY 4.0), free for non-commercial use.`);
   if (ov) li.push(`Outside the harbor: NWS gridded wave forecast at the harbor entrance (near buoy 44065), every 3 hours. Height is the significant wave height. Wave Energy (kJ) is 1.962 × height² (m) × period² (s); it is a deep-water figure.`);
-  if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point), ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(spotName(S.ref))}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
+  if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point)${hasPlace() ? `, ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(spotName(S.ref))}` : ''}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
   li.push('Between stations, arrows show the NOAA harbor model. Some station speeds are estimated between published events.');
   if (w) li.push('Wind is named by the direction it comes from. Rain (in) is the NWS amount per forecast period, spread evenly by hour; a dash means no forecast value, not zero.');
   li.push('Sunset and sunrise: calculated from the sun position.');
   li.push('Moon: calculated (Meeus, Astronomical Algorithms), about a minute from the U.S. Naval Observatory. Full and new moon bring the month\'s largest tides and strongest currents (spring tides), most of all when the moon is also closest to Earth.');
+  return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    ${glossaryHTML(`<h3 class="acch">Sources</h3><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul>`)}</details><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
+}
+/** The map key and the glossary, with the sources of one place between them where there is a place. */
+export function glossaryHTML(sources = '') {
   // Data, Sources & Glossary (decision, Dec 19): map key, sources and terms in one place; collapsed by default and
   // the safety line stays visible (decision, Dec 17). The map key moved here from the Layers panel.
   const place = (k, n) => `<span><span class="pmk place ${k}"><i></i></span>${n}</span>`;
@@ -637,10 +643,9 @@ function sourcesHTML(p, st, nt, w, wv) {
     ['Wave Energy (kJ)', 'The energy in one wavelength per metre of wave crest. It grows with height squared and period squared, so a long-period swell carries far more energy than a short chop of the same height.'],
     ['Warning, Watch, Advisory, Statement', 'NWS alert types. A Warning is the most serious, a Statement is information.'],
   ];
-  return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-    <h3 class="acch">Map key</h3>${key}
-    <h3 class="acch">Sources</h3><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <h3 class="acch">Glossary</h3><dl class="gloss">${G.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
+  return `<h3 class="acch">Map key</h3>${key}
+    ${sources}
+    <h3 class="acch">Glossary</h3><dl class="gloss">${G.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
 }
 
 // ---------------- charts ----------------

@@ -1,7 +1,9 @@
 """Is every current arrow what NOAA publishes? (MWT-042). Reads speed, direction and position off the arrows the built app
 draws, at Now and at the next Max Flood, Slack and Max Ebb at Brooklyn Bridge, and compares them with a separate request to
 NOAA (vel_type speed_dir) and with NOAA's harbor model at the nearest cell. Changes nothing in the app.
-NOAA gives speed and direction every 6 minutes at its main (harmonic) stations. At the others it publishes only Slack and Max,
+NOAA gives speed and direction at its main (harmonic) stations for any minute. They are asked for by the minute, so an arrow is held
+against NOAA's own value for that very minute: near a Slack the direction turns 20 degrees in 3 minutes, and the closest of the
+6-minute rows is then not the value for the time shown (Hell Gate, Dec 28, 1:15 PM). At the others it publishes only Slack and Max,
 so this script works out the time between them itself, by NOAA's Table 3 method, from its own request. Any difference fails.
 Usage: python3 tests/station_check.py   (needs network)"""
 import asyncio, base64, datetime as dt, json, math, pathlib, sys, time, urllib.parse, urllib.request
@@ -30,10 +32,10 @@ def get(url, tries=3):
             time.sleep(3)
 
 def noaa(s, t0):
-    """NOAA's own speed and direction every 6 minutes, or None where NOAA only publishes Slack and Max."""
-    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0).strftime('%Y%m%d'), 'range': '60', 'interval': '6', 'vel_type': 'speed_dir', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
+    """NOAA's own speed and direction for every minute, or None where NOAA only publishes Slack and Max."""
+    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0).strftime('%Y%m%d'), 'range': '39', 'interval': '1', 'vel_type': 'speed_dir', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
     if s.get('bin') is not None: q['bin'] = s['bin']
-    for q['range'] in ('66', '67', '68'):  # a length nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
+    for q['range'] in ('39', '40', '41'):  # a length nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
         cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
         if not isinstance(cp, list): return None
         if cp and 'Speed' in cp[0]: break
@@ -110,7 +112,7 @@ async def main():
         for k, t in times.items():
             r = rec.get(k); a = None if not r else (0.0 if r.get('shape') == 'bar' else float(r['text'].replace('<', '').split()[0]), r.get('dir'), r.get('shape'))
             o = None
-            if ref: j = min(ref, key=lambda x: abs(x - t)); o = ref[j] if abs(j - t) <= 180000 else None
+            if ref: j = min(ref, key=lambda x: abs(x - t)); o = ref[j] if abs(j - t) <= 30000 else None
             m = model(M, s, t); row.append(f'{k}: app {a and (a[0], a[1])} NOAA {o} model {m}')
             if a and a[2] != 'bar' and not turn(r['turn'], a[1]) <= 0.5: wrong.append(f"{s['name']} {k}: drawn at {r['turn']} degrees, label says {a[1]}")
             if not a and ref: wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")

@@ -39,6 +39,11 @@ export function refOfWaterway(w) {
   const p = pool.map((a) => ({ a, d: pool.reduce((s, b) => s + nm(a, b), 0) })).sort((x, y) => x.d - y.d)[0].a;
   return { kind: 'waterway', id: p.id, name: w.name, sub: `Near ${p.name}`, spot: p.name, lat: p.lat, lon: p.lon, zoom: 12 };
 }
+/** No place chosen yet: the whole harbor, with nobody's launch picked for them (owner, Dec 28: "Give users the choice"). The map opens on
+ *  its middle, zoomed out, and the sheet asks where. It is never kept, and no reading is ever asked for or shown for it. */
+export const HARBOR = { kind: 'harbor', id: 'harbor', name: 'New York City waters', sub: '', lat: 40.70, lon: -73.965, zoom: 10 };
+/** Zoomed in this far without a place chosen, the sheet follows the water in the middle of the map. */
+export const FOLLOW_ZOOM = 12;
 /** The starting place as kept on the phone, and back. Only a name from the app's own list is ever kept, never a position. */
 export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.id);
 export function refFromKey(key, places) {

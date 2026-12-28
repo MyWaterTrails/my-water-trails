@@ -1,7 +1,8 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
 // first visit only. After that the app opens at the last place, and tapping the place's name on the sheet opens the search again.
+// The app never picks a place (owner, Dec 28: "Give users the choice"): after Skip the map opens on the harbor and the sheet asks.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
-import { S, PLACES, placeCat, placeTypeName } from '../store.js';
+import { S, PLACES, placeCat, placeTypeName, asking } from '../store.js';
 import { searchPlaces, refOfPlace, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
 import { findYou, followYou } from '../you.js';
 import { ART, LAND, artXY } from '../data/harborArt.js';
@@ -43,22 +44,35 @@ export function openIntro() {
   if (!dlg.showModal || (location.hash && location.hash !== '#explore')) return;
   first = true; open('ask');
 }
-export function openSearch() { first = false; open('search'); }
+export function openSearch() { stop(); first = false; open('search'); }
 function open(s) { note = null; typed = ''; step = s; if (!dlg.open) dlg.showModal(); show(s); }
 function back() { stop(); if (step === 'search' && first) show('ask'); else dlg.close(); }
 function stop() { if (finding) { const f = finding; finding = null; f.stop(); } }
-function choose(ref) { stop(); act.choose(ref); dlg.close(); $('#loc-open')?.offsetParent && $('#loc-open').focus({ preventScroll: true, focusVisible: false }); }
+function choose(ref) { stop(); act.choose(ref); if (dlg.open) dlg.close(); $('#loc-open')?.offsetParent && $('#loc-open').focus({ preventScroll: true, focusVisible: false }); }
 
 async function locate() {
   if (finding) return;
   note = null; const mine = finding = findYou(); draw(); const r = await mine.done;
   if (finding !== mine) return; finding = null; // left while the phone was looking: nothing opens by itself
+  if (arrived(r)) return;
+  draw(); $('#in-note')?.focus();
+}
+/** "Use my location" on the sheet, while it asks. The question's own screen opens only to say why it did not work. */
+export async function locateHere(busy) {
+  if (finding) return;
+  note = null; const mine = finding = findYou(); busy(true); const r = await mine.done; busy(false);
+  if (finding !== mine) return; finding = null;
+  if (!asking() || arrived(r)) return; // a place was chosen meanwhile: it stays
+  const why = note; first = true; open('ask'); note = why; draw(); $('#in-note')?.focus();
+}
+/** Opens the launch closest to a position the phone gave. False when there is none in the app's area, with the message in `note`. */
+function arrived(r) {
   if (r.you) {
     const c = closestLaunch(PLACES, r.you);
-    if (c.d <= AREA_NM) { followYou(r.you); choose(refOfPlace(c.p)); return; }
+    if (c.d <= AREA_NM) { followYou(r.you); choose(refOfPlace(c.p)); return true; }
     note = 'far';
   } else note = r.error;
-  draw(); $('#in-note')?.focus();
+  return false;
 }
 
 const noteHTML = () => { const [t, text, icon, again] = NOTES[note]; return `<div class="in-note" id="in-note" tabindex="-1">${I[icon]}<div><b>${t}</b><p>${text}</p>${again ? '<button class="in-again" data-a="locate">Try again</button>' : ''}</div></div>`; };
