@@ -102,6 +102,11 @@ async def main():
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
                 line.append(f"{utc(t - 5 * 3600000):%a %H:%M} {ok}/{m} (model {c['model']})")
             print(f'DAY {d}: {first} arrows at once, {best} after {sec} s |', ' | '.join(line))
+        # where they differ, both sides in full, and NOAA asked twice more: is it the app, or two different replies from NOAA?
+        for name in sorted({w.split(' EST, ')[1].split(':')[0] + '|' + w.split(',')[0].split()[1] for w in wrong if ' EST, ' in w})[:4]:
+            s = next(x for x in st if x['name'] == name.split('|')[0]); d = int(name.split('|')[1]); t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); show = lambda ev: ' '.join(f'{utc(x):%d %H:%M} {k} {v:.2f}' for x, k, v in ev if t0 - 43200000 < x < t0 + 129600000)
+            print(f'  {s["name"]} {s["id"]}, day {d}, UTC'); print('    app :', show(await pg.evaluate("i=>(window.__mwt.S.cev[i]||[]).map(e=>[e.t,e.ty,Math.abs(e.v??0)])", s['id'])))
+            for who, pub in (('NOAA', pubs[(s['id'], d if d > 4 else 'row')]), ('again', published(s, t0, 1 if d > 4 else 6)), ('again', published(s, t0, 2))): print(f'    {who}:', show([(x, k, v) for x, k, v, _ in pub[0]]) if pub else 'no reply')
         # the other way round: an area first looked at on a later date, then Today again
         pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-74.0, 40.70], 13, 5000); await pick(pg, 3); await jump(pg, [-73.99, 40.70], 10, 45000)
         c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0); print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
