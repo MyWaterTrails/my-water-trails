@@ -41,7 +41,8 @@ async def main():
         ok(f'the position is in none of the {len(pg.sent)} requests to {len(hosts)} services', not hit and len(hosts) > 4, hit[:2] or hosts); await ctx.close()
         ctx, pg = await visit(None); await pg.click('[data-a=enter]'); await pg.keyboard.type('Hud'); await pg.wait_for_timeout(400); await shot(pg, 'intro-4-search')
         await pg.click('[data-water]'); s = await ready(pg); await shot(pg, 'intro-5-hudson-river', True); ok('the Hudson River opens on the Hudson, with a launch named', s['name'] == 'Hudson River' and s['sub'].startswith('Near Pier') and s['zoom'] == 12 and all(any(c.isdigit() for c in x) for x in s['v']), s['sub'])
-        await pg.click('#loc-open'); await pg.keyboard.type('pier 96'); await pg.keyboard.press('Enter'); s = await ready(pg); await shot(pg, 'intro-6-place'); ok('and Pier 96 on Pier 96', s['name'] == 'Pier 96 kayak dock' and s['zoom'] == 13.6 and s['dots'] == 0); await ctx.close(); await b.close()
+        await pg.click('#loc-open'); await pg.keyboard.type('pier 96'); await pg.keyboard.press('Enter'); s = await ready(pg); await shot(pg, 'intro-6-place'); ok('and Pier 96 on Pier 96', s['name'] == 'Pier 96 kayak dock' and s['zoom'] == 13.6 and s['dots'] == 0); await ctx.close()
+        ctx, pg = await visit(None); await pg.click('[data-a=skip]'); s = await ready(pg, 14000); await shot(pg, 'intro-7-skipped', True); ok('Skip opens the harbor and picks no place', s['zoom'] == 10 and await pg.is_visible('#ask-loc') and not await pg.is_visible('#c-ret'), s['zoom']); await ctx.close(); await b.close()
     print(f'{len(bad)} failed: {bad}' if bad else 'all checks passed'); sys.exit(1 if bad else 0)
 
 asyncio.run(main())
