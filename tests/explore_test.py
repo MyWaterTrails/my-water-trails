@@ -284,7 +284,7 @@ async def checks(p, w, h, dpr):
     await setS("{weatherView:'charts',atmoTab:'wind'}"); await pg.wait_for_timeout(500)
     await ev("document.querySelector('#ch-wind svg.chart').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200)
     wb = await ev("(()=>{const r=document.querySelector('#ch-wind svg.chart').getBoundingClientRect();return [r.left+r.width*0.8,r.top+r.height*0.6]})()")
-    # touching the chart shows the hour in the header above it; lifting the finger brings the day back (owner, Dec 27)
+    # touching the chart shows the hour in the header above it; lifting the finger brings the day back (decision, Dec 27)
     await pg.mouse.move(wb[0], wb[1]); await pg.mouse.down(); await pg.wait_for_timeout(200)
     wt = await ev("(()=>{const t=document.querySelector('#g-weather .readout.touch');return t?[...t.children].map(c=>c.textContent.replace(/\\s+/g,' ').trim()).join('|'):''})()")
     ok(f'{tag} wind header while touching: hour, speed and compass point, gusts, measured or forecast, no "from"', bool(re.fullmatch(r'\d{1,2} (AM|PM)\|\d+ (kt|mph) [NSEW]{1,3}\|(Gusts \d+ (kt|mph)|No gusts) · (Measured|Forecast)', wt)), wt)
@@ -308,7 +308,7 @@ async def checks(p, w, h, dpr):
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const g=S.wx[k].g;S.wx[k]._q=g.qpf;S.wx[k]._p=g.pop;S.wx[k]._t=S.wx[k].text;g.qpf=new Map();g.pop=new Map([...g.pop].map(([t])=>[t,60]));S.wx[k].text=[];}})()")
     await setS("{atmoTab:'precip'}"); await pg.wait_for_timeout(500)
     rl = await ev("(document.querySelector('#g-weather .readout')||{}).innerText||''")
-    ok(f'{tag} rain: 60% chance with no amount says amount not available, never 0.00 in', 'Amount not available' in rl and '0.00' not in rl and '60%' in rl, rl)
+    ok(f'{tag} rain: 60% chance with no amount leads with the chance and shows no amount, never 0.00 in', '0.00' not in rl and '60' in rl and 'inches' not in rl, rl)
     await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(500)
     ic = await ev("[...document.querySelectorAll('#g-weather .hstrip svg')].map(e=>e.getAttribute('aria-label'))")
     ok(f'{tag} weather: missing description shows a neutral icon labelled not available, never sun', bool(ic) and all(x == 'Weather description not available' for x in ic), str(ic[:3]))
@@ -549,7 +549,7 @@ async def review_checks(p):
     }window.__mwt.set({atmoTab:'rain'})}""")
     await pg.wait_for_timeout(600)
     rain = ' '.join((await pg.inner_text('#g-weather')).split())
-    ok('Separate rain windows', 'around 9 AM and around 5 PM' in rain and '0.20 in' in rain, rain[-120:])
+    ok('Rain summary: chance and amount in the header, no start or end times (decision, Dec 27 and 28)', 'chance of precipitation' in rain and 'About 0.2 inches possible' in rain and 'around' not in rain, rain[-160:])
     calls = []
     async def alerts(route):
         calls.append(route.request.url)
