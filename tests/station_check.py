@@ -75,6 +75,8 @@ def model(M, s, t):
     a, b = uv(k), uv(k + 1); u, v = [(1 - f) * a[n] + f * b[n] for n in (0, 1)]
     return round(math.hypot(u, v), 2), round(math.degrees(math.atan2(u, v)) % 360), round(best[0], 2)
 
+# stations whose request for the shown day failed, but for those NOAA says it has no predictions for
+FAILED = "()=>{const M=window.__mwt,S=M.S,f=M.dayStart(S.day);return S.cst.filter(s=>S.dload['c'+s.id+'|'+f]==='error'&&!/not available from the requested station/.test(S.cfail[s.id]||'')).map(s=>s.id+' '+s.name+': '+S.cfail[s.id])}"
 # every station the test finds without an arrow: what the app holds for it, and every arrow whose name starts the same way
 WHY = """(ids)=>{const M=window.__mwt,S=M.S,m=M.getMap(),box=m.getContainer().getBoundingClientRect(),T=M.S.t??Date.now();return ids.map(id=>{const s=S.cst.find(x=>x.id===id),q=m.project([s.lon,s.lat]),ser=S.cser[id]||[],six=s.name.split(',')[0].slice(0,6);
   return {id,name:s.name,at:[Math.round(q.x),Math.round(q.y)],state:Object.fromEntries(Object.entries(S.dload).filter(([k])=>k.startsWith('c'+id+'|'))),fail:S.cfail[id]||null,gone:S.cgone[id]||null,events:(S.cev[id]||[]).length,series:ser.length,first:ser.length?new Date(ser[0].t).toISOString():null,last:ser.length?new Date(ser[ser.length-1].t).toISOString():null,shown:new Date(T).toISOString(),
@@ -97,7 +99,7 @@ async def start(times):
     sys.exit(1 if lost else 0)
 
 async def main():
-    errs = []
+    errs, unsaid = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -119,6 +121,13 @@ async def main():
             # NOAA can take a while for one station: read the map once every station has its answer. A station still without an arrow then is a fault
             try: await pg.wait_for_function("!Object.values(window.__mwt.S.dload).includes('loading')", timeout=60000)
             except Exception: print('STILL LOADING after a minute:', await pg.evaluate("Object.entries(window.__mwt.S.dload).filter(x=>x[1]==='loading').map(x=>x[0])"))
+            # a request NOAA did not answer: the app must say that a station is missing, and asks again after 45 seconds. Its arrow is judged after that
+            late = await pg.evaluate(FAILED)
+            if late:
+                says = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText})()"); print(f'NOT ANSWERED BY NOAA, {k}:', late, '| the app says:', says)
+                if 'could not be' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
+                try: await pg.wait_for_function(f'!({FAILED})().length', timeout=75000)
+                except Exception: print('  still not answered:', await pg.evaluate(FAILED))
             if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
         await pg.evaluate(AT, None); moved, far = {}, {}
@@ -131,7 +140,7 @@ async def main():
             moved[i] = next((r for r in await pg.evaluate(READ) if r['id'] == i), None)
         await b.close()
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
-    n = slacks = none = 0; dv, dd = [], []; wrong = []
+    n = slacks = none = 0; dv, dd = [], []; wrong = unsaid
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
         s = st[i]; ref = noaa(s, min(times.values())); hevs = noaa_events(s, min(times.values())); evs = None if ref else hevs; row = []
         for k, t in times.items():
