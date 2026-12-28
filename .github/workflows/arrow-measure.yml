@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [speed 1, speed 2]
+        check: [survey 0 10, survey 1 10, survey 2 10, survey 3 10, survey 4 10, survey 5 10, survey 6 10, survey 7 10, survey 8 10, survey 9 10]
     steps:
       - uses: actions/checkout@v4
         with:
