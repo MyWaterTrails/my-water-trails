@@ -96,7 +96,8 @@ export function initMap(status, fails = 0) {
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
   watch = setInterval(() => { if (came === seen || came === 0) fail(); seen = came; }, 30e3); // came: how much of the map has arrived
   map.on('styledata', () => { came++; }); map.on('sourcedata', (e) => { if (e.tile && e.tile.state === 'loaded') { came++; lost = -1; } else if (e.sourceDataType === 'metadata') came++; });
-  map.on('error', (e) => { if (ready || over) return; if (e.tile) { if (lost >= 0) lost++; } else if (!map.getStyle() || e.sourceId === 'openmaptiles') fail(); });
+  // a lost tile redraws nothing, and the library reports "load" only while drawing, so it is asked to draw
+  map.on('error', (e) => { if (ready || over) return; if (e.tile) { if (lost >= 0) lost++; map.triggerRepaint(); } else if (!map.getStyle() || e.sourceId === 'openmaptiles') fail(); });
   map.on('load', () => {
     if (over) return; if (lost > 0) { fail(); return; } // every tile of the street map was lost: not a map
     clearInterval(watch); ready = true; status(null); restyle();
