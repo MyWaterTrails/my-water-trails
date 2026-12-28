@@ -178,19 +178,45 @@ function weatherHTML(p, w) {
     const { cut: ff, obs: ob } = windSplit(g, hrs, dayStart());
     const ws = [...ob.map((o) => windV(o.w)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.wind, t)))].filter((v) => v != null);
     const gs = [...ob.map((o) => windV(o.gu)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.gust, t)))].filter((v) => v != null);
-    const sum = ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} ${windU()}` : 'No wind forecast for this day';
-    const gsum = gs.length ? `Gusts up to ${Math.round(Math.max(...gs))} ${windU()}` : '';
-    panel = `<div class="readout wsum" data-sum="${esc(sum)}" data-gust="${esc(gsum)}"></div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows: where the wind blows</span></div><p class="wline" hidden></p>`;
+    const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws));
+    const key = ws.length ? keyHTML(lo === hi ? lo : `${lo}–${hi}`, windU(), gs.length ? `Gusts up to ${Math.round(Math.max(...gs))} ${windU()}` : 'No gusts forecast') : keyHTML('—', '', 'No wind forecast for this day');
+    panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows: where the wind blows</span></div><p class="wline" hidden></p>`;
   } else if (S.atmoTab === 'weather') {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;
     const temps = hrs.map((h) => tempAt(g, h)).filter((v) => v != null), tx = textAt(w, t), fl = valueAt(g.feels, t);
-    panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || 'Description not available')}</div>${fl != null ? `<div class="sub" style="margin-top:2px">Feels like ${Math.round(fl)}°F</div>` : ''}</div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Today' : esc(weekday(dayStart()))}</div></div>
-      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
+    const tt = tempAt(g, t), hl = temps.length ? `H ${Math.round(Math.max(...temps))}° L ${Math.round(Math.min(...temps))}°` : '', ic = svgSm(wxIcon(tx?.text, isDayAt(t)), 26);
+    const sub = [esc(tx?.text || 'Description not available'), hl, fl != null && S.day === 0 ? `Feels like ${Math.round(fl)}°` : ''].filter(Boolean).join(' · ');
+    // today leads with the temperature now; other days with the day's high and low, as a forecast has no single "now"
+    panel = `<div class="readout wxhead">${S.day === 0 && tt != null ? keyHTML(`${Math.round(tt)}`, `°F ${ic}`, sub) : keyHTML(hl || '—', ic, [esc(tx?.text || 'Description not available'), 'midday'].join(' · '))}</div>
+      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); const isNow = S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR, pp = valueAt(g.pop, h);
+        // chance shows under the icon only from 20%, the lowest chance NWS puts into words; the List keeps every figure
+        return `<div class="${isNow ? 'now' : ''}"><span class="t">${isNow ? 'Now' : hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="p">${pp != null && pp >= 20 ? Math.round(pp) + '%' : ''}</span><span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span></div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
     const rn = rainNow(loc(), w);
-    panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rn ? `<p class="wline">${esc(rn.head)}.${rn.sub ? ' ' + esc(rn.sub.replace(/^./, (c) => c.toUpperCase())) + '.' : ''}</p>` + `<p class="nowsrc">${rn.src}</p>` : rainSummary(w)}`;
+    const key = rainKey(w), wet = keyHrs().filter((h) => (valueAt(g.qpf, h) ?? 0) > 0.004 || (valueAt(g.pop, h) ?? 0) >= 30);
+    // the header carries amount and chance; below, only what is falling now and when rain is possible (nothing twice)
+    const when = wet.length ? `Rain possible ${rainWindows(wet)}.` : '';
+    const nowLine = rn ? (rn.lead === 'radar' ? `${esc(rn.head)} now.` : rn.lead === 'station' ? `${esc(rn.head)}.` : (/this hour/i.test(rn.head) ? `${esc(rn.head)}.` : `This hour: ${esc(rn.head)}.`)) : '';
+    panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span></div>${nowLine || when ? `<p class="wline">${[nowLine, when].filter(Boolean).join(' ')}</p>` : ''}${rn ? `<p class="nowsrc">${rn.src}</p>` : ''}`;
   }
   return head + `<div class="tabs-in" role="tablist" aria-label="Weather">${tabs}</div><section role="tabpanel">${panel}</section>`;
+}
+// Weather Conditions header (owner, Dec 27): the day's measure in large type, one qualifying line under it. Touching a
+// chart puts the hour there instead (time, value, line), and lifting the finger brings the day back.
+const keyHTML = (v, unit, sub) => `<span class="kt"></span><span class="kv">${v}${unit ? ` <small>${unit}</small>` : ''}</span><span class="ks">${sub || ''}</span>`;
+const hourHTML = (time, v, unit, sub) => `<span class="kt">${time}</span><span class="kv">${v}${unit ? ` <small>${unit}</small>` : ''}</span><span class="ks">${sub || ''}</span>`;
+const keyAttr = (html) => ` data-key="${esc(html)}"`;
+/** The hours a Weather Conditions header covers: today from this hour to midnight, other days the whole day. */
+const keyHrs = () => dayHrs().filter((h) => S.day > 0 || h >= nowHr());
+/** Precipitation header: expected amount and the highest chance over keyHrs. A missing hour is never counted as zero. */
+function rainKey(w) {
+  const g = w.g, hs = keyHrs(), qs = hs.map((h) => valueAt(g.qpf, h)), known = qs.filter((v) => v != null), sum = known.reduce((a, v) => a + v, 0);
+  const pops = hs.map((h) => valueAt(g.pop, h)).filter((v) => v != null), when = S.day === 0 ? 'Expected through midnight' : 'Expected for the day';
+  const top = pops.length ? Math.round(Math.max(...pops)) : null;
+  const chance = top == null ? ' · chance not available' : top === 0 ? ' · 0% chance' : ` · chance up to ${top}%`;
+  if (!known.length) return keyHTML('—', '', 'Amount not available' + chance);
+  const amt = (sum < 0.005 ? 0 : sum).toFixed(2);
+  return known.length < qs.length ? keyHTML('At least ' + amt, 'in', `${when}, ${qs.length - known.length} h not given${chance}`) : keyHTML(amt, 'in', when + chance);
 }
 // Summaries compare the current reading with subsequent hours on the selected date.
 const nowHr = () => Math.floor(Date.now() / HOUR) * HOUR;
@@ -626,7 +652,7 @@ function sourcesHTML(p, st, nt, w, wv) {
     ['Forecast', 'An NWS or NOAA model estimate for an area, updated through the day.'],
     ['Measured', 'Observed at a station at the time shown.'], ['Estimate', 'Filled from a model or between published times, not measured or predicted directly.'],
     ['Area reading', 'Conditions for a point you tapped on the water, from the nearest sources, each named.'],
-    ['Wind from', 'Wind is named by the direction it comes from. G13 kt is the strongest gust.'],
+    ['Wind from', 'Wind is named by the direction it comes from. G15 means gusts to 15 kt, a short burst above the steady wind.'],
     ['Significant wave height', 'The average of the highest third of waves. Some waves are taller.'],
     ['Period', 'Seconds between wave crests. Longer periods carry more energy.'],
     ['Wave Energy (kJ)', 'The energy in one wavelength per metre of wave crest. It grows with height squared and period squared, so a long-period swell carries far more energy than a short chop of the same height.'],
@@ -717,14 +743,18 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
     const mx = Math.max(10, Math.ceil(Math.max(0, ...all) / 5) * 5);
     const w0 = d0; timeChart(wc, { t0: w0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
       lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true }],
-      summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>${esc(wc.previousElementSibling.dataset.gust)}</span>`,
+      summary: () => wc.previousElementSibling.dataset.key || '',
+      // header while touching: hour, speed and direction, gusts, and whether it was measured or forecast
+      head: (t) => { const x = windAt(t); if (!x) return hourHTML(hourLabel(t), '—', '', 'No wind value for this hour');
+        const gu = x.gu != null && x.gu > x.v ? `Gusts ${Math.round(x.gu)} ${windU()}` : 'No gusts';
+        return hourHTML(hourLabel(t), Math.round(x.v), `${windU()}${x.dd != null ? ' ' + card(x.dd) : ''}`, `${gu} · ${t < firstF ? 'Measured' : 'Forecast'}`); },
       // bubble: time and value only, e.g. "5 kt SSW 210° G9 kt" (decisions, Dec 17 and 19)
       readout: (t) => { const x = windAt(t), curve = lerp(ws, t); if (!x) return { a: '—', v: curve };
         // gust in the G form (decision, Dec 19); fallback for an hour the station did not measure (NWS forecast)
         const gtx = x.gu != null && x.gu > x.v ? ` G${Math.round(Math.max(x.gu, x.v))} ${windU()}` : '';
         return { v: curve ?? x.v, a: `${Math.round(x.v)} ${windU()}${x.dd != null ? ' ' + card(x.dd) + ' ' + String(Math.round(x.dd)).padStart(3, '0') + '°' : ''}${gtx}` }; } });
     const svg = wc.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
-    for (let t = Math.ceil(w0 / (3 * HOUR)) * 3 * HOUR; t < d1; t += 3 * HOUR) { const x0 = windAt(t), dd = x0 && x0.dd; if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} ${44 + 18}) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
+    for (let t = w0 + HOUR; t < d1; t += 3 * HOUR) { const x0 = windAt(t), dd = x0 && x0.dd; if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 12) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
     const latest = S.day === 0 && S.windObs?.latest;
     const row = latest && S.windObs.rows?.[S.windObs.rows.length - 1];
     const lt = row && Date.now() - latest.t < 2 * HOUR ? { ...row, dir: latest.dir ?? row.dir } : null;
@@ -739,12 +769,17 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
     // bars are not read as percentages (decision, Dec 24). Tap label: "5 PM · 93%" over "Moderate", no rate.
     // Rain Now is stated once, in the summary below the chart (radar first, MWT-045); bar charts have no ring (owner, Dec 26)
     const g = w.g, hrs = dayHrs(), cap = rainBandPos;
-    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 3, yStep: 1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
+    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 3, yStep: 1, height: 200, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
       dots: [],
       aria: 'Expected rain by hour, in light, moderate and heavy bands',
       bars: [{ pts: hrs.map((t) => ({ t, v: cap(valueAt(g.qpf, t)) })), color: 'var(--line)', opacity: 0.85 }],
-      foot: hrs.filter((t) => (t - d0) % (3 * HOUR) === 0).map((t) => { const pp = valueAt(g.pop, t); return { t: t + HOUR / 2, text: pp == null ? '' : Math.round(pp) + '%' }; }),
-      summary: () => '',
+      // chance at each time label, under it (owner, Dec 27); an hour without a chance stays blank, never 0%
+      foot: hrs.filter((t) => (t - d0) % (6 * HOUR) === 0).map((t) => { const pp = S.day === 0 && t + HOUR <= now ? null : valueAt(g.pop, t); return { t, text: pp == null ? '' : Math.round(pp) + '%' }; }), // past hours of today: no chance
+      footLabel: 'Chance',
+      summary: () => rc.previousElementSibling.dataset.key || '',
+      head: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t), name = rainIntensity(q);
+        const v = name == null ? 'Not available' : name === 'No rain' ? name : name + ' rain';
+        return hourHTML(hourLabel(t), v, '', [pp != null ? Math.round(pp) + '% chance' : 'Chance not available', q != null && q >= 0.005 ? q.toFixed(2) + ' in' : ''].filter(Boolean).join(' · ')); },
       readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t), name = rainIntensity(q);
         return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }

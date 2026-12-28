@@ -22,7 +22,8 @@ async def tip_at(pg, hours_ahead):
     svg = pg.locator('#ch-rain svg')
     await svg.focus(); await pg.keyboard.press('Home')
     for _ in range(steps): await pg.keyboard.press('ArrowRight')
-    return (await pg.evaluate("(()=>{const t=document.querySelector('#ch-rain .ctip');return t&&!t.hidden?t.innerText:''})()")).replace('\u202f', ' ')
+    # touching (or the arrow keys) shows the hour in the header above the chart (owner, Dec 27)
+    return (await pg.evaluate("(()=>{const t=document.querySelector('#g-weather .readout.touch');return t?t.innerText:''})()")).replace('\u202f', ' ')
 
 async def open_rain(b, nbm):
     ctx = await b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, timezone_id='America/New_York')
@@ -42,16 +43,16 @@ async def main():
         # this test, rain Now falls back to this hour's forecast, labelled as such (MWT-045)
         summ = await pg.evaluate("document.querySelector('#ch-rain').parentElement.innerText")
         t1, t2, t3 = await tip_at(pg, 1), await tip_at(pg, 2), await tip_at(pg, 3)
-        check('blend hour with 0.18 in reads Moderate, its own 60% chance', t1.endswith('· 60%\nModerate'), t1)
-        check('blend hour with 0.45 in reads Heavy, 90% chance', t2.endswith('· 90%\nHeavy'), t2)
-        check('blend hour with no rain reads No rain, 10% chance', t3.endswith('· 10%\nNo rain'), t3)
+        check('blend hour with 0.18 in reads Moderate, its own 60% chance', 'Moderate rain' in t1 and '60% chance' in t1 and '0.18 in' in t1, t1)
+        check('blend hour with 0.45 in reads Heavy, 90% chance', 'Heavy rain' in t2 and '90% chance' in t2, t2)
+        check('blend hour with no rain reads No rain, 10% chance', 'No rain' in t3 and '10% chance' in t3, t3)
         check('this hour uses the blend (Light, 30%), source says Forecast: NOAA blend', 'Light rain this hour, 30% chance' in summ and 'Forecast: NOAA blend' in summ, summ[:200])
         check('no page errors with the blend', not errs, errs)
         await ctx.close()
         # 2. Blend run too old (8 hours): the NWS grid is kept
         ctx, pg, errs = await open_rain(b, F.nbm_fixture(run_age_h=8))
         t1 = await tip_at(pg, 1)
-        check('an 8-hour-old blend is not used', not t1.endswith('· 60%\nModerate'), t1)
+        check('an 8-hour-old blend is not used', not ('Moderate rain' in t1 and '60% chance' in t1), t1)
         await ctx.close()
         # 3. No blend file at all: the chart still works from the NWS grid
         ctx, pg, errs = await open_rain(b, None)

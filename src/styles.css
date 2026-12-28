@@ -467,4 +467,13 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .chart text.bandname{font-size:11px;font-weight:500;fill:var(--ink)}.chart text.foot{font-size:11px;fill:var(--muted)}
 
 /* Rain Now source and age, below the chart (MWT-045, MWT-046) */
-.nowsrc{font-size:11px;color:var(--muted);margin:6px 0 6px;line-height:1.45}
+.nowsrc{font-size:12px;color:var(--muted);margin:6px 0 6px;line-height:1.45}
+/* Weather Conditions header (owner, Dec 27): the day's measure, one line under it; touching a chart shows the hour */
+.readout.wxhead{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:0;min-height:74px;margin:0 0 4px;text-align:left}
+.readout.wxhead .kt{font-size:12px;color:var(--muted);min-height:17px}
+.readout.wxhead .kv{display:flex;align-items:center;gap:6px;font-size:26px;font-weight:700;letter-spacing:-.3px;line-height:1.15;color:var(--ink)}
+.readout.wxhead .kv small{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--ink)}.readout.wxhead .kv svg{color:var(--label)}
+.readout.wxhead .ks{font-size:15px;font-weight:500;color:var(--ink);margin-top:3px;line-height:1.35}
+.readout.wxhead.touch{align-items:center;text-align:center}
+.chart text.foot{font-size:12px;font-weight:600;fill:var(--label)}.chart text.footname{font-size:11px;font-weight:500;fill:var(--muted)}
+.hstrip .p{min-height:16px;font-size:12px;font-weight:600;color:var(--label);line-height:16px}

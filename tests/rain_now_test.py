@@ -33,10 +33,10 @@ async def read(pg):
       const late=new Date().getHours()>=23;
       return {late, top: ro?ro.innerText.trim():'', src: src?src.innerText:null, wline: wl?wl.innerText:null, rings: rings.length,
               wfs: wl?getComputedStyle(wl).fontSize:null, lfs: getComputedStyle(sec.querySelector('.legend')).fontSize,
-              sfs: src?getComputedStyle(src).fontSize:null, nfs: getComputedStyle(sec.querySelector('.legend .sub')).fontSize};
+              sfs: src?getComputedStyle(src).fontSize:null, nfs: '12px'};
     })()""")
 
-def first(r): return (r and r['wline'] or '').split('. ')[0]
+def first(r): return (r and r['wline'] or '').split('. ')[0].rstrip('.')
 
 async def main():
     async with async_playwright() as p:
@@ -46,14 +46,14 @@ async def main():
         # 1. Radar current, light rain: radar leads the summary below the chart
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}))
         r = await read(pg)
-        check('radar: summary starts "Light rain."', first(r) == 'Light rain', r)
-        check('radar: no heading above the chart (readout empty until tapped)', r and r['top'] == '', r and r['top'])
+        check('radar: summary starts "Light rain now."', first(r) == 'Light rain now', r)
+        check('header above the chart: amount through midnight and the chance (owner, Dec 27)', r and ' in ' in r['top'].replace('\n', ' ') and 'Expected through midnight' in r['top'] and 'chance' in r['top'], r and r['top'])
         check('radar: no "Now ·" or "This hour ·" anywhere', r and 'Now ·' not in (r['wline'] or '') and 'This hour ·' not in (r['wline'] or ''), r)
-        check('radar: rest of the day follows in the same block (when hours remain)', r and (len(r['wline'].split('. ')) > 1 or r['late']), r and r['wline'])
+        check('radar: the summary does not repeat the amount or chance from the header', r and 'chance' not in (r['wline'] or '') and ' in through' not in (r['wline'] or ''), r and r['wline'])
         check('radar: source line "Radar {time}"', r and r['src'] and r['src'].startswith('Radar '), r and r['src'])
         check('bar chart: no ring at rest', r and r['rings'] == 0, r and r['rings'])
         check('summary text matches the legend size ("Expected rain")', r and r['wfs'] == r['lfs'], r and (r['wfs'], r['lfs']))
-        check('source line matches the legend note size', r and r['sfs'] == r['nfs'], r and (r['sfs'], r['nfs']))
+        check('source line is 12 px', r and r['sfs'] == r['nfs'], r and (r['sfs'], r['nfs']))
         svg = pg.locator('#ch-rain svg').first; bb = await svg.bounding_box()
         await pg.mouse.click(bb['x'] + bb['width'] * 0.7, bb['y'] + bb['height'] * 0.5); await pg.wait_for_timeout(400)
         r2 = await read(pg)
@@ -63,18 +63,18 @@ async def main():
 
         # 2. Radar current, dry
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.0}))
-        r = await read(pg); check('radar dry: "No rain."', first(r) == 'No rain', r); await ctx.close()
+        r = await read(pg); check('radar dry: "No rain now."', first(r) == 'No rain now', r); await ctx.close()
 
         # 3. Intensity words follow the official limits; light trace
         for rate, word in ((0.004, 'No rain'), (0.01, 'Light rain'), (0.10, 'Light rain'), (0.11, 'Moderate rain'), (0.30, 'Moderate rain'), (0.31, 'Heavy rain'), (0.50, 'Heavy rain')):
             ctx, pg, errs = await open_rain(b, rain=R({PIER4: rate}))
-            r = await read(pg); check(f'radar {rate:.3f} in/h reads "{word}"', first(r) == word, first(r)); await ctx.close()
+            r = await read(pg); check(f'radar {rate:.3f} in/h reads "{word} now"', first(r) == word + ' now', first(r)); await ctx.close()
 
         # 4. Radar type (NOAA MRMS PrecipFlag): snow, hail, other rain codes, unknown code, no coverage
         for flag, rate, word in ((3, 0.20, 'Snow'), (3, 0.0, 'No precipitation'), (7, 0.20, 'Rain with hail'), (6, 0.20, 'Moderate rain'),
                                  (10, 0.05, 'Light rain'), (91, 0.4, 'Heavy rain'), (96, 0.2, 'Moderate rain'), (2, 0.2, 'Moderate precipitation')):
             ctx, pg, errs = await open_rain(b, rain=R({PIER4: [rate, flag]}))
-            r = await read(pg); check(f'radar flag {flag} at {rate} in/h reads "{word}"', first(r) == word, first(r)); await ctx.close()
+            r = await read(pg); check(f'radar flag {flag} at {rate} in/h reads "{word} now"', first(r) == word + ' now', first(r)); await ctx.close()
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: [0.0, -3]}), obs={'KNYC': (20, 0.0)})
         r = await read(pg); check('radar flag -3 (no coverage) is not used: station leads', r and r['src'] and r['src'].startswith('Station '), r); await ctx.close()
 
@@ -91,17 +91,17 @@ async def main():
         await pg.evaluate("window.__mwt.set({focus:null})"); await pg.wait_for_timeout(150)
         await pg.evaluate("window.__mwt.set({focus:%s})" % P2); await pg.wait_for_timeout(2500)
         r = await read(pg)
-        check('after quick switches, Pier 2 shows its own reading ("No rain")', first(r) == 'No rain', first(r))
+        check('after quick switches, Pier 2 shows its own reading ("No rain now")', first(r) == 'No rain now', first(r))
         await pg.evaluate("window.__mwt.set({focus:null})"); await pg.wait_for_timeout(2500)
         r = await read(pg)
-        check('back at Pier 4 Beach: its own reading ("Heavy rain")', first(r) == 'Heavy rain', first(r))
+        check('back at Pier 4 Beach: its own reading ("Heavy rain now")', first(r) == 'Heavy rain now', first(r))
         check('no page errors (place switch)', not errs, errs)
         await ctx.close()
 
         # 5. Radar current and a recent station report: the station is in the source line
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}), obs={'KNYC': (20, 1.27)})
         r = await read(pg)
-        check('radar still leads with a station report', first(r) == 'Light rain', r)
+        check('radar still leads with a station report', first(r) == 'Light rain now', r)
         check('station in the source line: "Central Park ... 0.05 in past hour"', r and r['src'] and r['src'].startswith('Radar ') and 'Central Park' in r['src'] and '0.05 in past hour' in r['src'], r and r['src'])
         await ctx.close()
 
@@ -121,7 +121,7 @@ async def main():
         # 8. Nothing observed in time: this hour's forecast, described as forecast in the source line
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}, age_min=40), obs={'KNYC': (50, 3.0), 'KLGA': (55, 3.0)})
         r = await read(pg)
-        check('forecast fallback: summary present, no heading', r and r['wline'] and r['top'] == '', r)
+        check('forecast fallback: summary names this hour, header carries the day', r and r['wline'] and 'this hour' in r['wline'].lower() and 'Expected through midnight' in r['top'], r)
         check('forecast fallback: source line "Forecast: ..."', r and r['src'] and r['src'].startswith('Forecast: '), r and r['src'])
         check('forecast fallback: no ring', r and r['rings'] == 0, r)
         check('no page errors (forecast)', not errs, errs); await ctx.close()
@@ -134,7 +134,7 @@ async def main():
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}), day=1)
         r = await read(pg)
         check('tomorrow: no source line', r and r['src'] is None, r)
-        check('tomorrow: day summary shown', r and r['wline'], r and r['wline'])
+        check('tomorrow: header shows the amount for the day and the chance', r and 'Expected for the day' in r['top'] and 'chance' in r['top'], r and r['top'])
         check('no page errors (tomorrow)', not errs, errs); await ctx.close()
 
         # 11. Line charts: the ring rests at Now (owner, Dec 26)
