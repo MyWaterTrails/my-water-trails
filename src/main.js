@@ -2,7 +2,7 @@
 import { S, asking, hasPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
-import { spotName, refOfPlace, HARBOR, FOLLOW_ZOOM } from './places.js';
+import { spotName, refOfPlace, isPicked, HARBOR, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
@@ -304,14 +304,14 @@ function verifyLine(p) {
 }
 function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');
-  const tn = placeTypeName(p), isRef = S.ref.id === p.id, d = nm(S.ref, p);
+  const tn = placeTypeName(p), isRef = isPicked(S.ref, p), here = S.ref.id === p.id, d = nm(S.ref, p); // here: the readings on the sheet are this launch's
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.officialName || p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
-    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : !hasPlace() ? '' : ` · ${fmtDist(d)} straight line from ${esc(spotName(S.ref))}`}</p>
+    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : here || !hasPlace() ? '' : ` · ${fmtDist(d)} straight line from ${esc(spotName(S.ref))}`}</p>
     ${verifyLine(p)}
     ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
     ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
-    <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${isRef || !hasPlace() ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
+    <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${here || !hasPlace() ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
   ov.hidden = false; set({ place: p });
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {

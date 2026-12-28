@@ -6,6 +6,7 @@ import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
+import { isPicked } from '../places.js';
 import { cellsOnLand, spotOf } from '../data/arrowSpots.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
@@ -249,7 +250,7 @@ export function renderMap() {
   // places: by layer, plus the reference always
   const keepP = new Set();
   for (const p of PLACES) {
-    const isRef = S.ref.id === p.id; // reference saved by older builds may lack 'kind'
+    const isRef = isPicked(S.ref, p);
     if (!isRef && !L[placeCat(p)]) continue;
     keepP.add(p.id);
     const typeName = placeTypeName(p);

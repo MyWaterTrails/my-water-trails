@@ -30,6 +30,9 @@ async def visit(b, geo=None, w=393, h=852, phone=None, url='#explore', mode='up'
     if phone: await pg.add_init_script(f'({PHONE})({json.dumps(phone)})')
     await F.install(pg, mode, intro=not seen, place=place); await pg.goto(F.BASE + url); await pg.wait_for_timeout(2500); return ctx, pg
 
+# launches and landings marked or named on the map as if they were picked (owner, Dec 28: "Do not mark a land based marker unless selected by the user")
+MARKED = "[...document.querySelectorAll('.mk.place')].filter(e=>e.classList.contains('ref')||/reference/.test(e.getAttribute('aria-label'))||(!e.querySelector('.lbl').hidden&&window.__mwt.getMap().getZoom()<14.5)).map(e=>e.getAttribute('aria-label'))"
+
 # no place chosen: what the sheet and the buttons around it say (owner, Dec 28: "Give users the choice")
 ASKS = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),q=(s)=>document.querySelector(s),on=(s)=>!!q(s)&&q(s).getClientRects().length>0,open=q('#intro').open;
   return {ok:!open&&S.ref.id==='harbor'&&!S.focus&&!S.view&&on('#loc-ask')&&!on('#loc-open')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings')&&!on('#c-ret')&&!on('#s-more')&&S.sheet==='partial',
@@ -84,13 +87,21 @@ async def main():
         await pg.click('#loc-open'); await pg.keyboard.type('Hud'); await pg.wait_for_timeout(150)
         rows = await pg.evaluate("[...document.querySelectorAll('#in-list b')].map(e=>e.textContent)"); ok('typing Hud lists the Hudson River and its places', rows[0] == 'Hudson River' and 'Pier 96 kayak dock' in rows and len(rows) == 11, len(rows))
         await pg.click('[data-place=pier-96-kayak-dock]'); await pg.wait_for_timeout(2500); s = await st()
-        ok('the map and the sheet open there', s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · Manhattan' and s['ret'] == 'at' and abs(s['at'][0] - s['ref'][1]) < .02 and abs(s['zoom'] - 13.6) < .01, f"{s['name']} · {s['sub']} · zoom {s['zoom']}")
+        ok('the map and the sheet open there', s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · Manhattan' and s['ret'] == 'at' and abs(s['at'][0] - s['ref'][1]) < .02 and abs(s['zoom'] - 13.6) < .01, f"{s['name']} · {s['sub']} · zoom {s['zoom']}"); ok('and mark the launch you picked, only that one', len(await pg.evaluate(MARKED)) == 1 and 'Pier 96' in (await pg.evaluate(MARKED))[0], await pg.evaluate(MARKED))
         ok('with its own readings', await pg.evaluate("[...document.querySelectorAll('#readings .v')].every(e=>/\\d/.test(e.textContent))"))
         await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('next time the app opens there, with no question', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['saved']['mwt14-ref'] == '"pier-96-kayak-dock"')
         await pg.click('#loc-open'); await pg.keyboard.type('jamaica'); await pg.click('[data-water]'); await pg.wait_for_timeout(2500); s = await st()
         ok('a waterway opens on the waterway and names the launch it reads', s['name'] == 'Jamaica Bay & Rockaway Inlet' and s['sub'].startswith('Near ') and s['zoom'] == 12, f"{s['name']} · {s['sub']}")
+        ok('no launch is marked when you choose a whole waterway', await pg.evaluate(MARKED) == [], await pg.evaluate(MARKED))
+        await pg.evaluate("(n)=>document.querySelector(`.mk.place[aria-label^=\"${n}\"]`).click()", s['sub'][5:]); await pg.wait_for_timeout(300); t = await pg.inner_text('#ov-place'); ok('and the launch it reads can still be set as yours', 'Set as launch' in t and 'reference' not in t and 'straight line' not in t and 'Distance from' not in t, ' '.join(t.split())[:120]); await pg.click('#ov-place .x')
         await pg.evaluate("location.hash='#notifications'"); await pg.wait_for_timeout(400); t = await pg.inner_text('#screen'); ok('notices are measured from that launch, by name', 'miles of ' + s['sub'][5:] in t); await pg.evaluate("location.hash='#explore'")
-        await pg.reload(); await pg.wait_for_timeout(2500); ok('and it is there next time', (await st())['name'] == 'Jamaica Bay & Rockaway Inlet')
+        await pg.reload(); await pg.wait_for_timeout(2500); ok('and it is there next time', (await st())['name'] == 'Jamaica Bay & Rockaway Inlet' and await pg.evaluate(MARKED) == [])
+        KEEP = "(()=>{const S=window.__mwt.S,m=window.__mwt.getMap(),c=m.getCenter();return JSON.stringify([S.ref.id,S.ref.name,S.t,S.day,S.sheet,document.querySelector('#loc-name').textContent,document.querySelector('#t-label').textContent,document.querySelector('#readings').innerText,c.lat.toFixed(4),c.lng.toFixed(4),m.getZoom()])})()"
+        await pg.evaluate("(()=>{const M=window.__mwt,d=new Date();d.setDate(d.getDate()+1);d.setHours(14,45,0,0);M.set({day:1,t:d.getTime(),exact:false})})()"); await pg.wait_for_timeout(1500); was = await pg.evaluate(KEEP); lost = []
+        for x in ('#nav [data-tab=route]', '#nav [data-tab=trip]', '#nav [data-tab=settings]', '#c-bell'):
+            await pg.click(x); await pg.wait_for_timeout(500); away = await pg.evaluate('location.hash'); await pg.click('#n-back' if x == '#c-bell' else '#nav [data-tab=explore]'); await pg.wait_for_timeout(700); now = await pg.evaluate(KEEP)
+            if now != was or away == '#explore': lost.append([away, was, now])
+        ok('the chosen place, day, time and map stay after Route, Trip, Settings and Notifications', not lost, lost or was[:120]); await pg.evaluate("window.__mwt.set({day:0,t:null})")
         await pg.click('#loc-open'); await pg.keyboard.type('zzz <b>x'); await pg.wait_for_timeout(100); none = await pg.inner_text('#in-list'); ok('nothing found says so, in the words typed', 'No match for “zzz <b>x”' in none, none[:60])
         await pg.click('[data-a=clear]'); ok('Clear empties the field', await pg.input_value('#in-q') == '' and await pg.evaluate("document.querySelectorAll('#in-list button').length") == 91)
         await pg.keyboard.type('mcneil'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500); ok('Enter takes the only result', (await st())['name'].startswith('McNeil'))
@@ -101,7 +112,7 @@ async def main():
         # ---------- your location ----------
         ctx, pg = await visit(b, NEAR); st = lambda: pg.evaluate(STATE); await pg.click('[data-a=locate]'); await pg.wait_for_timeout(3500); s = await st()
         ok('your location opens the closest launch', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['ret'] == 'at', s['name'])
-        ok('the sheet says how far it is from you', s['sub'] == 'Hudson River · 0.3 mi from you', s['sub'])
+        ok('the sheet says how far it is from you', s['sub'] == 'Hudson River · 0.3 mi from you', s['sub']); ok('you are marked, and no launch is: you did not pick one', await pg.evaluate(MARKED) == [], await pg.evaluate(MARKED))
         dot = await pg.evaluate("(()=>{const e=document.querySelector('.mk.you'),r=e.getBoundingClientRect(),m=window.__mwt.getMap(),S=window.__mwt.S,q=m.project([S.you.lon,S.you.lat]);return {text:e.innerText.trim(),label:e.getAttribute('aria-label'),off:Math.hypot(r.left+r.width/2-q.x,r.top+r.height/2-q.y)}})()")
         ok('one blue dot, marked You, on your spot', s['dots'] == 1 and dot['text'] == 'You' and dot['off'] < 1.5, dot)
         ok('the map is centred on the launch, not on you', abs(s['at'][0] - s['ref'][1]) < .0005 and abs(s['at'][1] - s['ref'][2]) < .0005, s['at'])
@@ -117,7 +128,7 @@ async def main():
         await ctx.set_geolocation({'latitude': 40.7715, 'longitude': -73.9930, 'accuracy': 20}); await pg.wait_for_timeout(11500); s = await st()
         ok('the dot follows you, and the starting launch stays', abs(s['you'][0] - 40.7715) < 1e-6 and s['name'] == 'Pier 96 kayak dock' and '0.2 mi' in s['sub'] or 'under' in s['sub'] or '0.1 mi' in s['sub'], s['sub'])
         await ctx.clear_permissions(); await pg.wait_for_timeout(12500); s = await st(); ok('it goes away when you switch location off', s['dots'] == 0 and s['you'] is None and s['sub'] == 'Hudson River · Manhattan', s['sub'])
-        await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('next time: the last launch, no dot, no question', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['dots'] == 0); await ctx.close()
+        await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('next time: the last launch, no dot, no question', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['dots'] == 0 and await pg.evaluate(MARKED) == []); await ctx.close()
 
         # ---------- when it does not work ----------
         async def fails(name, title, again, **k):

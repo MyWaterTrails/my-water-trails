@@ -3,7 +3,7 @@
 // The app never picks a place (owner, Dec 28: "Give users the choice"): after Skip the map opens on the harbor and the sheet asks.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
 import { S, PLACES, placeCat, placeTypeName, asking } from '../store.js';
-import { searchPlaces, refOfPlace, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
+import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
 import { findYou, followYou } from '../you.js';
 import { ART, LAND, artXY } from '../data/harborArt.js';
 import { I } from '../icons.js';
@@ -69,7 +69,7 @@ export async function locateHere(busy) {
 function arrived(r) {
   if (r.you) {
     const c = closestLaunch(PLACES, r.you);
-    if (c.d <= AREA_NM) { followYou(r.you); choose(refOfPlace(c.p)); return true; }
+    if (c.d <= AREA_NM) { followYou(r.you); choose(refNearYou(c.p)); return true; }
     note = 'far';
   } else note = r.error;
   return false;

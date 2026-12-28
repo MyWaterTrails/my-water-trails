@@ -44,10 +44,16 @@ export function refOfWaterway(w) {
 export const HARBOR = { kind: 'harbor', id: 'harbor', name: 'New York City waters', sub: '', lat: 40.70, lon: -73.965, zoom: 10 };
 /** Zoomed in this far without a place chosen, the sheet follows the water in the middle of the map. */
 export const FOLLOW_ZOOM = 12;
+/** The launch the app found closest to the paddler. They chose their location, not this launch. */
+export const refNearYou = (p) => ({ ...refOfPlace(p), near: true });
+/** Whether this launch or landing is the one the user picked. The launch a whole waterway takes its readings from, and the one closest to
+ *  the paddler, are not: they are never marked on the map (owner, Dec 28: "Do not mark a land based marker unless selected by the user"). */
+export const isPicked = (r, p) => r.id === p.id && r.kind !== 'waterway' && !r.near;
 /** The starting place as kept on the phone, and back. Only a name from the app's own list is ever kept, never a position. */
-export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.id);
+export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.near ? 'near:' + r.id : r.id);
 export function refFromKey(key, places) {
   const s = String(key || ''), p = places.find((x) => x.id === s); if (p) return refOfPlace(p);
+  const n = s.startsWith('near:') && places.find((x) => x.id === s.slice(5)); if (n) return refNearYou(n);
   const w = s.startsWith('waterway:') && waterways(places).find((x) => x.name === s.slice(9));
   return w ? refOfWaterway(w) : null;
 }

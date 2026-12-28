@@ -1,6 +1,6 @@
 """The intro screen on the real map with live NOAA and NWS data: pictures at phone size, and that the made-up position of a paddler in
 Midtown goes to no service at all, map tiles included. Usage: python3 tests/intro_live.py (needs network)"""
-import asyncio, base64, pathlib, sys
+import time, asyncio, base64, pathlib, sys
 from playwright.async_api import async_playwright
 
 APP, OUT = pathlib.Path('index.html').resolve().as_uri(), pathlib.Path('tests/out/arrows')
@@ -28,11 +28,17 @@ async def main():
             pg = await ctx.new_page(); pg.sent = []; pg.on('request', lambda r: pg.sent.append(r.url + ' ' + (r.post_data or ''))); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
             await pg.goto(APP + '#explore'); await pg.wait_for_selector('#intro[open]', timeout=20000); return ctx, pg
         async def ready(pg, wait=9000):
-            await pg.wait_for_function("window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=120000); await pg.wait_for_timeout(wait); s = await pg.evaluate(STATE); print(s); return s
+            await pg.wait_for_function("window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=120000); await pg.wait_for_timeout(wait); t0 = time.time()
+            # NWS can take a minute (the app asks up to three times, 20 seconds each): read the sheet once each reading has an answer
+            try: await pg.wait_for_function("![...document.querySelectorAll('#readings')].some(e=>e.getClientRects().length&&/Loading/.test(e.innerText))", timeout=80000)
+            except Exception: print('STILL LOADING after 80 s more')
+            if time.time() - t0 > 1: print(f'WAITED {time.time() - t0:.0f} s more for the readings')
+            s = await pg.evaluate(STATE); print(s); return s
+        MARKED = "[...document.querySelectorAll('.mk.place.ref')].map(e=>e.getAttribute('aria-label'))"  # launches marked as picked
         ctx, pg = await visit(AT); await pg.wait_for_timeout(1500); await shot(pg, 'intro-1-first-visit')
         await pg.click('[data-a=locate]'); s = await ready(pg); await shot(pg, 'intro-2-your-location', True)
         ok('your location opens Pier 96, with your distance', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · 0.3 mi from you' and s['ret'] == 'at', s['name'] + ' · ' + s['sub'])
-        ok('its four readings came', all(any(c.isdigit() for c in x) for x in s['v']), s['v']); ok('one dot, and arrows on the river', s['dots'] == 1 and s['arrows'] > 0, s['arrows'])
+        ok('and marks you, not a launch you did not pick', await pg.evaluate(MARKED) == [], await pg.evaluate(MARKED)); ok('its four readings came', all(any(c.isdigit() for c in x) for x in s['v']), s['v']); ok('one dot, and arrows on the river', s['dots'] == 1 and s['arrows'] > 0, s['arrows'])
         ok('the map is centred on the launch', abs(s['at'][0] - s['ref'][0]) < .0005 and abs(s['at'][1] - s['ref'][1]) < .0005)
         await pg.evaluate(MOVE, [[-73.955, 40.825], 13]); s = await ready(pg, 8000); await shot(pg, 'intro-3-moved', True)
         ok('the sheet follows the map, not you', s['ret'] == 'away' and s['name'] == 'Hudson River' and 'from you' not in s['sub'], s['name'] + ' · ' + s['sub'])
@@ -40,8 +46,8 @@ async def main():
         marks = ('40.769', '73.990', '73.991'); hit = [u for u in pg.sent if any(m in u for m in marks)]; hosts = sorted({u.split('/')[2] for u in pg.sent if u.startswith('http')})
         ok(f'the position is in none of the {len(pg.sent)} requests to {len(hosts)} services', not hit and len(hosts) > 4, hit[:2] or hosts); await ctx.close()
         ctx, pg = await visit(None); await pg.click('[data-a=enter]'); await pg.keyboard.type('Hud'); await pg.wait_for_timeout(400); await shot(pg, 'intro-4-search')
-        await pg.click('[data-water]'); s = await ready(pg); await shot(pg, 'intro-5-hudson-river', True); ok('the Hudson River opens on the Hudson, with a launch named', s['name'] == 'Hudson River' and s['sub'].startswith('Near Pier') and s['zoom'] == 12 and all(any(c.isdigit() for c in x) for x in s['v']), s['sub'])
-        await pg.click('#loc-open'); await pg.keyboard.type('pier 96'); await pg.keyboard.press('Enter'); s = await ready(pg); await shot(pg, 'intro-6-place'); ok('and Pier 96 on Pier 96', s['name'] == 'Pier 96 kayak dock' and s['zoom'] == 13.6 and s['dots'] == 0); await ctx.close()
+        await pg.click('[data-water]'); s = await ready(pg); await shot(pg, 'intro-5-hudson-river', True); ok('the Hudson River opens on the Hudson, with a launch named', s['name'] == 'Hudson River' and s['sub'].startswith('Near Pier') and s['zoom'] == 12, s['name'] + ' · ' + s['sub']); ok('with no launch marked', await pg.evaluate(MARKED) == [], await pg.evaluate(MARKED)); ok('and its four readings came', all(any(c.isdigit() for c in x) for x in s['v']), s['v'])
+        await pg.click('#loc-open'); await pg.keyboard.type('pier 96'); await pg.keyboard.press('Enter'); s = await ready(pg); await shot(pg, 'intro-6-place'); ok('and Pier 96 on Pier 96, marked because it was picked', s['name'] == 'Pier 96 kayak dock' and s['zoom'] == 13.6 and s['dots'] == 0 and len(await pg.evaluate(MARKED)) == 1, await pg.evaluate(MARKED)); await ctx.close()
         ctx, pg = await visit(None); await pg.click('[data-a=skip]'); s = await ready(pg, 14000); await shot(pg, 'intro-7-skipped', True); ok('Skip opens the harbor and picks no place', s['zoom'] == 10 and await pg.is_visible('#ask-loc') and not await pg.is_visible('#c-ret'), s['zoom']); await ctx.close(); await b.close()
     print(f'{len(bad)} failed: {bad}' if bad else 'all checks passed'); sys.exit(1 if bad else 0)
 
