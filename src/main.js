@@ -454,7 +454,8 @@ function renderNet() {
   else if (n.noaa === 'error' && n.nws === 'error') m = 'NOAA and NWS could not be reached. Readings without data show a dash.';
   else if (n.noaa === 'error') m = 'NOAA predictions could not be reached. Current and Tide Height may be missing.';
   else if (n.nws === 'error') m = 'NWS forecast could not be reached. Wind and Weather may be missing.';
-  else if (Object.values(S.cgone || {}).includes(dayStart())) m = 'Some NOAA current stations could not be loaded. The harbor model fills in where it covers.';
+  // a station NOAA lists but has no predictions for did not fail to load: there is nothing to wait for, and nothing to warn about
+  else if (Object.entries(S.cgone || {}).some(([id, d]) => d === dayStart() && !/not available from the requested station/.test(S.cfail[id] || ''))) m = 'Some NOAA current stations could not be loaded. The harbor model fills in where it covers.';
   el.hidden = !m; if (m) el.innerHTML = `<i aria-hidden="true"></i><span>${m}</span>`;
 }
 

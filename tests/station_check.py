@@ -125,7 +125,7 @@ async def main():
             elif a and o:
                 n += 1; bar = a[2] == 'bar'
                 if (bar and o[0] > 0.3) or (not bar and (abs(a[0] - o[0]) > 0.1 or (o[0] >= 0.3 and turn(a[1], o[1]) > 5))): wrong.append(f"{s['name']} {k}: app {'Slack' if bar else a[:2]}, NOAA {o}")
-            elif a: none += 1
+            elif a: none += 1; print(f"NOT COMPARED {s['name']} ({i}, {s['type']}) {k}: NOAA gave this test {'no list' if hevs is None else 'nothing near this time'}")
             if not ref: o = None
             if o and m and o[0] >= 0.5: dv.append(m[0] - o[0]); dd.append(turn(m[1], o[1]))
         q = moved.get(i) or {}
