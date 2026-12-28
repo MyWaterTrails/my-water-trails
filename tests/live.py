@@ -6,6 +6,7 @@ APP = pathlib.Path('index.html').resolve().as_uri() + '#explore'
 
 async def open_app(pg, wait=12000, url=APP):
     await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
+    await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")  # the intro screen was answered before
     await pg.goto(url); await pg.wait_for_timeout(wait)
     try: await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=120000)
     except Exception: sys.exit('the map did not start within two minutes: ' + str(await pg.evaluate("document.querySelector('#map-status')?.innerText||'no message'")))

@@ -60,6 +60,9 @@ jobs:
       - name: Full rendered 393px Explore browser suite (do not skip map tests)
         run: python tests/explore_test.py 393
 
+      - name: Intro screen, place search and your location
+        run: python tests/intro_test.py
+
       - name: Rain Now cases
         run: python tests/rain_now_test.py
 

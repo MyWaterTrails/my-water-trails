@@ -115,9 +115,14 @@ def rain_now_fixture(rates=None, age_min=4):
     return {"source": "NOAA MRMS (NSSL) via NOAA Open Data Dissemination", "kind": "radar estimate", "product": "PrecipRate",
             "valid": t.strftime('%Y-%m-%dT%H:%M:%SZ'), "generated": NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), "grid_deg": 0.01, "notes": [], "points": pts}
 
-async def install(pg, mode='up', nbm=None, rain=None, obs=None):
+# The intro screen shows on a first visit only. The other tests are about Explore, so for them it has been answered before.
+SEEN = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
+
+
+async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
     rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
+    if not intro: await pg.add_init_script(SEEN)
     if _FIXED: await pg.clock.install(time=NOW)
     kept = {}
     async def noaa(route):
