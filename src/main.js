@@ -1,7 +1,7 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
-import { initMap, renderMap, applyBase, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
 import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
@@ -457,7 +457,6 @@ on(() => {
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
   renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
-  { const bd = $('#map-badge'), net = $('#net'); bd.hidden = S.base !== 'chart' || chartMissing(); bd.style.top = net && !net.hidden && net.offsetHeight ? `${net.offsetTop + net.offsetHeight + 6}px` : ''; } // below the status banner when it shows
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');

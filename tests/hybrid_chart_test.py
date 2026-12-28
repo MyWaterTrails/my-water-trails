@@ -14,7 +14,7 @@ def check(name, ok, got=''):
 
 STATE = """(()=>{const m=window.__mwt.getMap(); const ls=m?m.getStyle().layers:[]; const hc=ls.filter(l=>l.id.startsWith('hc-'));
   return {n: hc.length, vis: hc.filter(l=>(l.layout||{}).visibility==='visible').length, raster: ls.filter(l=>/^base-chart/.test(l.id)).length,
-    chart: window.__mwt.chartStatus(), badge: document.querySelector('#map-badge').hidden ? null : document.querySelector('#map-badge').innerText,
+    chart: window.__mwt.chartStatus(), box: /not for navigation|low water/i.test([...document.querySelectorAll('#app *, body > *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
     sup: ls.findIndex(l=>l.id==='sup'), lastHc: ls.map(l=>l.id).lastIndexOf(hc.length?hc[hc.length-1].id:'-')}})()"""
 
 async def main():
@@ -35,13 +35,13 @@ async def main():
             check("chart sits below the app's own overlays (arrows, markers)", s['sup'] > s['lastHc'] >= 0, s)
         else:
             check('without the chart library: status says so, no crash', s['chart'] != 'ok', s)
-        check('chart badge: not for navigation, with the depth note', s['badge'] == 'NOAA chart · Not for navigation\nDepths in feet at low water (MLLW)', s['badge'])
+        check('no text box over the top of the map (owner, Dec 28)', not s['box'], s)
         await pg.evaluate("window.__mwt.set({base:'satellite'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
-        check('Satellite hides the chart', s['vis'] == 0 and s['badge'] is None, s)
+        check('Satellite hides the chart', s['vis'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
-        check('Standard hides the chart', s['vis'] == 0 and s['badge'] is None, s)
+        check('Standard hides the chart', s['vis'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(1500)
         s = await pg.evaluate(STATE)
         check('choosing Nautical Chart again reuses the layers (no duplicates)', (not drawn) or (s['vis'] == s['n'] and s['n'] < 400), s)
