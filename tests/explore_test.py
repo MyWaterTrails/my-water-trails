@@ -2,7 +2,7 @@ import json
 import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
-import asyncio, json, re, sys
+import asyncio, datetime as dt, json, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
 from overlap import OVER
@@ -710,11 +710,46 @@ async def refresh_state_checks(p):
         await b.close()
 
 
+async def later_dates(p):
+    """Every date in the row, and one from the calendar, shows the same station arrows as today, with that date's values.
+    Until Dec 27 a station loaded for one date was never asked for another, so later dates lost nearly all their arrows."""
+    b, ctx, pg, errs = await open_page(p, 393, 852, 1); ev = pg.evaluate
+    ARROWS = "()=>[...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw');return {say:e.getAttribute('aria-label'),shape:a.dataset.shape,dir:+a.dataset.dir}})"
+    slow = {'on': False}
+    async def noaa(route):
+        if slow['on'] and 'interval=6' in route.request.url: await asyncio.sleep(2)
+        await route.fallback()
+    await pg.route('**/api.tidesandcurrents.noaa.gov/**', noaa)
+    async def tap(day):
+        await ev("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(600)
+        await pg.locator(f'[data-day="{day}"]').first.click(); await ev("window.__mwt.set({sheet:'map'})")
+    async def right(day, tag):  # at noon and in the last hour: every station has its arrow, and the main ones NOAA's own speed and direction
+        for name, h in (('noon', 12), ('11:30 PM', 23.5)):
+            t = await ev("([d,h])=>{const M=window.__mwt,t=M.dayStart(d)+h*36e5;if(t<Date.now())return 0;M.set({day:d,t,exact:false});return t}", [day, h])
+            if not t: continue
+            await pg.wait_for_timeout(500); a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
+            ok(f'{tag}, {name}: an arrow at every station', len(a) == n == 9, (len(a), n))
+            for sid, sname, off in (('NYH1929', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
+                me = next((x for x in a if x['say'].startswith(sname)), None); v = F.cur_v(sid, when)
+                good = bool(me) and (abs(v) < 0.4 and me['shape'] == 'bar' or f'{abs(v):.1f} knots' in me['say'] or f'{abs(v) + 0.04:.1f} knots' in me['say'] or f'{abs(v) - 0.04:.1f} knots' in me['say'])
+                ok(f'{tag}, {name}: {sname} has that date\'s own speed and direction', good and (me['shape'] == 'bar' or me['dir'] == (40 if v > 0 else 220) + off), (round(v, 2), me))
+    # a place first seen on a later date, then the others
+    await ev("window.__mwt.set({sheet:'map'})"); slow['on'] = True; await tap(3); await pg.wait_for_timeout(500)
+    early = await ev(ARROWS); ok('Later date, still loading: no estimate stands in for a main station', not any('estimated' in x['say'] and re.match('Brooklyn|The Battery', x['say']) for x in early), early)
+    await ev("window.__mwt.getMap().jumpTo({center:[-74.005,40.703],zoom:12})"); await pg.wait_for_timeout(6500); slow['on'] = False
+    await right(3, 'Date row, day 4')
+    for d, nm in ((0, 'back on today'), (1, 'day 2'), (2, 'day 3'), (4, 'day 5')):
+        await tap(d); await pg.wait_for_timeout(2500); await right(d, f'Date row, {nm}')
+    await ev("window.__mwt.set({day:40,t:null,exact:false})"); await pg.wait_for_timeout(3000); await right(40, 'Calendar, 40 days ahead')
+    ok('Later dates: no page errors', not errs, errs); await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
+        if not only or '393' in only or 'dates' in only: await later_dates(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)

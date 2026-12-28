@@ -131,4 +131,4 @@ async def main():
     if dv: dv.sort(); dd.sort(); print(f'MODEL beside stations (NOAA 0.5 kt and over, {len(dv)} readings): middle speed difference {dv[len(dv) // 2]:+.2f} kt, middle direction difference {dd[len(dd) // 2]:.0f} degrees, {sum(x > 45 for x in dd)} over 45 degrees')
     print('page errors:', errs or 'none'); sys.exit(1 if errs or wrong or n < 100 else 0)
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

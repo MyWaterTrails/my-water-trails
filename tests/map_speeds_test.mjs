@@ -1,7 +1,7 @@
 // Current arrows: NOAA's own direction, and which speeds are shown. Sample data, no network, no browser.
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection } = await import('../src/data/noaa.js');
+const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay } = await import('../src/data/noaa.js');
 const { planSpeeds, reach, badgeAt, badgeGap } = await import('../src/ui/speeds.js');
 const { ARROW_PTS, BAR_PTS } = await import('../src/icons.js');
 let n = 0; const ok = (what, fn) => { fn(); n++; console.log('PASS', what); };
@@ -26,6 +26,14 @@ ok('when most of the water moves across the channel it is called neither Flood n
 ok('close to a Slack, a strong current already building still says Slack', () => { const s2 = addDirection([row(0, 0.6), row(1, 0), row(2, -0.6)], own([[0.6, 10], [0, 10], [0.6, 190]])), ev = [{ t: T0 + M6, v: 0, ty: 'slack', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: s2 }, T0).type, 'slack'); assert.equal(currentAt(H, { events: [], series: s2 }, T0).type, 'flood'); });
 ok('at a published Max without NOAA\'s direction, a main station is marked as an estimate', () => { const ev = [{ t: T0, v: 1, ty: 'flood', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: [] }, T0).estimated, true); });
 ok('a later reply without directions never wipes the ones already there', () => { const m = mergeSeries(real, series); near(m[0].dir, 328); near(m[0].sp, 0.556); });
+
+// ---------- which day a station has been loaded for ----------
+{ const D0 = Date.parse('2026-12-27T05:00:00Z'), H6 = 6.2 * 3600e3, ev = (a, b) => { const o = []; for (let t = a, k = 0; t < b; t += H6 / 2, k++) o.push({ t, v: 0, ty: ['slack', 'flood', 'slack', 'ebb'][k % 4] }); return o; }, ser = (a, b) => { const o = []; for (let t = a; t < b; t += M6) o.push({ t, v: 1 }); return o; }, day = (d) => [D0 + d * 864e5, D0 + (d + 1) * 864e5];
+  const evs = ev(D0 - 29 * 3600e3, D0 + 163 * 3600e3), p = { events: evs, series: ser(D0 - 5 * 3600e3, D0 + 55 * 3600e3) }, S = { type: 'S' };
+  ok('a main station loaded for today also covers tomorrow, and not the day after', () => { assert.ok(coversDay(H, p, ...day(0))); assert.ok(coversDay(H, p, ...day(1))); assert.ok(!coversDay(H, p, ...day(2))); assert.ok(!coversDay(H, p, ...day(4))); });
+  ok('a station with only Slack and Max is covered for every date in the row', () => { for (let d = 0; d < 5; d++) assert.ok(coversDay(S, p, ...day(d)), 'day ' + d); assert.ok(!coversDay(S, p, ...day(7))); });
+  ok('two loaded days with a hole between them do not cover the hole', () => { const q = { events: [...ev(D0 - 864e5, D0 + 1.3 * 864e5), ...ev(D0 + 3.8 * 864e5, D0 + 6 * 864e5)], series: [] }; assert.ok(coversDay(S, q, ...day(0))); assert.ok(!coversDay(S, q, ...day(2))); assert.ok(coversDay(S, q, ...day(4))); });
+  ok('nothing loaded covers nothing', () => assert.ok(!coversDay(H, null, ...day(0)))); }
 
 // ---------- NOAA hands the same reply to the next request of that length, whatever kind it asks for ----------
 const store = new Map(); globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };

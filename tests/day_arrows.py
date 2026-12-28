@@ -1,0 +1,108 @@
+"""Is every station arrow there, and right, on every date? (MWT-042) Opens the built app with the live NOAA service at phone size, taps
+each date in the row and picks two from the calendar, and at several hours of each compares every station arrow with a separate
+request to NOAA: none missing, speed within 0.1 kt, direction within 5 degrees. Added Dec 27, when later dates showed 1 arrow of 56.
+Usage: python3 tests/day_arrows.py [path to index.html]   (needs network)"""
+import asyncio, datetime as dt, json, pathlib, sys, time, urllib.parse
+from playwright.async_api import async_playwright
+from station_check import API, READ, SETTLED, between, get, turn
+
+PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').resolve().as_uri() + '#explore'
+OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
+STATIONS = "()=>(window.__mwt.S.cst||[]).filter(s=>window.__mwt.S.cev[s.id]).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name}))"
+COUNT = "()=>({st:document.querySelectorAll('.mk.cur:not(.model)').length,model:document.querySelectorAll('.mk.cur.model:not(.still)').length})"
+SET = "([day,t])=>window.__mwt.set({day,t,exact:false})"
+HOURS = (0.25, 3, 6, 9, 12, 15, 18, 21, 23.75); CALENDAR = (12, 45)
+utc = lambda t: dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
+ms = lambda s: int(dt.datetime.fromisoformat(s.replace(' ', 'T') + '+00:00').timestamp() * 1000)
+
+def ask(s, t0, hours, **more):
+    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': utc(t0).strftime('%Y%m%d'), 'range': str(hours), 'units': 'english', 'time_zone': 'gmt', 'format': 'json', **more}
+    if s['bin'] is not None: q['bin'] = s['bin']
+    cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
+    return cp if isinstance(cp, list) else None
+
+def published(s, t0, days):
+    """What NOAA publishes from t0: every Slack and Max, and for its main stations speed and direction every 6 minutes."""
+    ev = ask(s, t0 - 86400000, 24 * days + 72, interval='MAX_SLACK'); ser = None
+    if ev is None: return None
+    ev = sorted((ms(e['Time']), e['Type'].lower(), abs(float(e['Velocity_Major'])), e['meanFloodDir'] if e['Type'].lower() == 'flood' else e['meanEbbDir']) for e in ev)
+    if s['type'] == 'H':
+        for extra in (13, 14, 15):  # lengths nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
+            cp = ask(s, t0, 24 * days + extra, interval='6', vel_type='speed_dir')
+            if cp and 'Speed' in cp[0]: ser = {ms(e['Time']): (float(e['Speed']), float(e['Direction'])) for e in cp if e.get('Speed') not in (None, '')}; break
+    return ev, ser
+
+def judge(s, r, pub, t):
+    """None where the arrow is right, a sentence where it is not, 'skip' where NOAA gives no basis for a speed."""
+    ev, ser = pub; near = [x for x, k, _, _ in ev if k == 'slack' and abs(x - t) < 450000]
+    flow = lambda x: ser[min(ser, key=lambda k: abs(k - x))] if ser else None
+    want = flow(t) if ser and abs(min(ser, key=lambda k: abs(k - t)) - t) <= 180000 else between(ev, t)
+    if want is None: return 'skip'
+    if not r: return 'no arrow'
+    bar = r['shape'] == 'bar'; kt = 0.0 if bar else float(r['text'].replace('<', '').split()[0])
+    if near and (not ser or flow(near[0])[0] <= 0.25): return None if bar else f'says {kt} kt, NOAA publishes Slack'
+    if want == 'slack': return None
+    if bar: return None if want[0] <= 0.3 else f'says Slack, NOAA {want}'
+    return None if abs(kt - want[0]) <= 0.1 and (want[0] < 0.3 or turn(r['dir'], want[1]) <= 5) else f"says {kt} kt toward {r['dir']:.0f}, NOAA {want}"
+
+async def main():
+    errs, wrong, n, skipped = [], [], 0, 0
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        async def page():
+            for _ in range(3):  # the map library comes from a public host and now and then does not arrive
+                ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+                await pg.goto(PAGE); await pg.wait_for_timeout(12000)
+                if await pg.evaluate("!!(window.__mwt&&window.__mwt.getMap())"): return pg
+            sys.exit('the map did not load')
+        async def jump(pg, c, z, wait):
+            await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z})", [c, z])
+            try: await pg.wait_for_function(SETTLED, timeout=15000)
+            except Exception: pass
+            await pg.wait_for_timeout(wait)
+        async def pick(pg, d):  # the date button itself for the row, what the calendar does for a date further out; then how long the arrows take
+            await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(1000); t0 = time.time()
+            if d < 5: await pg.locator(f'[data-day="{d}"]').first.click()
+            else: await pg.evaluate(SET, [d, None])
+            await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(150); first = (await pg.evaluate(COUNT))['st']; best, at = first, 0
+            while time.time() - t0 < 40:
+                c = (await pg.evaluate(COUNT))['st']
+                if c > best: best, at = c, time.time() - t0
+                if time.time() - t0 - at > 9: break
+                await pg.wait_for_timeout(250)
+            return first, best, round(at, 1)
+
+        # one look at the whole harbor, without moving the map: all its stations load, 30 at a time
+        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-73.99, 40.70], 10.6, 45000); still = len(await pg.evaluate(STATIONS))
+        for k in range(8): await jump(pg, [-74.03 + (k % 4) * 0.03, 40.66 + (k // 4) * 0.1], 10, 5000)
+        await jump(pg, [-73.99, 40.70], 10, 8000); st = await pg.evaluate(STATIONS); print(f"STATIONS: {still} loaded without moving the map, {len(st)} after moving around, {sum(s['type'] == 'H' for s in st)} main")
+        mdl = await pg.evaluate("()=>{const m=window.__mwt.S.model;return m?m.tt.at(-1):null}"); print('HARBOR MODEL ends (UTC):', mdl and utc(mdl).strftime('%b %d %H:%M'))
+        base = await pg.evaluate("window.__mwt.dayStart(0)"); pubs = {}
+        for d0, days, group in ((0, 6, 'row'), *((c, 1, c) for c in CALENDAR)):
+            t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d0)
+            for s in st: pubs[(s['id'], group)] = published(s, t0, days)
+        lost = [s['name'] for s in st if any(pubs[(s['id'], g)] is None for g in ('row', *CALENDAR))]; print('NOAA did not answer the comparison for', len(lost), lost)
+        for d in (*range(5), *CALENDAR):
+            first, best, sec = await pick(pg, d); start = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); line = []
+            await pg.screenshot(path=str(OUT / f'day-{d}.png'))
+            times = [int(start + h * 3600000) for h in HOURS] if d else [int(time.time() * 1000) // 900000 * 900000 + k * 3 * 3600000 for k in range(1, 9)]
+            for t in times:
+                await pg.evaluate(SET, [d, t]); await pg.wait_for_timeout(350); c = await pg.evaluate(COUNT); seen = {r['id']: r for r in await pg.evaluate(READ)}; ok = m = 0
+                for s in st:
+                    pub = pubs[(s['id'], d if d > 4 else 'row')]
+                    if not pub: continue
+                    v = judge(s, seen.get(s['id']), pub, t)
+                    if v == 'skip': skipped += 1; continue
+                    n += 1; m += 1; ok += v is None
+                    if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
+                line.append(f"{utc(t - 5 * 3600000):%a %H:%M} {ok}/{m} (model {c['model']})")
+            print(f'DAY {d}: {first} arrows at once, {best} after {sec} s |', ' | '.join(line))
+        # the other way round: an area first looked at on a later date, then Today again
+        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-74.0, 40.70], 13, 5000); await pick(pg, 3); await jump(pg, [-73.99, 40.70], 10, 45000)
+        c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0); print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
+        if c0 < c3: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
+        await b.close()
+    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print('page errors:', errs or 'none')
+    sys.exit(1 if wrong or errs or lost or len(st) < 40 or n < 2000 else 0)
+
+if __name__ == '__main__': asyncio.run(main())

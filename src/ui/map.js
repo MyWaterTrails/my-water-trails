@@ -1,7 +1,7 @@
 // MapLibre map: OpenFreeMap basemap restyled to the MWT marine palette, current arrows (Option C), Slack markers,
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
 // (harbor model vectors, a symbol layer) and the straight-line measurement.
-import { S, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
+import { S, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, needsCurrent, awaiting, goneToday, loadState, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
@@ -106,20 +106,20 @@ export function initMap(status) {
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
 }
 
-/** Load predictions for current stations in view, nearest the center first. */
-function loadVisible() {
+/** Load the shown day's predictions for current stations in view, nearest the center first, 30 at a time. `more` goes on with
+ *  the next 30 and leaves out stations that already failed, which are tried again when the map moves. */
+function loadVisible(more = false) {
   if (!map || !S.cst || !S.layers.currents) return;
-  const b = map.getBounds(), c = map.getCenter();
-  const vis = S.cst.filter((s) => b.contains([s.lon, s.lat]) && !pred(s)).sort((a, z) => nm({ lat: c.lat, lon: c.lng }, a) - nm({ lat: c.lat, lon: c.lng }, z)).slice(0, 30);
-  queue = vis.concat(queue.filter((s) => !vis.includes(s))); pump();
+  const b = map.getBounds(), c = map.getCenter(), at = { lat: c.lat, lon: c.lng };
+  queue = S.cst.filter((s) => b.contains([s.lon, s.lat]) && needsCurrent(s) && !(more && loadState('c', s.id, dayStart()))).sort((a, z) => nm(at, a) - nm(at, z)).slice(0, 30); pump();
 }
 // As in the earlier Explorer: at most 4 NOAA requests in flight, nearest the centre first.
 // Firing them all at once let NOAA / the browser drop most of them, so only one station appeared.
 let queue = [], active = 0;
 function pump() {
   while (active < 4 && queue.length) {
-    const s = queue.shift(); if (pred(s)) continue;
-    active++; ensureCurrent(s, dayStart(), false).finally(() => { active--; pump(); });
+    const s = queue.shift(); if (!needsCurrent(s)) continue;
+    active++; ensureCurrent(s, dayStart(), false).finally(() => { active--; if (queue.length) pump(); else if (!active) loadVisible(true); });
   }
 }
 let loadedFor = '';
@@ -139,7 +139,7 @@ function upsert(store, key, lngLat, build) {
 function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.remove(); store.delete(k); } }
 
 export function renderMap() {
-  const lk = (S.cst ? S.cst.length : 0) + '|' + S.day; if (ready && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
+  const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (ready && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
   const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus;
   // current stations
@@ -148,6 +148,7 @@ export function renderMap() {
     const p = pred(s), nmS = shortName(s.name);
     if (!p) continue; // shown once NOAA's prediction has loaded (a loading/unavailable marker is a proposal awaiting review)
     const c = currentAt(s, p, T);
+    if (c && c.source === 'table3' && s.type === 'H' && awaiting(s)) continue; // its own values for this day are on their way
     if (!c) continue; // no speed for this time: nothing shown, never a placeholder (decision, Dec 17)
     keepC.add(s.id);
     const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', nmS, () => handlers.station && handlers.station(s)));
@@ -287,7 +288,7 @@ function drawModelArrows() {
   const keep = new Set();
   if (map && S.layers.currents && S.model && S.cst) {
     const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
-    const rank = rankModel(S.model, S.cst.filter((st) => !S.cgone[st.id]));
+    const rank = rankModel(S.model, S.cst.filter((st) => !goneToday(st)));
     const level = Math.max(0, Math.min(MODEL_LEVELS - 1, Math.round(z - 12)));
     S.model.cells.forEach((cell, i) => {
       if (rank[i] > level) return;

@@ -35,7 +35,7 @@ export const S = {
   place: null, // open place overlay
   measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
-  cgone: {}, // current stations that failed after a retry (harbor model stands in)
+  cgone: {}, // current stations that failed after a retry, with the day that failed (harbor model stands in on that day)
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
@@ -71,7 +71,9 @@ export async function loadStations() {
   emit();
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
- *  otherwise a light 3-day window around the selected day, so many map stations load quickly. */
+ *  otherwise a light window of 8 days from the day before the selected one: one small request that covers every date in the
+ *  date row, so only the main stations need another (their 6-minute series) when a date is tapped. */
+const LIGHT = 192; // hours
 /** Loads a station's events and its 6-minute series together, and only then makes the station available, so an
  *  arrow appears once with its final value instead of changing a moment later (decision, Dec 17: nothing is
  *  shown until a station has its speed). A failed station is retried once; if it still fails it is listed in
@@ -80,6 +82,18 @@ const retried = new Set();
 /** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (rule: loading,
  *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
 export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
+/** True when a map station still has to be asked for the shown day: neither asked nor covered by a day already loaded
+ *  (tomorrow comes with today). Before Dec 27 a station loaded for one day was never asked for another, so its arrow was
+ *  missing on later dates. A day that failed is asked for again when the map moves. */
+export function needsCurrent(s, from = dayStart()) {
+  const st = loadState('c', s.id, from); if (st === 'ok' || st === 'loading') return false;
+  return !noaa.coversDay(s, pred(s), from, localMidnight(from + 26 * HOUR));
+}
+/** True while the shown day of a main station is still on its way, so an estimate is not shown first and then replaced. */
+export const awaiting = (s, from = dayStart()) => loadState('c', s.id, from) !== 'error' && needsCurrentOrLoading(s, from);
+const needsCurrentOrLoading = (s, from) => loadState('c', s.id, from) === 'loading' || needsCurrent(s, from);
+/** Stations whose shown day failed after a retry. */
+export const goneToday = (s) => S.cgone[s.id] === dayStart();
 /** NOAA's own direction did not come with the series: ask for it again after 30 seconds, 2 minutes and 10 minutes. */
 const dirWait = [30e3, 120e3, 600e3], dirPending = new Set();
 function directionLater(s, from, n) {
@@ -97,7 +111,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   try {
     let ev = S.cev[s.id];
     if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
-    else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72));
+    else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, LIGHT));
     if (from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     const ser = await noaa.currentSeries(s, from);
     S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
@@ -106,7 +120,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   } catch (e) {
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
-    else { S.cgone[s.id] = true; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    else { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
   }
   emit();
 }

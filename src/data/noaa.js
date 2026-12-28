@@ -110,6 +110,16 @@ export const lacksDirection = (s, ser) => s.type === 'H' && !!ser && ser.length 
 /** Merge series chunks into one sorted, de-duplicated array. */
 export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, { ...m.get(e.t), ...e }); return [...m.values()].sort((a, b) => a.t - b.t); }; // a row that came without its direction never wipes one that has it
 
+/** True when a station's loaded predictions span the whole day a to b: published events with no long gap from before it to after
+ *  it and, for a main station, the 6-minute series too. */
+export function coversDay(s, pred, a, b) {
+  if (!pred) return false;
+  const ev = pred.events || [], i = ev.findLastIndex((e) => e.t <= a), j = ev.findIndex((e) => e.t >= b);
+  if (i < 0 || j < 0) return false;
+  for (let k = i; k < j; k++) if (ev[k + 1].t - ev[k].t > 9 * 3600e3) return false;
+  return s.type !== 'H' || (pred.series || []).filter((e) => e.t >= a && e.t < b).length >= 0.95 * (b - a) / (6 * 60e3);
+}
+
 const HALF_STEP = 7.5 * 60e3; // the slider moves in 15-minute steps
 /** Speed at t between two published events, by the method of NOAA's Tidal Current Tables (Table 3):
  *  current rises from slack to maximum, and falls from maximum to slack, along a sine curve. */
