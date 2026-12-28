@@ -3,6 +3,7 @@ Real street map, and the published chart file read from disk. Checks each launch
 Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/chart_depth_places.py   (needs network; writes tests/out/)"""
 import asyncio, json, os, pathlib, time
 from playwright.async_api import async_playwright
+from live import open_app
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes()
@@ -23,7 +24,7 @@ async def page(b, chart_ok):
         a, z = r.split('=', 1)[1].split('-'); a = int(a); z = min(int(z) if z else len(CHART) - 1, len(CHART) - 1); h['Content-Range'] = f'bytes {a}-{z}/{len(CHART)}'
         await route.fulfill(status=206, headers=h, body=CHART[a:z + 1])
     await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chart)
-    await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(9000)
+    await open_app(pg, 9000)
     await pg.evaluate("window.__mwt.set({sheet:'map',base:'chart'})"); await pg.wait_for_timeout(6000)
     return ctx, pg
 
@@ -38,7 +39,8 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx, pg = await page(b, False)
         r = await at(pg, SPOTS['Hudson, mid river'], 14); await pg.screenshot(path=OUT / 'chart-file-missing.png')
-        print('CHART FILE BLOCKED · app says:', await pg.evaluate("window.__mwt.chartStatus()"), '· badge:', json.dumps(await pg.evaluate("(()=>{const e=document.querySelector('#map-badge');return e.hidden?null:e.innerText})()")), '· mid Hudson:', json.dumps(r)); await ctx.close()
+        print('CHART FILE BLOCKED · app says:', await pg.evaluate("window.__mwt.chartStatus()"), '· badge:', json.dumps(await pg.evaluate("(()=>{const e=document.querySelector('#map-badge');return e.hidden?null:e.innerText})()")), '· mid Hudson:', json.dumps(r))
+        assert await pg.evaluate("window.__mwt.chartStatus()!=='ok'&&document.querySelector('#map-badge').hidden"), 'without its file the chart must not claim depths'; await ctx.close()
         ctx, pg = await page(b, True); print('CHART FILE READ · app says:', await pg.evaluate("window.__mwt.chartStatus()"))
         for n, c in SPOTS.items(): print(f'{n}:', json.dumps(await at(pg, c, 14 if 'Hudson' in n else 15.5))); await pg.screenshot(path=OUT / f"chart-{n.split(',')[0].lower().replace(' ', '-')}.png")
         places = json.load(open('src/data/places.json')); none, some, seen, t0 = [], [], 0, time.time()

@@ -4,6 +4,7 @@ request to NOAA: none missing, speed within 0.1 kt, direction within 5 degrees. 
 Usage: python3 tests/day_arrows.py [path to index.html]   (needs network)"""
 import asyncio, datetime as dt, json, pathlib, sys, time, urllib.parse
 from playwright.async_api import async_playwright
+from live import open_app
 from station_check import API, READ, SETTLED, between, get, turn
 
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').resolve().as_uri() + '#explore'
@@ -50,11 +51,8 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         async def page():
-            for _ in range(3):  # the map library comes from a public host and now and then does not arrive
-                ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-                await pg.goto(PAGE); await pg.wait_for_timeout(12000)
-                if await pg.evaluate("!!(window.__mwt&&window.__mwt.getMap())"): return pg
-            sys.exit('the map did not load')
+            ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+            return await open_app(pg, url=PAGE)
         async def jump(pg, c, z, wait):
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z})", [c, z])
             try: await pg.wait_for_function(SETTLED, timeout=15000)

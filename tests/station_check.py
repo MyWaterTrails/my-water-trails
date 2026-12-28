@@ -6,6 +6,7 @@ so this script works out the time between them itself, by NOAA's Table 3 method,
 Usage: python3 tests/station_check.py   (needs network)"""
 import asyncio, base64, datetime as dt, json, math, pathlib, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
+from live import open_app
 
 API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'
 MODEL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json'
@@ -77,7 +78,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(12000)
+        await open_app(pg, 12000)
         async def jump(c, z, ms):
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
             try: await pg.wait_for_function(SETTLED, timeout=15000)

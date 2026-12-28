@@ -714,7 +714,7 @@ async def later_dates(p):
     """Every date in the row, and one from the calendar, shows the same station arrows as today, with that date's values.
     Until Dec 27 a station loaded for one date was never asked for another, so later dates lost nearly all their arrows."""
     b, ctx, pg, errs = await open_page(p, 393, 852, 1); ev = pg.evaluate
-    ARROWS = "()=>[...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw');return {say:e.getAttribute('aria-label'),shape:a.dataset.shape,dir:+a.dataset.dir}})"
+    ARROWS = "()=>[...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw');return {say:e.getAttribute('aria-label'),shape:a.dataset.shape,dir:Math.round(+a.dataset.dir)}})"
     slow = {'on': False}
     async def noaa(route):
         if slow['on'] and 'interval=6' in route.request.url: await asyncio.sleep(2)
@@ -736,7 +736,7 @@ async def later_dates(p):
     # a place first seen on a later date, then the others
     await ev("window.__mwt.set({sheet:'map'})"); slow['on'] = True; await tap(3); await pg.wait_for_timeout(500)
     early = await ev(ARROWS); ok('Later date, still loading: no estimate stands in for a main station', not any('estimated' in x['say'] and re.match('Brooklyn|The Battery', x['say']) for x in early), early)
-    await ev("window.__mwt.getMap().jumpTo({center:[-74.005,40.703],zoom:12})"); await pg.wait_for_timeout(6500); slow['on'] = False
+    await ev("window.__mwt.getMap().jumpTo({center:[-74.005,40.703],zoom:11})"); await pg.wait_for_timeout(6500); slow['on'] = False
     await right(3, 'Date row, day 4')
     for d, nm in ((0, 'back on today'), (1, 'day 2'), (2, 'day 3'), (4, 'day 5')):
         await tap(d); await pg.wait_for_timeout(2500); await right(d, f'Date row, {nm}')

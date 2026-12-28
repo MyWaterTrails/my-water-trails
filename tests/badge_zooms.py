@@ -3,6 +3,7 @@
 arrows and no readable speed fails, at every zoom. Usage: python3 tests/badge_zooms.py [phone|desktop]   (needs network; writes tests/out/)"""
 import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
+from live import open_app
 from overlap import OVER
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
@@ -41,7 +42,7 @@ async def main():
         for tag, (w, h) in SIZES.items():
             if only and tag not in only: continue
             ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(12000)
+            await open_app(pg, 12000)
             async def look(name, c, z, state):
                 await view(pg, c, z); r = await pg.evaluate(COUNT); fail = r['arrows'] and not r['readableSpeeds']
                 print(f"{'NO SPEED TO READ' if fail else 'MEASURED'} · {name} · {tag} · {state} · zoom {z}: {json.dumps(r)}")

@@ -3,6 +3,7 @@ by the built app with the real street map and NOAA predictions, so results chang
 in the app: the "again" pictures try a fresh placement on the open page only. Usage: python3 tests/arrow_places.py   (needs network; writes tests/out/)"""
 import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
+from live import open_app
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 PLACES = {  # map centres [longitude, latitude], on the water
@@ -40,7 +41,7 @@ async def main():
         for tag, w, h in (('phone', 393, 852), ('desktop', 1280, 900)):
             ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if tag == 'phone' else 1, timezone_id='America/New_York')
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: bad.append('page error: ' + str(e)))
-            await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(12000)
+            await open_app(pg, 12000)
             if tag == 'phone': await pg.evaluate("window.__mwt.set({sheet:'map'})")
             for name, c in PLACES.items():
                 rec = report.setdefault(name, {}).setdefault(tag, {})
