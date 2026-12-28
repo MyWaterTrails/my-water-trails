@@ -41,6 +41,7 @@ async def main():
         ok('the phone is not asked for a location until you tap', await pg.evaluate('window.__asked') == 0)
         words = await pg.evaluate("[...document.querySelectorAll('#intro .in-sub,#intro button,#intro .in-priv')].map(e=>e.innerText)")
         ok('the words are the approved ones', words == ['See the current, wind and tide there.', 'Use my location', 'Enter a launch or waterway', 'We don’t save or share your exact location.', 'Skip to the map'], words)
+        ok('a screen reader hears every button by its words', all([await pg.get_by_role('button', name=x, exact=True).count() == 1 for x in ('Use my location', 'Enter a launch or waterway', 'Skip to the map')]))
         ok('nothing behind it can be reached', await pg.evaluate("(()=>{const e=document.elementFromPoint(360,30);return !!e.closest('#intro')})()"))
         await pg.reload(); await pg.wait_for_timeout(2000); ok('left unanswered, it asks again next time', (await st())['open'])
         await pg.click('[data-a=skip]'); await pg.wait_for_timeout(1500); s = await st()
@@ -48,6 +49,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('the second visit opens straight on the map', not s['open'] and s['name'] == 'Pier 4 Beach')
 
         # ---------- a place you enter ----------
+        ok('the place name says that it can be changed', await pg.get_by_role('button', name='Pier 4 Beach, choose another place', exact=True).count() == 1)
         await pg.click('#loc-open'); await pg.wait_for_timeout(300); s = await st()
         ok('tapping the place name opens the search, ready to type', s['open'] and s['step'] == 'search' and s['focus'] == 'in-q', s['focus'])
         ok('the starting place is marked in the list', await pg.evaluate("document.querySelector('#in-list [aria-current=true] b').textContent") == 'Pier 4 Beach')
