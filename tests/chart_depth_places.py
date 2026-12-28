@@ -15,8 +15,8 @@ SAMPLE = """()=>{const m=window.__mwt.getMap(),c=m.getContainer(),X=c.clientWidt
     else if(t&&t.sourceLayer==='water')n.noDepth++;else n.other++}
   return {...n,depths:[...new Set(v)],dredgedTo:[...new Set(dr)]}}"""
 
-async def page(b, chart_ok):
-    ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page()
+async def page(b, chart_ok, size=(393, 852), scale=2):
+    ctx = await b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=scale, timezone_id='America/New_York'); pg = await ctx.new_page()
     async def chart(route):
         if not chart_ok: return await route.abort()
         h = {'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Type': 'application/octet-stream'}; r = route.request.headers.get('range')
