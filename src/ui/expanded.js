@@ -644,7 +644,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   const G = [
     ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
-    ['Max Flood, Max Ebb', 'The strongest predicted flow of the day in each direction.'],
+    ['Max Flood, Max Ebb', 'The strongest predicted flow of each flood and each ebb. Today the Current line shows the next of each still to come, from tomorrow when today has none left; other days show the day\'s strongest.'],
     ['Spring tide', 'The larger tides and stronger currents around each full and new moon. Not about the season.'],
     ['Moon %', 'How much of the moon is lit. Waxing grows toward full; waning shrinks toward new.'],
     ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
@@ -668,9 +668,18 @@ function sourcesHTML(p, st, nt, w, wv) {
 const shortTime = (t) => timeLabel(t).replace(/\s?AM$/i, 'a').replace(/\s?PM$/i, 'p');
 // current event dot: time at the dot, speed on the other side; Slack shows time only
 const evDot = (e) => ({ t: e.t, v: e.v, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', up: e.ty === 'flood', time: shortTime(e.t), val: e.ty === 'slack' ? '' : Math.abs(e.v).toFixed(1), label: `${timeLabel(e.t)} ${e.ty}` });
-// Current: the day's strongest flood and ebb as one line, in time order, each with its time (owner, Dec 28)
-const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0];
-  const parts = [fl && { t: fl.t, s: `Max Flood ${fl.v.toFixed(1)} kt at ${timeLabel(fl.t)}` }, eb && { t: eb.t, s: `Max Ebb ${Math.abs(eb.v).toFixed(1)} kt at ${timeLabel(eb.t)}` }].filter(Boolean).sort((a, b) => a.t - b.t);
+// Current summary (owner, Dec 28): today, the next Max Flood and the next Max Ebb still to come, in the order they happen,
+// reaching into tomorrow when today has none left ("tomorrow" added); other days, the day's strongest of each.
+// NOAA names every flood's and ebb's maximum a max flood or max ebb.
+const peakSummary = (ev, now, all, d1) => {
+  const strongest = (ty) => ev.filter((e) => e.ty === ty).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+  const pool = all || ev;
+  const next = (ty) => pool.filter((e) => e.ty === ty && e.t >= now).sort((a, b) => a.t - b.t)[0];
+  let fl, eb;
+  if (now != null) { fl = next('flood'); eb = next('ebb'); if (!fl && !eb) { fl = strongest('flood'); eb = strongest('ebb'); } }
+  else { fl = strongest('flood'); eb = strongest('ebb'); }
+  const when = (e) => timeLabel(e.t) + (now != null && d1 != null && e.t >= d1 ? ' tomorrow' : '');
+  const parts = [fl && { t: fl.t, s: `Max Flood ${Math.abs(fl.v).toFixed(1)} kt at ${when(fl)}` }, eb && { t: eb.t, s: `Max Ebb ${Math.abs(eb.v).toFixed(1)} kt at ${when(eb)}` }].filter(Boolean).sort((a, b) => a.t - b.t);
   return parts.length ? `<strong class="oneline">${parts.map((p) => `<span class="nw">${p.s}</span>`).join(' · ')}</strong>` : ''; };
 function mountCharts(p, st, nt, w, wv, d0, d1) {
   placeSwellScroll(); placeScrollCues();
@@ -688,7 +697,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         lines: [{ pts, color: 'var(--line)', color2: 'var(--ebb)', split0: true, fill: true }],
         eventTimes: true, dots: pr.events.filter((e) => e.t >= d0 && e.t < d1).map(evDot),
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
-        summary: () => peakSummary(pr.events.filter((e) => e.t >= d0 && e.t < d1)),
+        summary: () => peakSummary(pr.events.filter((e) => e.t >= d0 && e.t < d1), now, pr.events.filter((e) => e.t >= d0 && e.t < d1 + 864e5), d1),
         readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
     } else if (pr && pr.events.some(e => e.t >= d0 && e.t < d1)) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);
@@ -696,7 +705,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       timeChart(cc, { t0: d0, t1: d1, yMin: -mx, yMax: mx, yStep: mx > 2 ? 1 : 0.5, yFmt: (v) => Math.abs(v), unit: 'kt', height: 150, nowT: now, topLabel: ['FLOOD', 'var(--line)'], botLabel: ['EBB', 'var(--ebb)'],
         eventTimes: true, dots: ev.map((e) => ({ ...evDot(e), r: 4 })),
         snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? slackName(ev, e) : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
-        summary: () => peakSummary(ev) });
+        summary: () => peakSummary(ev, now, pr.events.filter((e) => e.t >= d0 && e.t < d1 + 864e5), d1) });
     } else { const ls = loadState('c', st.id, d0); cc.innerHTML = `<p class="note" role="status">${ls === 'error' || (!pr && S.net.noaa === 'error') ? 'NOAA current predictions could not be loaded.' : ls === 'ok' && pr ? 'No current predictions for this date.' : 'Loading NOAA current predictions…'}</p>`; }
     const ctx = $('#slack-ctx');
     if (ctx && pr) { const ref = S.day === 0 ? Date.now() : d0; const ns = pr.events.find((e) => e.ty === 'slack' && e.t > ref); ctx.innerHTML = ns ? `Next slack <button class="go" style="border:0;background:none;padding:0 2px;color:var(--label);text-decoration:underline;min-height:32px" data-event="${ns.t}">${timeLabel(ns.t)}${ns.t >= d1 ? ' ' + weekday(ns.t) : ''}</button>, ${(ns.t - ref) < HOUR ? Math.max(1, Math.round((ns.t - ref) / 6e4)) + ' min' : Math.round((ns.t - ref) / HOUR * 10) / 10 + ' hr'} from ${S.day === 0 ? 'now' : 'midnight'}. Tap to show it on the map.` : ''; }
