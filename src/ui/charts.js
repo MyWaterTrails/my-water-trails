@@ -166,6 +166,8 @@ export function timeChart(host, o) {
   const snap = o.snap || 6 * 60e3;
   const at = (e) => { const b = svg.getBoundingClientRect(); const t = o.t0 + (((e.clientX - b.left) * (W / b.width) - PADL) / (W - PADL - PADR)) * (o.t1 - o.t0); select(Math.round(t / snap) * snap); };
   svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); at(e); });
+  // a long press or drag on the chart must never select text or open the iOS callout (owner, Dec 28)
+  if (!host.dataset.nosel) { host.dataset.nosel = '1'; for (const n of ['selectstart', 'contextmenu', 'dragstart']) host.addEventListener(n, (e) => e.preventDefault()); }
   svg.addEventListener('pointermove', (e) => { if (drag) at(e); });
   // with a header readout, lifting the finger returns the header to the day's figures (owner, Dec 27)
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(n, () => { const was = drag; drag = false; if (o.head && was) select(null); });

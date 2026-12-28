@@ -668,7 +668,10 @@ function sourcesHTML(p, st, nt, w, wv) {
 const shortTime = (t) => timeLabel(t).replace(/\s?AM$/i, 'a').replace(/\s?PM$/i, 'p');
 // current event dot: time at the dot, speed on the other side; Slack shows time only
 const evDot = (e) => ({ t: e.t, v: e.v, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', up: e.ty === 'flood', time: shortTime(e.t), val: e.ty === 'slack' ? '' : Math.abs(e.v).toFixed(1), label: `${timeLabel(e.t)} ${e.ty}` });
-const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Max Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Max Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; };
+// Current: the day's strongest flood and ebb as one line, in time order, each with its time (owner, Dec 28)
+const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0];
+  const parts = [fl && { t: fl.t, s: `Max Flood ${fl.v.toFixed(1)} kt at ${timeLabel(fl.t)}` }, eb && { t: eb.t, s: `Max Ebb ${Math.abs(eb.v).toFixed(1)} kt at ${timeLabel(eb.t)}` }].filter(Boolean).sort((a, b) => a.t - b.t);
+  return parts.length ? `<strong class="oneline">${parts.map((p) => `<span class="nw">${p.s}</span>`).join(' · ')}</strong>` : ''; };
 function mountCharts(p, st, nt, w, wv, d0, d1) {
   placeSwellScroll(); placeScrollCues();
   const now = S.day === 0 ? Date.now() : null;
@@ -685,7 +688,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         lines: [{ pts, color: 'var(--line)', color2: 'var(--ebb)', split0: true, fill: true }],
         eventTimes: true, dots: pr.events.filter((e) => e.t >= d0 && e.t < d1).map(evDot),
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
-        summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Max Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Max Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
+        summary: () => peakSummary(pr.events.filter((e) => e.t >= d0 && e.t < d1)),
         readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
     } else if (pr && pr.events.some(e => e.t >= d0 && e.t < d1)) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);
@@ -712,7 +715,8 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       if (!pts.length && !hl.length) tc.innerHTML = `<p class="note" role="status">${ls === 'error' ? 'NOAA tide predictions could not be loaded.' : ls === 'ok' ? 'No tide predictions for this date.' : 'Loading NOAA tide predictions…'}</p>`;
       else timeChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
         eventTimes: true, dots: hl.map((e) => ({ t: e.t, v: e.v, color: 'var(--line)', up: e.type === 'H', time: shortTime(e.t), val: e.v.toFixed(1), label: `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}` })), aria: 'Tide Height through the day',
-        summary: () => hl.length ? `<strong>${hl.map((e) => `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}`).slice(0, 2).join(' · ')}</strong><span>${hl.length > 2 ? '+' + (hl.length - 2) + ' more in List' : ''}</span>` : '',
+        // every high and low of the day in one line across the card, none left to the List (owner, Dec 28)
+        summary: () => hl.length ? `<strong class="oneline">${hl.map((e) => `<span class="nw">${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}</span>`).join(' · ')}</strong>` : '',
         readout: (t) => { const v = tideAt(tp, t); return v ? { v: v.h, a: `${v.h.toFixed(1)} ft`, b: v.rising ? 'rising' : 'falling' } : { a: '—' }; } });
     } else tc.innerHTML = `<p class="note">${S.net.noaa === 'error' ? 'NOAA tide predictions could not be loaded.' : 'Loading NOAA tide predictions…'}</p>`;
   }
