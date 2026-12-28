@@ -94,7 +94,11 @@ async def main():
         print('TIMES (UTC):', {k: iso(v).strftime('%b %d %H:%M') for k, v in times.items()})
         seen = {}
         for k, t in times.items():
-            await pg.evaluate(AT, t); await pg.wait_for_timeout(3500)
+            await pg.evaluate(AT, t); await pg.wait_for_timeout(3500); t1 = time.time()
+            # NOAA can take a while for one station: read the map once every station has its answer. A station still without an arrow then is a fault
+            try: await pg.wait_for_function("!Object.values(window.__mwt.S.dload).includes('loading')", timeout=60000)
+            except Exception: print('STILL LOADING after a minute:', await pg.evaluate("Object.entries(window.__mwt.S.dload).filter(x=>x[1]==='loading').map(x=>x[0])"))
+            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):
