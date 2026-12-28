@@ -1,0 +1,55 @@
+// Choosing where the app starts: the place search, the closest launch to a paddler, and the starting place kept on the phone.
+// No DOM and no network here, so tests/places_test.mjs can check it alone.
+import { nm } from './util.js';
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '');
+const words = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+/** Written both ways in the list or by paddlers: St and Street, Ave and Avenue, Fort and Ft. */
+const ALSO = { st: 'street', street: 'st', ave: 'avenue', avenue: 'ave', fort: 'ft', west: 'w', east: 'e', north: 'n', south: 's' };
+/** How well what was typed fits a name: 0 not at all, 1 every word begins a word of it, 2 the name starts that way, 3 whole words. */
+function fit(q, name) {
+  const w = words(name), all = [...w, ...w.map((x) => ALSO[x]).filter(Boolean)]; if (!q.length || !q.every((t) => all.some((x) => x.startsWith(t)))) return 0;
+  return q.every((t) => all.includes(t)) ? 3 : w[0].startsWith(q[0]) ? 2 : 1;
+}
+
+/** The waterways the places are on, each with its places from north to south. */
+export function waterways(places) {
+  const by = new Map(); for (const p of places) by.set(p.waterway, [...(by.get(p.waterway) || []), p]);
+  return [...by].map(([name, list]) => ({ name, list: list.sort((a, b) => b.lat - a.lat) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** What the search shows, best first: {waterways, places}. With nothing typed, all of them. A waterway brings its places with it. */
+export function searchPlaces(places, typed) {
+  const q = words(typed), ws = waterways(places), az = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
+  if (!q.length) return norm(typed).trim() ? { waterways: [], places: [] } : { waterways: ws, places: [...places].sort(az) };
+  const w = ws.map((x) => ({ x, f: fit(q, x.name) })).filter((o) => o.f).sort((a, b) => b.f - a.f).map((o) => o.x);
+  const named = places.map((x) => ({ x, f: fit(q, x.name) })).filter((o) => o.f).sort((a, b) => b.f - a.f || az(a.x, b.x)).map((o) => o.x), seen = new Set(named);
+  const add = (list) => { const out = list.filter((p) => !seen.has(p)); out.forEach((p) => seen.add(p)); return out; };
+  const onWater = add(w.flatMap((x) => x.list));
+  const near = add(places.filter((p) => fit(q, p.borough) || fit(q, `${p.name} ${p.waterway} ${p.borough}`)).sort(az));
+  return { waterways: w, places: [...named, ...onWater, ...near] };
+}
+
+/** A launch as the starting place. */
+export const refOfPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
+/** A whole waterway as the starting place. Conditions differ along a river, so its readings are for one real launch, the one nearest
+ *  the others, and the sheet names it. It carries that launch's id, so everything kept by launch (rain, alerts) is that launch's. */
+export function refOfWaterway(w) {
+  const pool = w.list.some((p) => p.type === 'launch') ? w.list.filter((p) => p.type === 'launch') : w.list;
+  const p = pool.map((a) => ({ a, d: pool.reduce((s, b) => s + nm(a, b), 0) })).sort((x, y) => x.d - y.d)[0].a;
+  return { kind: 'waterway', id: p.id, name: w.name, sub: `Near ${p.name}`, spot: p.name, lat: p.lat, lon: p.lon, zoom: 12 };
+}
+/** The starting place as kept on the phone, and back. Only a name from the app's own list is ever kept, never a position. */
+export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.id);
+export function refFromKey(key, places) {
+  const s = String(key || ''), p = places.find((x) => x.id === s); if (p) return refOfPlace(p);
+  const w = s.startsWith('waterway:') && waterways(places).find((x) => x.name === s.slice(9));
+  return w ? refOfWaterway(w) : null;
+}
+/** Where distances and "within 5 miles of" are measured from. */
+export const spotName = (r) => r.spot || r.name;
+
+/** Farther than this from the closest launch counts as outside the app's area (15 miles). */
+export const AREA_NM = 15 / 1.15078;
+/** The launch closest to a position, with its distance in nautical miles. Shore stops are not launches. */
+export const closestLaunch = (places, at) => places.filter((p) => p.type === 'launch').map((p) => ({ p, d: nm(at, p) })).sort((a, b) => a.d - b.d)[0];

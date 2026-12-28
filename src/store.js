@@ -9,6 +9,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
+import { refFromKey, refOfPlace, refKey as keyOfRef } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -19,11 +20,12 @@ const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true
  * landings and pull-ins both show as Shore Stops. Limits and conditions stay in the place details. */
 export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
 export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
-const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
-  ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
+  // where the app starts: the place you chose last, kept on this device; else Pier 4 Beach
+  ref: refFromKey(lsGet('mwt14-ref', null), PLACES) || refOfPlace(placeById['pier-4-beach']),
+  you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
@@ -45,6 +47,10 @@ export const S = {
   cg: lsGet('mwt14-cg2', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
+/** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
+export function setRef(ref) {
+  lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null }); loadAlerts(); loadWindObs();
+}
 
 const subs = new Set();
 let queued = false;
@@ -237,7 +243,7 @@ export async function loadAlerts() {
   const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
   if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
-    const { list, complete } = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
+    const { list, complete } = await nws.alerts(r.lat, r.lon, placeById[r.id] ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
     if (request !== alertRequest || r !== S.ref) return;
     const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
