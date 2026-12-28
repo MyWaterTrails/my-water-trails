@@ -2,7 +2,7 @@
 hybrid chart (NOAA ENC vector over a muted street map), not NOAA's chart images. Standard and Satellite hide it.
 Fixture data. Needs MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
 Run: python3 tests/hybrid_chart_test.py"""
-import asyncio, sys, os
+import asyncio, base64, sys, os
 sys.path.insert(0, 'tests')
 import fixtures as F
 from playwright.async_api import async_playwright
@@ -43,12 +43,13 @@ async def main():
             # the notice goes first, and the two never show together
             await pg.evaluate("(()=>{const M=window.__mwt,S=M.S,c=M.getMap().getCenter(),s=[...S.cst].sort((a,b)=>Math.hypot(a.lon-c.lng,a.lat-c.lat)-Math.hypot(b.lon-c.lng,b.lat-c.lat))[0];window.__s=s.id;S.cgone[s.id]=M.dayStart();M.set({})})()"); await pg.wait_for_timeout(300)
             s = await pg.evaluate(STATE); check('a missing reading: its notice shows alone, without the depth line', s['net'] and s['line'] is None, s)
+            print('PICTURE notice', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())
             await pg.click('#net .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE)
             check('with the notice closed, the depth line takes its place', s['net'] is None and s['line'] == LINE, s)
             await pg.evaluate("(()=>{const M=window.__mwt;delete M.S.cgone[window.__s];M.set({})})()")
             hit = await pg.evaluate("(()=>{const b=document.querySelector('#depth .tx'),r=b.getBoundingClientRect(),g=-parseFloat(getComputedStyle(b,'::after').top);return [r.width+2*g,r.height+2*g,b.getAttribute('aria-label')]})()")
             check('its X has a finger-sized target and a name', hit[0] >= 44 and hit[1] >= 44 and hit[2], hit)
-            await pg.screenshot(path='tests/out/depth_line.png', clip={'x': 0, 'y': 0, 'width': 393, 'height': 300})
+            print('PICTURE depth line', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())  # small, so the top of the map can be looked at from the log
             await pg.click('#depth .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE); check('the X closes it', s['line'] is None, s)
             await pg.reload(); await pg.wait_for_timeout(4500); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
             s = await pg.evaluate(STATE); check('closed once, it stays closed the next time the app opens', s['chart'] == 'ok' and s['line'] is None, s)

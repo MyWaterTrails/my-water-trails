@@ -60,6 +60,12 @@ jobs:
       - name: Full rendered 393px Explore browser suite (do not skip map tests)
         run: python tests/explore_test.py 393
 
+      - name: Offline, NOAA or NWS down, the notice at the top, far dates and renewed forecasts
+        run: python tests/explore_test.py data review refresh
+
+      - name: NWS answers with errors, then comes back
+        run: python tests/nws_retry_test.py
+
       - name: Rain Now cases
         run: python tests/rain_now_test.py
 
