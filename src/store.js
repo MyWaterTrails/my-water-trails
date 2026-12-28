@@ -63,7 +63,7 @@ addEventListener('offline', () => { S.net.offline = true; emit(); });
 addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); });
 
 // ---------- current stations ----------
-const pending = new Set();
+const pending = new Set(), tries = new Map();
 export async function loadStations() {
   try { S.cst = await noaa.currentStations(); S.currentIndexFailed = false; ok('noaa'); } catch (e) { S.currentIndexFailed = true; fail('noaa'); }
   try { S.tst = await noaa.tideStations(); S.tideIndexFailed = false; ok('noaa'); } catch (e) { S.tideIndexFailed = true; fail('noaa'); }
@@ -76,9 +76,8 @@ export async function loadStations() {
 const LIGHT = 192; // hours
 /** Loads a station's events and its 6-minute series together, and only then makes the station available, so an
  *  arrow appears once with its final value instead of changing a moment later (decision, Dec 17: nothing is
- *  shown until a station has its speed). A failed station is retried once; if it still fails it is listed in
+ *  shown until a station has its speed). A failed station is asked for again (see ensureCurrent); if it still fails it is listed in
  *  S.cgone and the harbor model stands in for it on the map. */
-const retried = new Set();
 /** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (rule: loading,
  *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
 export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
@@ -130,9 +129,12 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
     if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
+    // asked again after 8 seconds; then the message shows and the harbor model fills in, and while that day stays on screen
+    // NOAA is asked again after 45 seconds and after 3 minutes
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
-    if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
-    else { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n]; tries.set(k, n + 1);
+    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
   emit();
 }
