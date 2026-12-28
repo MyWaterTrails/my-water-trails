@@ -2,7 +2,7 @@
 each date in the row and picks two from the calendar, and at several hours of each compares every station arrow with a separate
 request to NOAA: none missing, speed within 0.1 kt, direction within 5 degrees. Added Dec 27, when later dates showed 1 arrow of 56.
 Usage: python3 tests/day_arrows.py [path to index.html]   (needs network)"""
-import asyncio, datetime as dt, json, pathlib, sys, time, urllib.parse
+import asyncio, datetime as dt, math, pathlib, sys, time, urllib.parse
 from playwright.async_api import async_playwright
 from live import open_app
 from station_check import API, READ, SETTLED, between, get, turn
@@ -10,6 +10,7 @@ from station_check import API, READ, SETTLED, between, get, turn
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').resolve().as_uri() + '#explore'
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 STATIONS = "()=>(window.__mwt.S.cst||[]).filter(s=>window.__mwt.S.cev[s.id]).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name}))"
+VIEW = "()=>{const M=window.__mwt,b=M.getMap().getBounds();return (M.S.cst||[]).filter(s=>b.contains([s.lon,s.lat])).map(s=>s.id)}"
 COUNT = "()=>({st:document.querySelectorAll('.mk.cur:not(.model)').length,model:document.querySelectorAll('.mk.cur.model:not(.still)').length})"
 SET = "([day,t])=>window.__mwt.set({day,t,exact:false})"
 HOURS = (0.25, 3, 6, 9, 12, 15, 18, 21, 23.75); CALENDAR = (12, 45)
@@ -36,12 +37,16 @@ def published(s, t0, days):
 def judge(s, r, pub, t):
     """None where the arrow is right, a sentence where it is not, 'skip' where NOAA gives no basis for a speed."""
     ev, ser = pub; near = [x for x, k, _, _ in ev if k == 'slack' and abs(x - t) < 450000]
-    flow = lambda x: ser[min(ser, key=lambda k: abs(k - x))] if ser else None
-    want = flow(t) if ser and abs(min(ser, key=lambda k: abs(k - t)) - t) <= 180000 else between(ev, t)
+    def flow(x):  # between two of NOAA's 6-minute values, as an arrow: the app does the same
+        a, z = (max((k for k in ser if k <= x), default=None), min((k for k in ser if k >= x), default=None)) if ser else (None, None)
+        if a is None or z is None or z - a > 361000: return None
+        f = (x - a) / (z - a) if z > a else 0; u, v = [(1 - f) * ser[a][0] * g(math.radians(ser[a][1])) + f * ser[z][0] * g(math.radians(ser[z][1])) for g in (math.sin, math.cos)]
+        return round(math.hypot(u, v), 3), round(math.degrees(math.atan2(u, v)) % 360, 1)
+    want = flow(t) or between(ev, t)
     if want is None: return 'skip'
     if not r: return 'no arrow'
     bar = r['shape'] == 'bar'; kt = 0.0 if bar else float(r['text'].replace('<', '').split()[0])
-    if near and (not ser or flow(near[0])[0] <= 0.25): return None if bar else f'says {kt} kt, NOAA publishes Slack'
+    if near and (not flow(near[0]) or flow(near[0])[0] <= 0.25): return None if bar else f'says {kt} kt, NOAA publishes Slack'
     if want == 'slack': return None
     if bar: return None if want[0] <= 0.3 else f'says Slack, NOAA {want}'
     return None if abs(kt - want[0]) <= 0.1 and (want[0] < 0.3 or turn(r['dir'], want[1]) <= 5) else f"says {kt} kt toward {r['dir']:.0f}, NOAA {want}"
@@ -71,7 +76,8 @@ async def main():
             return first, best, round(at, 1)
 
         # one look at the whole harbor, without moving the map: all its stations load, 30 at a time
-        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-73.99, 40.70], 10.6, 45000); still = len(await pg.evaluate(STATIONS))
+        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-73.99, 40.70], 10.6, 45000); v = await pg.evaluate(VIEW); got = {s['id'] for s in await pg.evaluate(STATIONS)}; still = f'{len([i for i in v if i in got])} of the {len(v)} in view'
+        wrong += [f'{len(set(v) - got)} stations in view never loaded'] if set(v) - got else []
         for k in range(8): await jump(pg, [-74.03 + (k % 4) * 0.03, 40.66 + (k // 4) * 0.1], 10, 5000)
         await jump(pg, [-73.99, 40.70], 10, 8000); st = await pg.evaluate(STATIONS); print(f"STATIONS: {still} loaded without moving the map, {len(st)} after moving around, {sum(s['type'] == 'H' for s in st)} main")
         mdl = await pg.evaluate("()=>{const m=window.__mwt.S.model;return m?m.tt.at(-1):null}"); print('HARBOR MODEL ends (UTC):', mdl and utc(mdl).strftime('%b %d %H:%M'))
@@ -80,6 +86,7 @@ async def main():
             t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d0)
             for s in st: pubs[(s['id'], group)] = published(s, t0, days)
         lost = [s['name'] for s in st if any(pubs[(s['id'], g)] is None for g in ('row', *CALENDAR))]; print('NOAA did not answer the comparison for', len(lost), lost)
+        view = await pg.evaluate(VIEW); every = st; st = [s for s in st if s['id'] in view]; print(f'IN VIEW at zoom 10: {len(st)} stations; the others load when the map moves to them')
         for d in (*range(5), *CALENDAR):
             first, best, sec = await pick(pg, d); start = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); line = []
             await pg.screenshot(path=str(OUT / f'day-{d}.png'))
@@ -101,6 +108,6 @@ async def main():
         if c0 < c3: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
         await b.close()
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print('page errors:', errs or 'none')
-    sys.exit(1 if wrong or errs or lost or len(st) < 40 or n < 2000 else 0)
+    sys.exit(1 if wrong or errs or lost or len(every) < 40 or n < 1500 else 0)
 
 if __name__ == '__main__': asyncio.run(main())

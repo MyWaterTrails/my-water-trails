@@ -82,12 +82,13 @@ const retried = new Set();
 /** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (rule: loading,
  *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
 export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
+const nextDay = (from) => localMidnight(from + 26 * HOUR);
 /** True when a map station still has to be asked for the shown day: neither asked nor covered by a day already loaded
  *  (tomorrow comes with today). Before Dec 27 a station loaded for one day was never asked for another, so its arrow was
  *  missing on later dates. A day that failed is asked for again when the map moves. */
 export function needsCurrent(s, from = dayStart()) {
   const st = loadState('c', s.id, from); if (st === 'ok' || st === 'loading') return false;
-  return !noaa.coversDay(s, pred(s), from, localMidnight(from + 26 * HOUR));
+  return !noaa.coversDay(s, pred(s), from, nextDay(from));
 }
 /** True while the shown day of a main station is still on its way, so an estimate is not shown first and then replaced. */
 export const awaiting = (s, from = dayStart()) => loadState('c', s.id, from) !== 'error' && needsCurrentOrLoading(s, from);
@@ -111,10 +112,10 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   try {
     let ev = S.cev[s.id];
     if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
-    else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, LIGHT));
-    if (from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
+    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: ev }, from, nextDay(from))) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, LIGHT));
+    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     const ser = await noaa.currentSeries(s, from);
-    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
+    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], ev); if (full) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
     if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
