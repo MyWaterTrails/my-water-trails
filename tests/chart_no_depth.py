@@ -3,7 +3,8 @@ letter map of each view, so the look for that water can be judged by where it la
 Letters: . a NOAA depth   d dredged, with a listed depth   u NOAA's own "unsurveyed" (striped)   # striped, no NOAA depth
          o plain water beyond our chart file   (space) land
 Fails if water inside the chart's area has neither a depth nor stripes, or if anything is striped outside it.
-Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/chart_no_depth.py   (needs network; pictures in tests/out/arrows)"""
+Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/chart_no_depth.py [shapes]   (needs network; pictures in tests/out/arrows)
+With "shapes" it only prints the outlines of a few views at phone size, for drawing a before and after picture."""
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 from chart_depth_places import OUT, page
@@ -22,26 +23,37 @@ SHAPES = """()=>{const m=window.__mwt.getMap(),W=393,H=852,out=[],want={'hc-osm-
     if(rs.length)out.push([want[f.layer.id],f.properties.DRVAL1??f.properties.DEPTH??f.properties.class??null,rs])}return out}"""
 FILE = """async()=>{const p=new pmtiles.PMTiles(window.__chart),h=await p.getHeader(),j=await p.getMetadata();return {zoom:[h.minZoom,h.maxZoom],box:[h.minLon,h.minLat,h.maxLon,h.maxLat],layers:(j.vector_layers||[]).map(l=>`${l.id} ${l.minzoom}-${l.maxzoom}: ${Object.keys(l.fields||{}).join(' ')}`)}}"""
 
+async def shot(pg, name):
+    """A picture is a bonus here: the test machine draws in software and now and then takes too long over one."""
+    try: await pg.screenshot(path=str(OUT / (name + '.png')))
+    except Exception as e: print(f'  (no picture of {name}: {str(e).splitlines()[0]})')
+
+async def shapes(pg):
+    await pg.set_viewport_size({'width': 393, 'height': 852}); n = 0
+    for name, c, z in (('gowanus', [-73.9945, 40.6725], 14.2), ('flushing', [-73.8560, 40.7600], 13.6), ('meadowlands', [-74.1050, 40.7560], 12.1)):
+        await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
+        try: await pg.wait_for_function("(()=>{const m=window.__mwt.getMap();return m.loaded()&&m.areTilesLoaded()})()", timeout=20000)
+        except Exception: pass
+        await pg.wait_for_timeout(1500)
+        for x in await pg.evaluate(SHAPES): print('SHAPE', name, json.dumps(x, separators=(',', ':'))); n += 1
+        await shot(pg, 'no-depth-phone-' + name)
+    if n < 100: sys.exit(f'only {n} shapes')
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx, pg = await page(b, True)
         await pg.set_viewport_size({'width': 900, 'height': 860}); await pg.evaluate("window.__chart='https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles'")
         f = await pg.evaluate(FILE); print('CHART FILE zoom', f['zoom'], 'box', f['box']); print('\n'.join('  LAYER ' + x for x in f['layers']))
+        if 'shapes' in sys.argv: await shapes(pg); await b.close(); return
         total, bad = 0, []
         for n, (c, z) in VIEWS.items():
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
             try: await pg.wait_for_function("(()=>{const m=window.__mwt.getMap();return m.loaded()&&m.areTilesLoaded()})()", timeout=20000)
             except Exception: pass
             await pg.wait_for_timeout(1500); q = await pg.evaluate(GRID, [10, 20]); g = q.pop('rows'); bad += [(n, x) for x in q['wrong']] + ([(n, 'stripes not shown')] if set(q['stripes']) != {1} else []); t = ''.join(g); w = {k: t.count(k) for k in '.du#o'}; wet = sum(w.values()) or 1; total += wet
-            await pg.screenshot(path=str(OUT / ('no-depth-' + n.replace(' ', '-') + '.png')))
+            await shot(pg, 'no-depth-' + n.replace(' ', '-'))
             print(f"VIEW {n}: {(w['#'] + w['u']) * 100 // wet}% of the water is striped ({w}) kinds {q['kinds']} dredged to {q['dredged']} m, {q['dredgedNoDepth']} dredged without a depth, {len(q['wrong'])} wrong {q['wrong'][:4]}"); print('\n'.join('  |' + r + '|' for r in g))
-        # the shapes of two views at phone size, for the before and after picture
-        await pg.set_viewport_size({'width': 393, 'height': 852})
-        for n, c, z in (('gowanus', [-73.9945, 40.6725], 14.2), ('flushing', [-73.8560, 40.7600], 13.6)):
-            await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z]); await pg.wait_for_timeout(5000)
-            for x in await pg.evaluate(SHAPES): print('SHAPE', n, json.dumps(x, separators=(',', ':')))
-            await pg.screenshot(path=str(OUT / f'no-depth-phone-{n}.png'))
         await b.close()
     print(f'{len(bad)} points striped or plain where they should not be', bad[:20]); sys.exit(0 if total > 5000 and not bad else 1)
 
