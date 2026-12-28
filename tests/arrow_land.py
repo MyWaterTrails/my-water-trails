@@ -45,7 +45,7 @@ TRACK = """()=>{const m=window.__mwt.getMap(),b=m.getContainer().getBoundingClie
 
 async def slow():
     """The street map takes 6 seconds to come after each move."""
-    bad, errs, total = [], [], 0
+    bad, errs, total, early_all = [], [], 0, 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx, pg = await page(b, True); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.evaluate("window.__mwt.set({sheet:'map',base:'standard'})"); await pg.wait_for_function(READY, timeout=90000); hold = {'on': False}
@@ -64,8 +64,9 @@ async def slow():
             for k, v in moved.items(): print('MOVED', k, v)
             for r in dry: print('ON LAND', name, r)
             bad += list(moved) + dry
-            if not early: bad.append('nothing'); print('NO ARROW came before the street map')
+            early_all += early
         await b.close()
-    print(f'slow street map: {total} arrows, {len(bad)} problems; page errors: {errs or "none"}'); return bool(bad or errs)
+    if early_all < 5: bad.append('late'); print('HARDLY ANY ARROW came before the street map')
+    print(f'slow street map: {total} arrows, {early_all} of them before the street map, {len(bad)} problems; page errors: {errs or "none"}'); return bool(bad or errs)
 
 if __name__ == '__main__': sys.exit(1 if asyncio.run(slow() if sys.argv[1] == 'slow' else look(sys.argv[1])) else 0)

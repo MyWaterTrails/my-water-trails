@@ -122,7 +122,7 @@ export function initMap(status, fails = 0) {
     clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
   map.on('dragstart', () => { userMoved = true; }); map.on('movestart', (e) => { if (e.originalEvent) userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
-  map.on('moveend', () => { viewSoon(); loadVisible(); stale = true; clearTimeout(dueT); dueT = 0; drawSoon(); });
+  map.on('moveend', () => { viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
   map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -147,10 +147,10 @@ function pump() {
 let loadedFor = '';
 /** Arrows whose values are already here are drawn as soon as the map stops, or their data arrives. They wait only for the street
  *  map's own shapes in view, which say where the shore is, not for the chart, photos and labels (Dec 27: on the Hudson every arrow
- *  waited for the whole map). If those shapes take longer than DRAW_MAX, arrows are drawn on their checked spots and stay there.
+ *  waited for the whole map). If those shapes take longer than DRAW_MAX, arrows well off the shore are drawn on their own spots and stay there.
  *  An arrow new to the view is kept back until it has its spot (class `wait`), so it never shows in one place and then moves. */
-const DRAW_MAX = 1200;
-let due = 0, dueT = 0, fresh = false, stale = true; // stale: the map has moved and not been drawn since, so what it says about its shapes is out of date
+const DRAW_MAX = 1200, SHORE_MAX = 10e3;
+let due = 0, dueT = 0, fresh = false, stale = true, movedAt = Date.now(); // stale: the map has moved and not been drawn since, so what it says about its shapes is out of date
 const streetDrawn = () => { try { return !map.getSource('openmaptiles') || map.isSourceLoaded('openmaptiles'); } catch (e) { return true; } };
 function drawSoon() {
   if (!map || !ready) return; due = 1;
@@ -178,7 +178,8 @@ function middleWater() {
   }
   return null;
 }
-function drawNow() { due = 0; clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
+function drawNow() { due = streetDrawn() ? 0 : 1; // arrows near the shore are still to come
+  clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
 
 function mk(cls, html, label, onClick) {
   const el = document.createElement('button');
@@ -647,6 +648,13 @@ function spot(probe, q, size, maxPx, free) {
   }
   return { pt: home, tier: 2 }; // narrow water: stays on its water point and may overlap the shore (rule 4)
 }
+/** Water all round for 300 m or more: the harbor model has flow in all nine cells around the point, none of them on land. */
+function offShore([lon, lat]) {
+  const M = S.model; if (!M) return false;
+  const g = M.g, r = Math.round((lat - g.oy) / g.dy), c = Math.round((lon - g.ox) / g.dx), land = cellsOnLand(g);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = (r + i) * g.nx + c + j; if (!M.idx.has(k) || land.has(k)) return false; }
+  return true;
+}
 /** Find each arrow's spot at full size and as a small arrow. Done once per zoom step, with the street map's shapes in; which of
  *  the two is drawn, and where the speed goes, is settled in layoutSpeeds. An arrow that has its spot keeps it until the zoom changes. */
 function placeArrows(list, probe, isModel) {
@@ -659,7 +667,9 @@ function placeArrows(list, probe, isModel) {
     const q = map.project(orig), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
     if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue; // judged once it is on screen
     const cap = (s) => (z < FAR_Z ? FAR_PX : s * MOVE_SIZES), ll = (pt) => { if (pt === q) return orig; const u = map.unproject([pt.x, pt.y]); return [u.lng, u.lat]; };
-    // the shore is not known here yet: the arrow's own checked spot is on water, so it is drawn there and stays until the zoom changes
+    // the shore is not known here yet: an arrow well off it is drawn on its own checked spot, and stays until the zoom changes. One
+    // near the shore waits for the street map, which zoomed out draws the shore a little off where it is, for up to SHORE_MAX
+    if (!drawn && Date.now() - movedAt < SHORE_MAX && !offShore(orig)) continue;
     const own = { pt: q, tier: 1 }, full = drawn ? spot(probe, q, size, cap(size), free) : own, small = drawn ? spot(probe, q, SMALL, cap(SMALL), any) : own;
     if (small.tier === 3 && full.tier !== 3) small.pt = full.pt; // within a small arrow's reach there is no water, within the full one's there is
     if (full.tier === 3) out.kept++; else if (full.pt === q) out.same++; else out.moved++;
