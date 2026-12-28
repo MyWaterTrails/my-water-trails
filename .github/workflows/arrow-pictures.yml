@@ -2,7 +2,7 @@ name: Current arrow and chart depth pictures (live map)
 
 on:
   pull_request:
-    paths: ['tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', '.github/workflows/arrow-pictures.yml']
+    paths: ['tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', 'src/store.js', 'src/day.js', 'src/reading.js', 'src/ui/map.js', 'src/data/noaa.js', 'src/data/model.js', '.github/workflows/arrow-pictures.yml']
   workflow_dispatch:
     inputs:
       only:

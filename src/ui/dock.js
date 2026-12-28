@@ -4,6 +4,7 @@
 import { S, set, loc, viewT, dayStart, pred, tidalOnly, placeById, asking } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
 import { AREA_NM } from '../places.js';
+import { STEP } from '../day.js'; // 15-minute steps
 import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
 import { TIDE, WX } from '../glyphs.js';
@@ -12,7 +13,6 @@ import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU, nm, 
 let playTimer = null;
 const dash = '—';
 
-export const STEP = 15 * 60e3; // 15-minute steps
 const EV_NAME = { slack: 'Slack', flood: 'Max Flood', ebb: 'Max Ebb' };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 export const dateShort = (t) => { const p = parts(t); return `${MONTHS[p.month - 1]} ${ordinal(p.day)}`; };

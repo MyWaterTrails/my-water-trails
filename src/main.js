@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { CHART_THUMB } from './ui/thumbs.js';
@@ -23,9 +23,8 @@ const actions = {
   returnToRef() { set({ focus: null, view: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
-    let day = 0; for (let d = 0; d <= DAYS_TIDE; d++) if (t >= dayStart(d) && t < dayStart(d + 1)) { day = d; break; }
     let ev = false; for (const a of Object.values(S.cev)) { const e = a.find((x) => x.t === t); if (e) { ev = e.ty; break; } }
-    set({ day, t, exact: ev, sheet: S.sheet === 'expanded' && innerWidth < 900 ? 'partial' : S.sheet });
+    set({ day: dayOf(t), t, exact: ev, sheet: S.sheet === 'expanded' && innerWidth < 900 ? 'partial' : S.sheet });
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
   expandTo(k) { if (k === 'wind' || k === 'weather') set({ atmoTab: k, weatherView: 'charts' }); else set({ tideView: 'charts' }); set({ sheet: 'expanded' }); setTimeout(() => { renderExpanded(true); scrollToSection(k); }, 60); },
@@ -351,7 +350,8 @@ function openDate(page) {
   dlg.querySelector('.mprev').onclick = () => openDate(page - 1);
   dlg.querySelector('.mnext').onclick = () => openDate(page + 1);
   dlg.querySelector('#cal-today').onclick = () => { dlg.close(); set({ day: 0, t: null, exact: false }); };
-  dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: +b.dataset.d, t: null, exact: false }); }));
+  dlg.querySelectorAll('[data-d]').forEach((b) => { b.at = noon(+b.dataset.d); }); // the date itself: the calendar can stay open past midnight
+  dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: dayOf(b.at), t: null, exact: false }); }));
   if (!dlg.open) dlg.showModal();
   (dlg.querySelector('[aria-pressed=true]') || dlg.querySelector('.calnav b'))?.focus?.({ focusVisible: false });
 }
@@ -441,7 +441,7 @@ onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transfor
 let lastKey = '';
 function loadForLoc() {
   if (asking()) { lastKey = ''; return; } // nothing is asked for a place nobody chose
-  const p = loc(), key = `${p.lat},${p.lon},${S.day},${!!S.cst},${!!S.tst}`;
+  const p = loc(), key = `${p.lat},${p.lon},${dayStart()},${!!S.cst},${!!S.tst}`;
   if (key === lastKey) return; lastKey = key;
   ensureWx(p); ensureWaves(p);
   const st = primaryStation(p); if (st) ensureCurrent(st, dayStart());
@@ -455,9 +455,11 @@ function renderNet() {
   const tiles = asking() ? [] : [['Current', cr.failed], ['Wind', !far && wr.failed], ['Tide Height', tideReading(T).failed], ['Weather', !far && wr.failed]].filter((x) => x[1]).map((x) => x[0]); // while the sheet asks where, no reading is on screen
   const here = failedInView(), noList = S.currentIndexFailed && !S.cst && S.layers.currents, old = far || asking() ? null : wxOldSince(loc());
   const lists = [...(noList ? ['stations'] : []), ...(old ? ['old forecast'] : [])], keys = [...tiles, ...lists, ...here.map((s) => s.id)];
-  let m = missingText(tiles, here.map((s) => shortName(s.name)), noList, old && timeLabel(old));
+  // weather alerts and Coast Guard notices are not on the map, so nothing there would say that they are missing (owner, Dec 28)
+  const al = alertsOut(), cg = S.cg === false ? 'none' : S.cg?.missing ? 'part' : null, warn = [...(al ? ['alerts ' + al] : []), ...(cg ? ['cg ' + cg] : [])]; keys.unshift(...warn);
+  let m = missingText(tiles, here.map((s) => shortName(s.name)), noList, old && timeLabel(old), { alerts: al, since: al === 'late' ? timeLabel(S.alertsAt) : null, cg });
   if (n.offline) m = t ? `No connection. Showing data loaded at ${t}.` : 'No connection. Conditions load when you reconnect.';
-  const show = net.show([...(n.offline ? ['offline'] : []), ...tiles, ...lists, ...(S.cst || []).filter(goneToday).map((s) => s.id)], n.offline ? ['offline'] : keys);
+  const show = net.show([...(n.offline ? ['offline'] : []), ...warn, ...tiles, ...lists, ...(S.cst || []).filter(goneToday).map((s) => s.id)], n.offline ? ['offline'] : keys);
   const el = $('#net'), html = show ? `<i aria-hidden="true"></i><span>${esc(m)}</span><button class="tx" aria-label="Close this notice">${I.close}</button>` : '';
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } // only when it changes: it is read out, and the button must stay under the finger
   el.hidden = !show;
@@ -470,14 +472,16 @@ $('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, ()
 onMap('moved', () => { const was = $('#net').hidden; renderNet(); if ($('#net').hidden !== was) emit(); });
 
 // ---------- render loop ----------
-let lastSheet = null, lastAsk = null;
+let lastSheet = null, lastAsk = null, lastSeen = '';
 on(() => {
   document.body.dataset.sheet = S.sheet;
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
-  renderDock(); renderNet(); renderExpanded(); renderMap(); applyBase();
+  // a new date, or a forecast that failed, changes the full sheet even when the place and its data are the same
+  const seen = dayStart(0) + '|' + wxGone(loc()), anew = seen !== lastSeen; lastSeen = seen;
+  renderDock(); renderNet(); renderExpanded(anew); renderMap(); applyBase();
   const ret = $('#c-ret'), away = isAway();
   ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));

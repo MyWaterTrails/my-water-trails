@@ -2,6 +2,7 @@
 // marine zone, by period. It is the official marine forecast for the harbor, so it leads the Swell & Wave Energy card
 // in place of the gridded wave cells, whose whole-foot values read 0 ft in the harbor while forecasters said 1 to 2 ft.
 import { waveEnergyKJ } from './waves.js';
+import { parts } from '../util.js';
 
 const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -30,6 +31,6 @@ export function periodDay(name, issued) {
   if (/today|this afternoon|tonight|overnight|this evening/.test(n)) return { day: 0, night };
   const k = WD.indexOf(n.slice(0, 3));
   if (k < 0) return { day: null, night };
-  const d0 = new Date(issued).getDay();
+  const q = parts(issued), d0 = new Date(Date.UTC(q.year, q.month - 1, q.day)).getUTCDay(); // New York's weekday, whatever zone the phone is in
   return { day: ((k - d0 + 7) % 7) || 7, night };
 }
