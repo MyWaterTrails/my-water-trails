@@ -1,6 +1,6 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
 // first visit only. After that the app opens at the last place, and tapping the place's name on the sheet opens the search again.
-// The app never picks a place (owner, Dec 28: "Give users the choice"): after Skip the map opens on the harbor and the sheet asks.
+// The app never picks a launch (owner, Dec 28: "Give users the choice"): Skip opens at a current station on the water, Brooklyn Bridge.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
 import { S, PLACES, placeCat, placeTypeName, asking } from '../store.js';
 import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
@@ -31,7 +31,7 @@ export function initIntro(actions) {
     if (b.dataset.a === 'locate') locate();
     else if (b.dataset.a === 'enter') show('search');
     else if (b.dataset.a === 'back') back();
-    else if (b.dataset.a === 'skip') dlg.close();
+    else if (b.dataset.a === 'skip') skip();
     else if (b.dataset.a === 'clear') { typed = ''; const q = $('#in-q'); q.value = ''; list(); q.focus(); }
     else if (b.dataset.place) choose(refOfPlace(PLACES.find((p) => p.id === b.dataset.place)));
     else if (b.dataset.water) choose(refOfWaterway(searchPlaces(PLACES, '').waterways.find((w) => w.name === b.dataset.water)));
@@ -46,7 +46,9 @@ export function openIntro() {
 }
 export function openSearch() { stop(); first = false; open('search'); }
 function open(s) { note = null; typed = ''; step = s; if (!dlg.open) dlg.showModal(); show(s); }
-function back() { stop(); if (step === 'search' && first) show('ask'); else dlg.close(); }
+function back() { stop(); if (step === 'search' && first) show('ask'); else if (step === 'ask') skip(); else dlg.close(); }
+/** Leaving the question unanswered, with Skip, Escape or the phone's Back button: a current station on the water, not a launch. */
+function skip() { stop(); dlg.close(); act.skip(); }
 function stop() { if (finding) { const f = finding; finding = null; f.stop(); } }
 function choose(ref) { stop(); act.choose(ref); if (dlg.open) dlg.close(); $('#loc-open')?.offsetParent && $('#loc-open').focus({ preventScroll: true, focusVisible: false }); }
 

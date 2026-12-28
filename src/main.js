@@ -1,8 +1,8 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { CHART_THUMB } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
-import { spotName, refOfPlace, isPicked, HARBOR, FOLLOW_ZOOM } from './places.js';
+import { spotName, refOfPlace, isPicked, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
@@ -59,7 +59,7 @@ function noticesKey() {
   return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
 }
 /** Marine notices follow the place open in Explore; the bell's screen stays with the default location. */
-const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : S.ref);
+const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : bellPlace());
 function renderNotices(always = true) {
   const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop, key = noticesKey();
   if (!always && noticesShown && noticesShown.alerts === S.alerts && noticesShown.key === key) return;
@@ -188,7 +188,7 @@ function notificationsHTML(marineOnly = false) {
   return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
     ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', S.alerts === false || !!gap)}
     ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length) : ''}
-    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${hasPlace() ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}</p>
+    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${isChosen(S.ref) ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}</p>
     ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
     ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length) : ''}
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
@@ -252,7 +252,7 @@ function renderLayers() {
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
-    ${hasPlace() ? '<p class="note">Your reference launch always shows.</p>' : ''}`;
+    ${isChosen(S.ref) ? '<p class="note">Your reference launch always shows.</p>' : ''}`;
   const ov = $('#ov-layers');
   ov.querySelector('.x').onclick = () => toggleLayers(false);
   ov.querySelectorAll('[data-layer]').forEach((b) => (b.onclick = () => set({ layers: { ...S.layers, [b.dataset.layer]: !S.layers[b.dataset.layer] } })));
@@ -279,7 +279,7 @@ function renderStation() {
   const isTide = (S.tst || []).some((t) => t.id === o.id);
   const kinds = [o.wl && 'Water level', (o.wl || o.met) && 'Weather', o.cur && 'Real-time current meter'].filter(Boolean).join(' · ');
   ov.innerHTML = `<div class="ovh"><h2>${esc(shortName(o.name))}</h2><button class="x" aria-label="Close ${esc(shortName(o.name))}">${I.close}</button></div>
-    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}${hasPlace() ? ` · ${fmtDist(nm(S.ref, o))} from ${esc(spotName(S.ref))}` : ''}</p>
+    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}${isChosen(S.ref) ? ` · ${fmtDist(nm(S.ref, o))} from ${esc(spotName(S.ref))}` : ''}</p>
     ${!r ? '<p class="sub">Loading the latest readings…</p>' : r.error ? '<p class="sub">The latest readings could not be loaded.</p>' : rows.length ? `<table class="obs"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="t">${c}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No reading in the last 3 hours.</p>'}
     <p class="sub" style="margin:8px 0 10px">Actual · Point · NOAA CO-OPS measurements, preliminary and not quality controlled. A missing value is not zero.</p>
     <div class="acts">${isTide ? '<button class="btn" data-a="tide">Tide Height here</button>' : ''}<button class="btn" data-a="cond">View conditions here</button></div>`;
@@ -306,17 +306,17 @@ function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');
   const tn = placeTypeName(p), isRef = isPicked(S.ref, p), here = S.ref.id === p.id, d = nm(S.ref, p); // here: the readings on the sheet are this launch's
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.officialName || p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
-    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : here || !hasPlace() ? '' : ` · ${fmtDist(d)} straight line from ${esc(spotName(S.ref))}`}</p>
+    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : here || !isChosen(S.ref) ? '' : ` · ${fmtDist(d)} straight line from ${esc(spotName(S.ref))}`}</p>
     ${verifyLine(p)}
     ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
     ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
-    <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${here || !hasPlace() ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
+    <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${here || !isChosen(S.ref) ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
   ov.hidden = false; set({ place: p });
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a;
-    if (a === 'ref') { const first = !hasPlace(); closePlace(); setRef(refOfPlace(p)); loadForLoc(); if (first) openAt(S.ref); }
+    if (a === 'ref') { const first = !isChosen(S.ref); closePlace(); setRef(refOfPlace(p)); loadForLoc(); if (first) openAt(S.ref); }
     if (a === 'cond') { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); }
     if (a === 'measure') { closePlace(); set({ measure: { to: p } }); showMeasure(p); }
   }));
@@ -473,7 +473,7 @@ on(() => {
   ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
-  const al = alertsNow().length + cgNear(S.ref).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
+  const al = alertsNow().length + cgNear(bellPlace()).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();
@@ -490,7 +490,8 @@ initSheet((state, vis) => { setPadding(vis); setTimeout(() => getMap() && getMap
 initMap((msg) => { const s = $('#map-status'); s.hidden = !msg; if (msg) s.innerHTML = `<strong>Map unavailable</strong>${esc(msg)}`; });
 route();
 place(S.sheet, false);
-initIntro({ choose(ref) { closePlace(); toggleLayers(false); $('#ov-measure').hidden = true; setRef(ref); openAt(ref); loadForLoc(); } });
+const openRef = (ref) => { closePlace(); toggleLayers(false); $('#ov-measure').hidden = true; setRef(ref); openAt(ref); loadForLoc(); };
+initIntro({ choose: openRef, skip: () => openRef(SKIPPED) });
 openIntro();
 loadStations(); loadOnce();
 document.addEventListener('click', (e) => { if (e.target.closest('[data-retry="nws"]')) retryNws(); }); // Try again on NWS could-not-be-loaded messages

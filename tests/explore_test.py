@@ -102,7 +102,7 @@ async def checks(p, w, h, dpr):
         ok(f'{tag} spatial arrows: none when zoomed far out', z11 == 0, str(z11))
         await ev("window.__mwt.getMap().jumpTo({zoom:13.6})"); await pg.wait_for_timeout(1200)
     ok(f'{tag} stations with other NOAA type codes or none are kept', 'SUB0005' in ids and 'SUB0006' in ids, str(ids))
-    ok(f'{tag} a duplicate within half a mile of a harmonic station is dropped', 'SUB0007' not in ids and 'NYH1929' in ids, str(ids))
+    ok(f'{tag} a duplicate within half a mile of a harmonic station is dropped', 'SUB0007' not in ids and 'NYH1920' in ids, str(ids))
     shapes = await ev("[...document.querySelectorAll('.mk.cur .arw')].map(a=>a.dataset.shape)")
     ok(f'{tag} every loaded current station draws an arrow or Slack bar (not only harmonic stations)', len(shapes) >= (5 if w >= 820 else 2) and sub and all(x in ('arrow', 'bar') for x in shapes), str(shapes))
     ok(f'{tag} subordinate stations without a NOAA series show an estimate between published times', sub and all(('estimated between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
@@ -738,7 +738,7 @@ async def later_dates(p):
             if not t: continue
             await pg.wait_for_timeout(500); a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
             ok(f'{tag}, {name}: an arrow at every station', len(a) == n == 9, (len(a), n))
-            for sid, sname, off in (('NYH1929', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
+            for sid, sname, off in (('NYH1920', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
                 me = next((x for x in a if x['say'].startswith(sname)), None); v = F.cur_v(sid, when)
                 good = bool(me) and (abs(v) < 0.4 and me['shape'] == 'bar' or f'{abs(v):.1f} knots' in me['say'] or f'{abs(v) + 0.04:.1f} knots' in me['say'] or f'{abs(v) - 0.04:.1f} knots' in me['say'])
                 ok(f'{tag}, {name}: {sname} has that date\'s own speed and direction', good and (me['shape'] == 'bar' or me['dir'] == (40 if v > 0 else 220) + off), (round(v, 2), me))

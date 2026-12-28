@@ -199,7 +199,7 @@ function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.r
 export function renderMap() {
   const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (map && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
-  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus;
+  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus || (S.view || S.ref.kind !== 'station' ? null : S.ref); // the station Skip opens at has its ring, as if tapped
   // current stations
   const keepC = new Set();
   if (L.currents && S.cst) for (const s of S.cst) {

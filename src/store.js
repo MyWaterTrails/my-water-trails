@@ -9,7 +9,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { refFromKey, HARBOR, refKey as keyOfRef } from './places.js';
+import { refFromKey, HARBOR, isChosen, refKey as keyOfRef } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -50,7 +50,7 @@ export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
 export function setRef(ref) {
   const first = asking();
-  lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
 const subs = new Set();
@@ -68,6 +68,8 @@ export const loc = () => S.focus || S.view || S.ref;
 export const isAway = () => !!(S.focus || S.view);
 /** True once there is a place to return to. */
 export const hasPlace = () => S.ref !== HARBOR;
+/** The place the bell is about: the one the user chose, else all New York City waters. */
+export const bellPlace = () => (isChosen(S.ref) ? S.ref : HARBOR);
 /** True while the app has no place to read: none chosen, nothing tapped, and the map not zoomed in on any water. The sheet asks then. */
 export const asking = () => loc() === HARBOR;
 /** With no place there are no detailed conditions, so the sheet has two sizes. */
@@ -249,11 +251,11 @@ const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
  *  answered; S.alertsMissed is true when the latest check did not get every answer. */
 export async function loadAlerts() {
   alertsTried = Date.now();
-  const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
+  const request = ++alertRequest, r = bellPlace(), same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
   if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
     const { list, complete } = r === HARBOR ? await nws.alertsNYC() : await nws.alerts(r.lat, r.lon, placeById[r.id] ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
-    if (request !== alertRequest || r !== S.ref) return;
+    if (request !== alertRequest || r !== bellPlace()) return;
     const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
     // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
@@ -262,7 +264,7 @@ export async function loadAlerts() {
     if (complete) S.alertsAt = Date.now(); else retryLater('alerts', loadAlerts);
     ok('nws');
   } catch {
-    if (request !== alertRequest || r !== S.ref) return;
+    if (request !== alertRequest || r !== bellPlace()) return;
     S.alertsMissed = true;
     if (!same) { S.alerts = false; retryLater('alerts', loadAlerts); } // nothing to show yet: try again in 1 minute
   }
