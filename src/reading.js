@@ -1,6 +1,6 @@
 // Area readings for the inspected location at time T. Each value carries how it was produced (Actual, Predicted,
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
-import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor } from './store.js';
+import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, goneToday, dayStart } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
@@ -22,20 +22,22 @@ export function currentReading(T, p = loc()) {
   else if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
   else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: identified in details
   else if (c) primary = { ...c, src: stationLine };
-  const loading = !!st && !pr && S.net.noaa !== 'error';
-  return { primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };
+  const failed = !primary && (st ? !pr && goneToday(st) : S.currentIndexFailed || !!S.modelErr); // for the notice: a request failed, and nothing stands in
+  const loading = !!st && !pr && !goneToday(st);
+  return { failed, primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };
 }
 
 export function tideReading(T, p = loc()) {
   const n = nearestTide(p);
-  if (!n) return { loading: !S.tst && S.net.noaa !== 'error' };
+  if (!n) return { loading: !S.tst && !S.tideIndexFailed, failed: S.tideIndexFailed };
   const tp = tidePred(n.s.id), v = tp ? tideAt(tp, T) : null;
-  return { v, station: n.s, d: n.d, pred: tp, loading: !tp && S.net.noaa !== 'error', label: `Predicted · Point · NOAA ${n.s.name} (${n.s.id})${n.d > 0.05 ? ', ' + fmtDist(n.d) : ''} · MLLW` };
+  const gone = !!S.tfail['t' + n.s.id + '|' + dayStart()];
+  return { v, station: n.s, d: n.d, pred: tp, failed: !v && gone, loading: !tp && !gone, label: `Predicted · Point · NOAA ${n.s.name} (${n.s.id})${n.d > 0.05 ? ', ' + fmtDist(n.d) : ''} · MLLW` };
 }
 
 export function wxReading(T, p = loc()) {
   const w = wxFor(p);
-  if (!w) return { loading: S.net.nws !== 'error' };
+  if (!w) { const failed = !!S.wxfail[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)]; return { failed, loading: !failed }; }
   const h = floorHour(T), g = w.g;
   const text = (w.text || []).filter((x) => x.t <= h).pop() || null;
   return {

@@ -41,7 +41,7 @@ async def main():
         r = await at(pg, SPOTS['Hudson, mid river'], 14); await pg.screenshot(path=OUT / 'chart-file-missing.png')
         print('CHART FILE BLOCKED · app says:', await pg.evaluate("window.__mwt.chartStatus()"), '· mid Hudson:', json.dumps(r))
         await pg.click('#c-layers'); await pg.wait_for_timeout(300)
-        assert await pg.evaluate("window.__mwt.chartStatus()!=='ok'&&!document.querySelector('#l-chart')"), 'without its file the chart must not claim depths'; await ctx.close()
+        assert await pg.evaluate("window.__mwt.chartStatus()!=='ok'&&!document.querySelector('#l-chart')&&document.querySelector('#depth').hidden"), 'without its file the chart must not claim depths'; await ctx.close()
         ctx, pg = await page(b, True); print('CHART FILE READ · app says:', await pg.evaluate("window.__mwt.chartStatus()"))
         for n, c in SPOTS.items(): print(f'{n}:', json.dumps(await at(pg, c, 14 if 'Hudson' in n else 15.5))); await pg.screenshot(path=OUT / f"chart-{n.split(',')[0].lower().replace(' ', '-')}.png")
         places = json.load(open('src/data/places.json')); none, some, seen, t0 = [], [], 0, time.time()

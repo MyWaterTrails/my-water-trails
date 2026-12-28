@@ -14,7 +14,8 @@ def check(name, ok, got=''):
 
 STATE = """(()=>{const m=window.__mwt.getMap(); const ls=m?m.getStyle().layers:[]; const hc=ls.filter(l=>l.id.startsWith('hc-'));
   return {n: hc.length, vis: hc.filter(l=>(l.layout||{}).visibility==='visible').length, raster: ls.filter(l=>/^base-chart/.test(l.id)).length,
-    chart: window.__mwt.chartStatus(), box: /not for navigation|low water/i.test([...document.querySelectorAll('body *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
+    chart: window.__mwt.chartStatus(), nav: /not for navigation/i.test([...document.querySelectorAll('body *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
+    line: document.querySelector('#depth').hidden?null:document.querySelector('#depth').innerText.trim(), net: document.querySelector('#net').hidden?null:document.querySelector('#net').innerText.trim(),
     sup: ls.findIndex(l=>l.id==='sup'), lastHc: ls.map(l=>l.id).lastIndexOf(hc.length?hc[hc.length-1].id:'-')}})()"""
 
 async def main():
@@ -35,7 +36,22 @@ async def main():
             check("chart sits below the app's own overlays (arrows, markers)", s['sup'] > s['lastHc'] >= 0, s)
         else:
             check('without the chart library: status says so, no crash', s['chart'] != 'ok', s)
-        check('no text box over the top of the map (owner, Dec 28)', not s['box'], s)
+        LINE = 'Depths in feet at low water (MLLW)'
+        check('Nautical Chart: the depth line shows at the top, only with the chart drawn (owner, Dec 28)', s['line'] == (LINE if drawn else None), s)
+        check('no "Not for navigation" over the map', not s['nav'], s)
+        if drawn:
+            # the notice goes first, and the two never show together
+            await pg.evaluate("(()=>{const M=window.__mwt,S=M.S,c=M.getMap().getCenter(),s=[...S.cst].sort((a,b)=>Math.hypot(a.lon-c.lng,a.lat-c.lat)-Math.hypot(b.lon-c.lng,b.lat-c.lat))[0];window.__s=s.id;S.cgone[s.id]=M.dayStart();M.set({})})()"); await pg.wait_for_timeout(300)
+            s = await pg.evaluate(STATE); check('a missing reading: its notice shows alone, without the depth line', s['net'] and s['line'] is None, s)
+            await pg.click('#net .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE)
+            check('with the notice closed, the depth line takes its place', s['net'] is None and s['line'] == LINE, s)
+            await pg.evaluate("(()=>{const M=window.__mwt;delete M.S.cgone[window.__s];M.set({})})()")
+            hit = await pg.evaluate("(()=>{const b=document.querySelector('#depth .tx'),r=b.getBoundingClientRect(),g=-parseFloat(getComputedStyle(b,'::after').top);return [r.width+2*g,r.height+2*g,b.getAttribute('aria-label')]})()")
+            check('its X has a finger-sized target and a name', hit[0] >= 44 and hit[1] >= 44 and hit[2], hit)
+            await pg.screenshot(path='tests/out/depth_line.png', clip={'x': 0, 'y': 0, 'width': 393, 'height': 300})
+            await pg.click('#depth .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE); check('the X closes it', s['line'] is None, s)
+            await pg.reload(); await pg.wait_for_timeout(4500); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
+            s = await pg.evaluate(STATE); check('closed once, it stays closed the next time the app opens', s['chart'] == 'ok' and s['line'] is None, s)
         await pg.evaluate("window.__mwt.set({base:'satellite'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
         check('Satellite hides the chart', s['vis'] == 0, s)
@@ -51,7 +67,7 @@ async def main():
         check('Layers: Nautical Chart thumbnail is the built-in hybrid chart picture', thumb > 1000, thumb)
         note = "(document.querySelector('#l-chart')||{innerText:null}).innerText"
         t = await pg.evaluate(note)
-        check('Layers: with Nautical Chart on, what the depths mean and that it is not for navigation', t == ('NOAA chart · Not for navigation\nDepths in feet at low water (MLLW)' if drawn else None), t)
+        check('Layers: with Nautical Chart on, what the depths mean', t == ('Depths in feet at low water (MLLW)' if drawn else None), t)
         await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(500)
         t = await pg.evaluate(note); check('Layers: the chart note is not there with Standard', t is None, t)
         check('no page errors', not errs, errs)
