@@ -73,6 +73,25 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
+/** Do two replies for a station give the same Slack and Max times? null when they share no time to compare. */
+export function sameTimes(a, b) {
+  const ev = (l) => (l || []).filter((e) => ['flood', 'ebb', 'slack'].includes(e.ty)), A = ev(a), B = ev(b); if (!A.length || !B.length) return null;
+  const near = 7 * 60e3, lo = Math.max(A[0].t, B[0].t) - near, hi = Math.min(A.at(-1).t, B.at(-1).t) + near, cut = (l) => l.filter((e) => e.t >= lo && e.t <= hi), x = cut(A), y = cut(B);
+  if (hi - lo < 6 * 3600e3) return null;
+  return x.length === y.length && x.every((e, i) => e.ty === y[i].ty && Math.abs(e.t - y[i].t) <= near);
+}
+/** Slack and Max times that two replies agree on. Of some 3,000 checked replies one had every time about three hours off (Macombs
+ *  Dam Bridge, Dec 27), which would turn an arrow the wrong way. A smaller station is asked twice anyway (NOAA answers the
+ *  6-minute question for it with its Slack and Max times), so the two are compared. When they differ, NOAA is asked once more and
+ *  the pair that agrees is used; with no pair nothing is shown. known: what is already loaded, fresh: new lists, second: the other reply. */
+export async function agreedEvents(s, from, known, fresh, second, again = currentEvents) {
+  if (!sameTimes(second, second)) second = await again(s, from - DAY, 96).catch(() => []);
+  const lists = [known, ...fresh].filter((l) => l && l.length), all = (l) => lists.reduce((m, x) => mergeEvents(m, x), l);
+  if (lists.every((l) => sameTimes(l, second) !== false && lists.every((k) => sameTimes(l, k) !== false))) return { events: all([]), changed: false };
+  const third = await again(s, from - DAY, 97), good = lists.filter((l) => sameTimes(l, third) !== false);
+  if (![...lists, second].some((l) => sameTimes(l, third))) throw new Error('NOAA sent different times for ' + s.id);
+  return { events: good.reduce((m, x) => mergeEvents(m, x), third), changed: good.length < lists.length || sameTimes(second, third) === false, dropped: !!(known && known.length) && !good.includes(known) };
+}
 /** NOAA's own speed and direction (vel_type speed_dir), added to the flood and ebb series at the same times. The series alone
  *  gives only the part of the flow along the average flood and ebb line, so its arrows could point well off the real direction
  *  (at Dimond Reef by 35 to 86 degrees, Dec 27). NOAA offers this for harmonic stations only. */

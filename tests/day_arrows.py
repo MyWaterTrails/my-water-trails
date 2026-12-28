@@ -23,11 +23,22 @@ def ask(s, t0, hours, **more):
     cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
     return cp if isinstance(cp, list) else None
 
+ODD = []
+def same(a, b, t0, days):
+    cut = lambda l: [(x, k) for x, k, _, _ in l if t0 - 43200000 < x < t0 + (days + 1) * 86400000 + 43200000]; a, b = cut(a), cut(b)
+    return len(a) == len(b) and all(p[1] == q[1] and abs(p[0] - q[0]) <= 420000 for p, q in zip(a, b))
+
 def published(s, t0, days):
     """What NOAA publishes from t0: every Slack and Max, and for its main stations speed and direction every 6 minutes."""
-    ev = ask(s, t0 - 86400000, 24 * days + 72, interval='MAX_SLACK'); ser = None
-    if ev is None: return None
-    ev = sorted((ms(e['Time']), e['Type'].lower(), abs(float(e['Velocity_Major'])), e['meanFloodDir'] if e['Type'].lower() == 'flood' else e['meanEbbDir']) for e in ev)
+    lists, ser = [], None  # asked with two lengths, and a third time when they differ: once in a few thousand replies every time is hours off
+    for more in (72, 73, 74):
+        ev = ask(s, t0 - 86400000, 24 * days + more, interval='MAX_SLACK')
+        if ev: lists.append(sorted((ms(e['Time']), e['Type'].lower(), abs(float(e['Velocity_Major'])), e['meanFloodDir'] if e['Type'].lower() == 'flood' else e['meanEbbDir']) for e in ev))
+        if len(lists) > 1 and any(same(lists[-1], l, t0, days) for l in lists[:-1]): break
+    if len(lists) > 1 and not all(same(lists[0], l, t0, days) for l in lists):
+        ODD.append(s['name']); print(f"  NOAA SENT DIFFERENT TIMES for {s['name']}:"); print('\n'.join('    ' + ' '.join(f'{utc(x):%d %H:%M} {k} {v:.2f}' for x, k, v, _ in l[:9]) for l in lists))
+    if not lists: return None
+    ev = lists[-1]
     if s['type'] == 'H':
         for extra in (13, 14, 15):  # lengths nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
             cp = ask(s, t0, 24 * days + extra, interval='6', vel_type='speed_dir')
@@ -102,6 +113,7 @@ async def main():
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
                 line.append(f"{utc(t - 5 * 3600000):%a %H:%M} {ok}/{m} (model {c['model']})")
             print(f'DAY {d}: {first} arrows at once, {best} after {sec} s |', ' | '.join(line))
+        print('NOAA sent the app different replies for', await pg.evaluate("window.__mwt.S.codd||[]"), 'and this test for', ODD)
         # where they differ, both sides in full, and NOAA asked twice more: is it the app, or two different replies from NOAA?
         for name in sorted({w.split(' EST, ')[1].split(':')[0] + '|' + w.split(',')[0].split()[1] for w in wrong if ' EST, ' in w})[:4]:
             s = next(x for x in st if x['name'] == name.split('|')[0]); d = int(name.split('|')[1]); t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); show = lambda ev: ' '.join(f'{utc(x):%d %H:%M} {k} {v:.2f}' for x, k, v in ev if t0 - 43200000 < x < t0 + 129600000)

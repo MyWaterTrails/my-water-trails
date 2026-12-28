@@ -110,12 +110,23 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   if (pending.has(k)) return; pending.add(k);
   if (S.dload[lk] !== 'ok') S.dload[lk] = 'loading';
   try {
-    let ev = S.cev[s.id];
-    if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
-    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: ev }, from, nextDay(from))) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, LIGHT));
-    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
+    const known = S.cev[s.id] || [], fresh = [];
+    if (full && !S.cevFull[s.id]) fresh.push(await noaa.currentEvents(s));
+    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: known }, from, nextDay(from))) fresh.push(await noaa.currentEvents(s, from - DAY, LIGHT));
+    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) fresh.push(await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     const ser = await noaa.currentSeries(s, from);
-    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], ev); if (full) S.cevFull[s.id] = true;
+    if (s.type === 'H') { S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = fresh.reduce((m, l) => noaa.mergeEvents(m, l), S.cev[s.id] || []); }
+    else {
+      const r = await noaa.agreedEvents(s, from, known, fresh, ser);
+      if (r.changed) (S.codd ||= []).push(s.id); // for the tests: NOAA's replies differed
+      if (r.dropped) { // what was loaded before is wrong, so its other days are asked for again when shown
+        for (const x of Object.keys(S.dload)) if (x.startsWith('c' + s.id + '|')) delete S.dload[x];
+        for (const x of pending) if (x.startsWith(s.id + '|') && x !== k) pending.delete(x);
+        S.cevFull[s.id] = false;
+      }
+      S.cev[s.id] = r.dropped ? r.events : noaa.mergeEvents(S.cev[s.id], r.events); S.cser[s.id] = r.changed ? [] : noaa.mergeSeries(S.cser[s.id], ser);
+    }
+    if (full) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
     if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {

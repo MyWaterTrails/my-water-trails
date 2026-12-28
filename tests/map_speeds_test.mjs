@@ -1,7 +1,7 @@
 // Current arrows: NOAA's own direction, and which speeds are shown. Sample data, no network, no browser.
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay } = await import('../src/data/noaa.js');
+const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay, sameTimes, agreedEvents } = await import('../src/data/noaa.js');
 const { planSpeeds, reach, badgeAt, badgeGap } = await import('../src/ui/speeds.js');
 const { ARROW_PTS, BAR_PTS } = await import('../src/icons.js');
 let n = 0; const ok = (what, fn) => { fn(); n++; console.log('PASS', what); };
@@ -26,6 +26,18 @@ ok('when most of the water moves across the channel it is called neither Flood n
 ok('close to a Slack, a strong current already building still says Slack', () => { const s2 = addDirection([row(0, 0.6), row(1, 0), row(2, -0.6)], own([[0.6, 10], [0, 10], [0.6, 190]])), ev = [{ t: T0 + M6, v: 0, ty: 'slack', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: s2 }, T0).type, 'slack'); assert.equal(currentAt(H, { events: [], series: s2 }, T0).type, 'flood'); });
 ok('at a published Max without NOAA\'s direction, a main station is marked as an estimate', () => { const ev = [{ t: T0, v: 1, ty: 'flood', fd: 10, ed: 190 }]; assert.equal(currentAt(H, { events: ev, series: [] }, T0).estimated, true); });
 ok('a later reply without directions never wipes the ones already there', () => { const m = mergeSeries(real, series); near(m[0].dir, 328); near(m[0].sp, 0.556); });
+
+// ---------- a reply with every time off by hours is never used ----------
+{ const h = 3600e3, F = Date.parse('2027-01-08T05:00:00Z'), kinds = ['slack', 'flood', 'slack', 'ebb'], list = (a, b, off = 0) => { const o = []; for (let k = -40; k < 60; k++) { const t = F + k * 3.1 * h + off; if (t >= a && t < b) o.push({ t, v: [0, 1.2, 0, -1.1][(k + 40) % 4], ty: kinds[(k + 40) % 4], fd: 0, ed: 180 }); } return o; };
+  const S = { id: 'ACT3491', type: 'S' }, day = list(F - 29 * h, F + 163 * h), late = list(F - 29 * h, F + 163 * h, 3 * h), two = list(F - 5 * h, F + 55 * h), lateTwo = list(F - 5 * h, F + 55 * h, 3 * h);
+  let asked = 0; const good = async (s, a, n) => { asked++; return list(a, a + n * h); }, bad = async (s, a, n) => { asked++; return list(a, a + n * h, 5 * h); };
+  ok('two replies with the same Slack and Max times agree, three hours apart they do not', () => { assert.equal(sameTimes(day, two), true); assert.equal(sameTimes(late, two), false); assert.equal(sameTimes(day, []), null); });
+  const a = await agreedEvents(S, F, [], [day], two, good); ok('when both agree NOAA is not asked again', () => { assert.equal(asked, 0); assert.deepEqual(a.events, day); });
+  const b = await agreedEvents(S, F, [], [late], two, good); ok('a list three hours off is thrown away after a third look', () => { assert.equal(asked, 1); assert.equal(sameTimes(b.events, two), true); assert.equal(sameTimes(b.events, late), false); assert.equal(b.dropped, false); });
+  const c = await agreedEvents(S, F, [], [day], lateTwo, good); ok('when the second reply is the wrong one the first is kept', () => { assert.equal(sameTimes(c.events, day), true); assert.equal(c.changed, true); });
+  const d = await agreedEvents(S, F, late, [day], two, good); ok('a wrong list loaded earlier is dropped, so its other days load again', () => { assert.equal(d.dropped, true); assert.equal(sameTimes(d.events, day), true); });
+  await assert.rejects(agreedEvents(S, F, [], [late], two, bad)); ok('three replies that all differ show nothing', () => {});
+}
 
 // ---------- which day a station has been loaded for ----------
 { const D0 = Date.parse('2026-12-27T05:00:00Z'), H6 = 6.2 * 3600e3, ev = (a, b) => { const o = []; for (let t = a, k = 0; t < b; t += H6 / 2, k++) o.push({ t, v: 0, ty: ['slack', 'flood', 'slack', 'ebb'][k % 4] }); return o; }, ser = (a, b) => { const o = []; for (let t = a; t < b; t += M6) o.push({ t, v: 1 }); return o; }, day = (d) => [D0 + d * 864e5, D0 + (d + 1) * 864e5];

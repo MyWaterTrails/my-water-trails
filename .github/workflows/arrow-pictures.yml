@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [arrow_places, chart_depth_places, chart_no_depth, chart_no_depth shapes, badge_zooms phone, badge_zooms desktop, station_check, day_arrows, noaa_direction_test, noaa_replies]
+        check: [arrow_places, chart_depth_places, chart_no_depth, chart_no_depth shapes, badge_zooms phone, badge_zooms desktop, station_check, day_arrows, noaa_direction_test]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
