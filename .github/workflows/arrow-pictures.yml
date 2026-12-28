@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [arrow_places, arrow_land standard, arrow_land chart, arrow_land slow, chart_depth_places, chart_no_depth, chart_no_depth shapes, badge_zooms phone, badge_zooms desktop, station_check, day_arrows, noaa_direction_test]
+        check: [arrow_places, arrow_land standard 0, arrow_land standard 1, arrow_land chart 0, arrow_land chart 1, arrow_land slow, chart_depth_places, chart_no_depth, chart_no_depth shapes, badge_zooms phone, badge_zooms desktop, station_check, day_arrows, noaa_direction_test]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +30,7 @@ jobs:
       - name: Pictures and measurements
         run: |
           set -- ${{ matrix.check }}
-          python -u "tests/$1.py" ${2:-}
+          python -u "tests/$1.py" ${2:-} ${3:-}
       - name: Keep the pictures for 14 days
         if: always()
         uses: actions/upload-artifact@v4

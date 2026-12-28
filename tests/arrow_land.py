@@ -1,7 +1,7 @@
 """No current arrow on land: opens the built app on the real map and looks at every arrow drawn, station and harbor model, over the whole
 harbor with New Jersey, in Standard and in Nautical Chart, zoomed out and close up. Each arrow's middle must be on water as that style
 draws it. It also moves the map with the street map held back, as on a weak signal: arrows must appear on water, and not move once
-the map comes in. Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/arrow_land.py <standard|chart|slow> (needs network)"""
+the map comes in. Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/arrow_land.py <standard|chart|slow> [0|1] (needs network)"""
 import asyncio, sys
 from playwright.async_api import async_playwright
 from chart_depth_places import page
@@ -27,6 +27,7 @@ async def look(style):
         else: await pg.evaluate("window.__mwt.set({sheet:'map',base:'standard'})"); await pg.wait_for_timeout(3000)
         await pg.wait_for_function(READY, timeout=90000)
         views = [('harbor', z, c) for z, cs in AREA.items() for c in cs] + [(name, z, c) for name, c in PLACES.items() for z in ZOOMS]
+        if len(sys.argv) > 2: views = views[int(sys.argv[2])::2]  # in two halves, to be done sooner
         for name, z, c in views:
             await jump(pg, c, z, 2500)
             await pg.evaluate(WATER + ';0')
@@ -53,7 +54,7 @@ async def slow():
             try: await route.continue_()
             except Exception: pass
         await ctx.route(lambda u: 'openfreemap' in u and u.endswith('.pbf') and '/fonts/' not in u, late)
-        for name, c, z in [('Hoboken and the Hudson', (-74.0205, 40.75), 12.6), ('Edgewater', (-73.975, 40.825), 13.6), ('Newark Bay', (-74.14, 40.678), 12.6), ('Jamaica Bay', (-73.84, 40.61), 13.2), ('Hell Gate', (-73.925, 40.779), 13.6), ('Arthur Kill', (-74.21, 40.62), 12.6)]:
+        for name, c, z in [('Hoboken and the Hudson', (-74.0205, 40.75), 12.6), ('Edgewater', (-73.975, 40.825), 13.6), ('Newark Bay', (-74.14, 40.678), 12.6), ('Rockaway Inlet', (-73.92, 40.565), 12.6), ('Hell Gate', (-73.925, 40.779), 13.6), ('Arthur Kill', (-74.21, 40.62), 12.6)]:
             hold['on'] = True
             await pg.evaluate("([c,z])=>{window.__mwt.getMap().jumpTo({center:c,zoom:z,padding:{top:0,bottom:0,left:0,right:0}});(" + TRACK + ")()}", [c, z]); await pg.wait_for_timeout(5000)
             early = await pg.evaluate("Object.keys(window.__seen).length"); hold['on'] = False
