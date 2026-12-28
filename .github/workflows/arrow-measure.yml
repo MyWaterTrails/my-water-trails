@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [survey 0 10, survey 1 10, survey 2 10, survey 3 10, survey 4 10, survey 5 10, survey 6 10, survey 7 10, survey 8 10, survey 9 10]
+        check: [timing 1, timing 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +32,7 @@ jobs:
         run: |
           set -- ${{ matrix.check }}
           if [ "$1" = survey ]; then python -u tests/arrow_survey.py $2 $3; exit; fi
+          if [ "$1" = timing ]; then python -u tests/noaa_timing.py next.html; exit; fi
           git show 8d7903c:index.html > before-check.html
           git show 25b9c47:index.html > now.html
           python -u tests/arrow_speed.py 3 now=now.html next=next.html
