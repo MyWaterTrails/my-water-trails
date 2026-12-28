@@ -1003,9 +1003,9 @@ return maplibregl$1;
     if (hi - lo < 6 * 36e5) return null;
     return x.length === y.length && x.every((e, i) => e.ty === y[i].ty && Math.abs(e.t - y[i].t) <= near);
   }
-  async function agreedEvents(s2, from, known, fresh, second, again = currentEvents) {
+  async function agreedEvents(s2, from, known, fresh2, second, again = currentEvents) {
     if (!sameTimes(second, second)) second = await again(s2, from - DAY, 96).catch(() => []);
-    const lists = [known, ...fresh].filter((l) => l && l.length), all = (l) => lists.reduce((m2, x) => mergeEvents(m2, x), l);
+    const lists = [known, ...fresh2].filter((l) => l && l.length), all = (l) => lists.reduce((m2, x) => mergeEvents(m2, x), l);
     if (lists.every((l) => sameTimes(l, second) !== false && lists.every((k) => sameTimes(l, k) !== false))) return { events: all([]), changed: false };
     const third = await again(s2, from - DAY, 97), good = lists.filter((l) => sameTimes(l, third) !== false);
     if (![...lists, second].some((l) => sameTimes(l, third))) throw new Error("NOAA sent different times for " + s2.id);
@@ -1200,7 +1200,7 @@ return maplibregl$1;
         return null;
       }
     };
-    const fresh = (r, h2 = 3) => r && Date.now() - gmt(r.t) < h2 * 36e5;
+    const fresh2 = (r, h2 = 3) => r && Date.now() - gmt(r.t) < h2 * 36e5;
     const wlP = s2.wl ? one({ product: "water_level", date: "latest", datum: "MLLW" }) : null;
     const metOk = s2.wl || s2.met;
     const [wl, wind, air, water, cur] = await Promise.all([
@@ -1212,13 +1212,13 @@ return maplibregl$1;
     ]);
     return {
       at: Date.now(),
-      wl: fresh(wl) && Number.isFinite(num(wl.v)) ? { ft: num(wl.v), t: gmt(wl.t) } : null,
+      wl: fresh2(wl) && Number.isFinite(num(wl.v)) ? { ft: num(wl.v), t: gmt(wl.t) } : null,
       // CO-OPS english units: wind in knots; direction is where the wind comes FROM
-      wind: fresh(wind) && Number.isFinite(num(wind.s)) ? { kt: num(wind.s), dir: num(wind.d), gust: Number.isFinite(num(wind.g)) ? num(wind.g) : null, t: gmt(wind.t) } : null,
-      air: fresh(air) && Number.isFinite(num(air.v)) ? { f: num(air.v), t: gmt(air.t) } : null,
-      water: fresh(water) && Number.isFinite(num(water.v)) ? { f: num(water.v), t: gmt(water.t) } : null,
+      wind: fresh2(wind) && Number.isFinite(num(wind.s)) ? { kt: num(wind.s), dir: num(wind.d), gust: Number.isFinite(num(wind.g)) ? num(wind.g) : null, t: gmt(wind.t) } : null,
+      air: fresh2(air) && Number.isFinite(num(air.v)) ? { f: num(air.v), t: gmt(air.t) } : null,
+      water: fresh2(water) && Number.isFinite(num(water.v)) ? { f: num(water.v), t: gmt(water.t) } : null,
       // observed currents: knots, direction TOWARD which the water flows (sea_water_velocity_to_direction)
-      cur: fresh(cur) && Number.isFinite(num(cur.s)) ? { kt: num(cur.s), dir: num(cur.d), t: gmt(cur.t) } : null
+      cur: fresh2(cur) && Number.isFinite(num(cur.s)) ? { kt: num(cur.s), dir: num(cur.d), t: gmt(cur.t) } : null
     };
   }
   async function windToday(ids2) {
@@ -2498,12 +2498,12 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
       if (full && !S.cevFull[s2.id]) lists.push(currentEvents(s2));
       else if (!full && !S.cevFull[s2.id] && !eventsCover({ events: known }, from, nextDay(from))) lists.push(currentEvents(s2, from - DAY, LIGHT));
       if ((full || S.cevFull[s2.id]) && from - Date.now() > 13 * DAY) lists.push(currentEvents(s2, from - DAY, 72));
-      const [ser, ...fresh] = await Promise.all([currentSeries(s2, from), ...lists]);
+      const [ser, ...fresh2] = await Promise.all([currentSeries(s2, from), ...lists]);
       if (s2.type === "H") {
         S.cser[s2.id] = mergeSeries(S.cser[s2.id], ser);
-        S.cev[s2.id] = fresh.reduce((m2, l) => mergeEvents(m2, l), S.cev[s2.id] || []);
+        S.cev[s2.id] = fresh2.reduce((m2, l) => mergeEvents(m2, l), S.cev[s2.id] || []);
       } else {
-        const r = await agreedEvents(s2, from, known, fresh, ser);
+        const r = await agreedEvents(s2, from, known, fresh2, ser);
         if (r.changed) (S.codd || (S.codd = [])).push(s2.id);
         if (r.dropped) {
           for (const x of Object.keys(S.dload)) if (x.startsWith("c" + s2.id + "|")) delete S.dload[x];
@@ -3813,8 +3813,15 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
       dueT = 0;
       drawSoon();
     });
+    map.on("data", (e) => {
+      if (e.tile && e.sourceId === "openmaptiles") fresh = true;
+    });
     map.on("render", () => {
       stale = false;
+      if (fresh) {
+        fresh = false;
+        probeMemo = null;
+      }
       if (due && !map.isMoving() && streetDrawn()) drawNow();
     });
     map.on("click", (e) => {
@@ -3846,6 +3853,7 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
   var DRAW_MAX = 1200;
   var due = 0;
   var dueT = 0;
+  var fresh = false;
   var stale = true;
   var streetDrawn = () => {
     try {
@@ -3874,7 +3882,6 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
     due = 0;
     clearTimeout(dueT);
     dueT = 0;
-    probeMemo = null;
     placeStations();
     drawModelArrows();
     layoutSpeeds();
@@ -4010,7 +4017,6 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
         drawSoon();
         return;
       }
-      probeMemo = null;
       placeOnWater();
       drawModelArrows();
       layoutSpeeds();
@@ -4226,14 +4232,16 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
   var waterCheck = () => `${waterState} \xB7 spatial arrows ${spatialCount}`;
   function orient() {
     const b = map ? map.getBearing() : 0;
-    for (const [, m2] of [...markers.cur, ...markers.model]) {
-      const el2 = m2.getElement(), a = el2.querySelector(".arw");
+    const all = [...markers.cur.values(), ...markers.model.values()].map((m2) => {
+      const el2 = m2.getElement(), l = el2.querySelector(".lbl");
+      return { el: el2, a: el2.querySelector(".arw"), l, s: l && badgeSize(l) };
+    });
+    for (const { el: el2, a, l, s: s2 } of all) {
       if (!a) continue;
       const r = +a.dataset.dir - b, size = parseFloat(el2.style.getPropertyValue("--s")) || 32;
       a.style.transform = `rotate(${r}deg)`;
-      const l = el2.querySelector(".lbl");
       if (!l) continue;
-      const at = badgeAt(reach(shapeOf(a), size, r), l.offsetWidth || 44, l.offsetHeight || 22, el2.dataset.bside || "below"), o = { x: size / 2 + at.x, y: size / 2 + at.y };
+      const at = badgeAt(reach(shapeOf(a), size, r), s2.w, s2.h, el2.dataset.bside || "below"), o = { x: size / 2 + at.x, y: size / 2 + at.y };
       l.style.left = `${o.x}px`;
       l.style.top = `${o.y}px`;
       l.style.transform = "none";
@@ -4379,17 +4387,54 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
   var FAR_Z = 13;
   var FAR_PX = 14;
   var landIds = () => (map.getStyle().layers || []).filter((l) => l.type !== "symbol" && (l["source-layer"] === "building" || l["source-layer"] === "aeroway" || l["source-layer"] === "landcover" || l["source-layer"] === "transportation" && l.type === "fill")).map((l) => l.id);
+  var maskCtx = null;
+  function waterMask(W2, H2) {
+    if (map.getPitch() > 0.01 || !W2 || !H2) return null;
+    try {
+      const ids2 = (map.getStyle().layers || []).filter((l) => l["source-layer"] === "water" && l.type === "fill").map((l) => l.id);
+      if (!ids2.length) return null;
+      const fs = map.queryRenderedFeatures({ layers: ids2 });
+      const mx = (lng) => (lng + 180) / 360, my = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
+      const c = map.getCenter(), D = 0.01, o = map.project(c), e = map.project([c.lng + D, c.lat]), n = map.project([c.lng, c.lat + D]), X0 = mx(c.lng), Y0 = my(c.lat), dx = mx(c.lng + D) - X0, dy = my(c.lat + D) - Y0;
+      maskCtx || (maskCtx = document.createElement("canvas").getContext("2d", { willReadFrequently: true }));
+      if (!maskCtx) return null;
+      maskCtx.canvas.width = W2;
+      maskCtx.canvas.height = H2;
+      maskCtx.fillStyle = "#000";
+      for (const f of fs) for (const poly of f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : f.geometry.type === "Polygon" ? [f.geometry.coordinates] : []) {
+        maskCtx.beginPath();
+        for (const ring of poly) {
+          ring.forEach(([lng, lat], i) => {
+            const a = (mx(lng) - X0) / dx, b = (my(lat) - Y0) / dy, x = o.x + a * (e.x - o.x) + b * (n.x - o.x), y = o.y + a * (e.y - o.y) + b * (n.y - o.y);
+            i ? maskCtx.lineTo(x, y) : maskCtx.moveTo(x, y);
+          });
+          maskCtx.closePath();
+        }
+        maskCtx.fill("evenodd");
+      }
+      const px = maskCtx.getImageData(0, 0, W2, H2).data;
+      return (x, y) => px[((y | 0) * W2 + (x | 0)) * 4 + 3] > 127;
+    } catch (e) {
+      return null;
+    }
+  }
   var probeMemo = null;
   function waterProbe() {
     if (probeMemo) return probeMemo;
-    const wIds = waterIds(), ids2 = [...wIds, ...landIds()], W2 = map.getContainer().clientWidth, H2 = map.getContainer().clientHeight, memo = /* @__PURE__ */ new Map(), wet = new Set(wIds);
+    const wIds = waterIds(), lIds = landIds(), ids2 = [...wIds, ...lIds], W2 = map.getContainer().clientWidth, H2 = map.getContainer().clientHeight, memo = /* @__PURE__ */ new Map(), wet = new Set(wIds);
     if (!wIds.length) return () => true;
+    const mask = waterMask(W2, H2);
     return probeMemo = (x, y) => {
       if (x < 2 || y < 2 || x > W2 - 2 || y > H2 - 2) return null;
       const k = (x / 2 | 0) * 1e5 + (y / 2 | 0);
       if (memo.has(k)) return memo.get(k);
       let r;
       try {
+        if (mask) {
+          r = mask(x, y) && !(lIds.length && map.queryRenderedFeatures([x, y], { layers: lIds }).length);
+          memo.set(k, r);
+          return r;
+        }
         const fs = map.queryRenderedFeatures([x, y], { layers: ids2 });
         r = fs.some((f) => wet.has(f.layer.id)) && !fs.some((f) => !wet.has(f.layer.id));
       } catch (e) {
@@ -6210,7 +6255,7 @@ JAN FEB MAR APR JUN JUL AUG SEP OCT NOV DEC JANUARY FEBRUARY MARCH APRIL JUNE JU
       const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
       const fails = Object.entries(S.cfail || {}).slice(0, 12).map(([id, m2]) => `<li>${esc(id)}: ${esc(String(m2))}</li>`).join("");
       const near = (S.cst || []).map((x) => ({ x, d: nm(S.ref, x) })).sort((a, b) => a.d - b.d).slice(0, 12).map(({ x, d }) => `<li>${esc(x.id)} ${esc(shortName(x.name))} \xB7 ${x.type} \xB7 bin ${x.bin ?? "-"} \xB7 ${d.toFixed(1)} nmi \xB7 ${S.cev[x.id] ? S.cev[x.id].length + " events" : S.cfail[x.id] ? "failed" : "not loaded"}</li>`).join("");
-      scr.innerHTML = `<h1>Diagnostics</h1><p class="sub">Build ${esc(true ? "2026-12-28 03:31 UTC" : "dev")} \xB7 ${esc((/* @__PURE__ */ new Date()).toLocaleString())}</p>
+      scr.innerHTML = `<h1>Diagnostics</h1><p class="sub">Build ${esc(true ? "2026-12-28 03:36 UTC" : "dev")} \xB7 ${esc((/* @__PURE__ */ new Date()).toLocaleString())}</p>
       <div class="card"><h2>NOAA current stations</h2><p>${vis} listed in the harbor \xB7 ${loaded} with predictions loaded \xB7 ${Object.keys(S.cfail || {}).length} failed \xB7 ${(S.cst || []).filter((x) => markerShown(x.id)).length} drawn on the map now</p><p class="sub">NOAA type codes received: ${esc(JSON.stringify(stationTypes))}</p><ol class="sub">${near}</ol>${fails ? `<p><strong>Errors</strong></p><ul class="sub">${fails}</ul>` : ""}</div>
       <div class="card"><h2>Display check</h2><ul class="sub">${displayCheck()}</ul></div>
       <div class="card"><h2>Other sources</h2><ul class="sub"><li>Tide stations: ${(S.tst || []).length} \xB7 drawn ${markerCount("tide")}</li><li>Data station markers drawn: ${markerCount("data")}</li><li>Water check: ${esc(waterCheck())}</li><li>Data stations: ${S.obs === false ? "failed" : (S.obs || []).length}</li><li>Reference: ${esc(JSON.stringify({ id: S.ref.id, kind: S.ref.kind, name: S.ref.name }))}</li><li>Layers on: ${esc(Object.keys(S.layers).filter((k) => S.layers[k]).join(", "))}</li><li>Network: ${esc(JSON.stringify(S.net || {}))}</li></ul></div>
