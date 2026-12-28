@@ -9,7 +9,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { refFromKey, HARBOR, isChosen, refKey as keyOfRef } from './places.js';
+import { refFromKey, HARBOR, SKIPPED, isChosen, refKey as keyOfRef } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -21,10 +21,14 @@ const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true
 export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
 export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
 
+/** Whether the intro screen has had its answer on this device: a place was chosen, or it was skipped. */
+export const introDone = () => !!(lsGet('mwt14-intro', null) || lsGet('mwt14-ref', null));
+
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
-  // where the app starts: the place you chose last, kept on this device; else no place, and the sheet asks (owner, Dec 28)
-  ref: refFromKey(lsGet('mwt14-ref', null), PLACES) || HARBOR,
+  // where the app starts: the place you chose last, kept on this device; with none chosen, a later visit opens where Skip does (owner,
+  // Dec 28), and before the intro screen has been answered there is no place, and the app asks
+  ref: refFromKey(lsGet('mwt14-ref', null), PLACES) || (introDone() ? SKIPPED : HARBOR),
   you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference

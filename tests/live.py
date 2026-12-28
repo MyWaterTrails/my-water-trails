@@ -4,9 +4,9 @@ import pathlib, sys
 
 APP = pathlib.Path('index.html').resolve().as_uri() + '#explore'
 
-async def open_app(pg, wait=12000, url=APP, place=True):
+async def open_app(pg, wait=12000, url=APP, place=True, seen=True):
     await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
-    await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")  # the intro screen was answered before
+    if seen: await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")  # the intro screen was answered before
     if place: await pg.add_init_script('''try{if(!localStorage.getItem('mwt14-ref'))localStorage.setItem('mwt14-ref','"pier-4-beach"')}catch(e){}''')  # with Pier 4 Beach
     await pg.goto(url); await pg.wait_for_timeout(wait)
     try: await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=120000)

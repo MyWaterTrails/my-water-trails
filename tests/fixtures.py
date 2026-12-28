@@ -124,7 +124,7 @@ CHOSE = '''try{if(!localStorage.getItem('mwt14-ref'))localStorage.setItem('mwt14
 async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, place=True):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
     rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}.
-    intro: a first visit. place=False: the intro was skipped, so no place is chosen."""
+    intro: a first visit. place=False: a later visit after the intro was skipped, so no place is chosen."""
     if not intro: await pg.add_init_script(SEEN)
     if not intro and place: await pg.add_init_script(CHOSE)
     if _FIXED: await pg.clock.install(time=NOW)

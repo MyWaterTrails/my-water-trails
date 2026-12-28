@@ -1,9 +1,9 @@
-"""Where the app starts, on the real map with live NOAA and NWS data. With no place chosen (owner, Dec 28: "Give users the choice"): the harbor,
-and a sheet that asks. With one, here Pier 4 Beach: it is a starting view only (owner, Dec 27), the sheet follows the water in the middle of the map, a quick look around asks for one place and not for every place passed, no place's readings show under another's name, land
+"""Where the app starts, on the real map with live NOAA and NWS data. With the intro screen not answered (owner, Dec 28: "Give users the choice"):
+the harbor, and a sheet that asks. Skipped before, with no place chosen: the Brooklyn Bridge current station (owner, Dec 28). With one, here Pier 4 Beach: it is a starting view only (owner, Dec 27), the sheet follows the water in the middle of the map, a quick look around asks for one place and not for every place passed, no place's readings show under another's name, land
 and water beyond the app's range are handled, and something tapped stays. Usage: python3 tests/start_view.py (needs network)"""
-import asyncio, json, pathlib, sys, time, urllib.request
+import asyncio, base64, json, pathlib, sys, time, urllib.request
 from playwright.async_api import async_playwright
-from live import open_app
+from live import APP, open_app
 
 HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.30], [-73.8900, 41.1500]
 OUT = pathlib.Path('tests/out/arrows')
@@ -18,13 +18,18 @@ MOVE = "([c,z,ms])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveen
 # every change of the sheet, with whether the new place's own forecast was in when it showed
 WATCH = """()=>{const M=window.__mwt,look=()=>{const S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),q=(s)=>(document.querySelector(s)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim(),o={name:q('#loc-name'),want:p.name,sub:q('#loc-sub'),wantSub:p.sub||'',wx:!!S.wx[k],wind:q('#readings [data-go=wind]')},s=JSON.stringify(o);if(s!==window.__last){window.__last=s;window.__seen.push(o)}requestAnimationFrame(look)};window.__seen=[];if(!window.__on){window.__on=1;look()}}"""
 
+async def shot(pg, name):
+    """A picture for the run's files, and a small copy in the log, as text, for a reviewer who can open only the log."""
+    OUT.mkdir(parents=True, exist_ok=True); await pg.screenshot(path=OUT / (name + '.png')); t = base64.b64encode(await pg.screenshot(type='jpeg', quality=45, scale='css')).decode()
+    for i in range(0, len(t), 4000): print(f'PICTURE {name} {i // 4000:03d} {t[i:i + 4000]}')
+
 ASKS = "()=>{const S=window.__mwt.S,on=(s)=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0};return {asks:on('#loc-ask')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings'),ret:on('#c-ret'),ref:S.ref.id,zoom:window.__mwt.getMap().getZoom(),alerts:Array.isArray(S.alerts)?S.alerts.map(a=>a.event):S.alerts,whole:!!S.alertsAt&&!S.alertsMissed,banner:on('#net')?document.querySelector('#net').innerText:'',gone:Object.keys(S.cgone).map(k=>k+' '+(S.cfail[k]||'')),arrows:document.querySelectorAll('.mk.cur:not(.off)').length}}"
 
 async def nobody_chose(b):
-    """No place chosen: nothing is read for one, alerts are NWS's own for all the zones, and the sheet follows only once zoomed in."""
+    """The intro screen not answered, after a link to another screen: nothing is read for one, alerts are NWS's own for all the zones, and the sheet follows only once zoomed in."""
     ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
-    asked = []; pg.on('request', lambda r: asked.append(r.url)); await open_app(pg, 15000, place=False); s = await pg.evaluate(ASKS); print(s); OUT.mkdir(parents=True, exist_ok=True); await pg.screenshot(path=OUT / 'start-harbor.png')
-    ok('no place chosen: the harbor, with current arrows, and the sheet asks', s['asks'] and s['ref'] == 'harbor' and s['zoom'] == 10 and not s['ret'] and s['arrows'] >= 15, f"{s['arrows']} arrows")
+    asked = []; pg.on('request', lambda r: asked.append(r.url)); await open_app(pg, 6000, url=APP.replace('#explore', '#settings'), place=False, seen=False); await pg.evaluate("location.hash='#explore'"); await pg.wait_for_timeout(12000); s = await pg.evaluate(ASKS); print(s); OUT.mkdir(parents=True, exist_ok=True); await pg.screenshot(path=OUT / 'start-harbor.png')
+    ok('the intro screen not answered: the harbor, with current arrows, and the sheet asks', s['asks'] and s['ref'] == 'harbor' and s['zoom'] == 10 and not s['ret'] and s['arrows'] >= 15, f"{s['arrows']} arrows")
     pts = {u.split('/points/')[1] for u in asked if '/points/' in u}; ok('NWS is asked for no launch', not any('40.7' in x for x in pts) and not [u for u in asked if 'point=' in u and '/alerts/' in u], sorted(pts))
     # the one request for every zone, against NWS asked zone by zone
     one = next(u for u in asked if '/alerts/active' in u); zones = one.split('zone=')[1].split('&')[0].replace('%2C', ',').split(',')
@@ -43,9 +48,20 @@ async def nobody_chose(b):
     ok('zoomed in, the sheet reads the water there', not a['asks'] and s['name'] == 'Hudson River' and s['wx'] and 'kt' in s['current'] and 'ft' in s['tide'] and not a['ret'], s['name'] + ' · ' + s['sub'])
     await pg.evaluate(MOVE, [HUDSON, 10.6, 600]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('zoomed out, it asks again', s['asks'], s); await ctx.close()
 
+async def skipped_before(b):
+    """A later visit with no place chosen: the Brooklyn Bridge current station, with its own readings, no question and no launch marked."""
+    ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
+    await open_app(pg, 15000, place=False)
+    try: await pg.wait_for_function("!/Loading/.test(document.querySelector('#readings').innerText)", timeout=80000)
+    except Exception: print('STILL LOADING after 80 s more')
+    s, a = await pg.evaluate(SHEET), await pg.evaluate(ASKS); print(s); await shot(pg, 'start-later-visit')
+    ok('a later visit with no place chosen opens at the Brooklyn Bridge current station', s['name'] == 'Brooklyn Bridge' and s['sub'] == 'NOAA current station NYH1920' and s['ret'] == 'at' and a['ref'] == 'NYH1920' and not a['asks'], s['sub'])
+    ok('with its four readings', all(any(c.isdigit() for c in s[k]) for k in ('current', 'wind', 'tide', 'weather')), ' | '.join(s[k] for k in ('current', 'wind', 'tide', 'weather')))
+    ok('and no launch marked', await pg.evaluate("document.querySelectorAll('.mk.place.ref').length") == 0); await ctx.close()
+
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); await nobody_chose(b); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: bad.append('page error ' + str(e)) or print('FAIL page error', e))
+        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); await nobody_chose(b); await skipped_before(b); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: bad.append('page error ' + str(e)) or print('FAIL page error', e))
         asked = []; pg.on('request', lambda r: asked.append(r.url) if any(h in r.url for h in ('api.weather.gov', 'tidesandcurrents.noaa.gov', 'open-meteo.com')) else None)
         await open_app(pg, 9000); await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(2500); s = await pg.evaluate(SHEET); print(s)
         ok('with Pier 4 Beach chosen the app opens there, with the arrow button off', s['name'] == 'Pier 4 Beach' and s['ret'] == 'at', s['name'])

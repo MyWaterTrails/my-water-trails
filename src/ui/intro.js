@@ -1,13 +1,13 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
-// first visit only. After that the app opens at the last place, and tapping the place's name on the sheet opens the search again.
+// first visit only. After that the app opens at the last place chosen, or with none chosen where Skip does, and tapping the place's name on the sheet opens the search again.
 // The app never picks a launch (owner, Dec 28: "Give users the choice"): Skip opens at a current station on the water, Brooklyn Bridge.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
-import { S, PLACES, placeCat, placeTypeName, asking } from '../store.js';
+import { S, PLACES, placeCat, placeTypeName, asking, introDone } from '../store.js';
 import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
 import { findYou, followYou } from '../you.js';
 import { ART, LAND, artXY } from '../data/harborArt.js';
 import { I } from '../icons.js';
-import { $, esc, lsGet, lsSet } from '../util.js';
+import { $, esc, lsSet } from '../util.js';
 
 const SEEN = 'mwt14-intro';
 let dlg = null, act = null, step = 'ask', first = false, note = null, finding = null, typed = '';
@@ -40,7 +40,7 @@ export function initIntro(actions) {
 /** On the first visit, over Explore. `?intro` in the address shows it again, for testing. A link to another screen goes there first. */
 export function openIntro() {
   const again = new URLSearchParams(location.search).has('intro');
-  if (!again && (lsGet(SEEN, null) || lsGet('mwt14-ref', null))) return;
+  if (!again && introDone()) return;
   if (!dlg.showModal || (location.hash && location.hash !== '#explore')) return;
   first = true; open('ask');
 }

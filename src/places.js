@@ -39,12 +39,13 @@ export function refOfWaterway(w) {
   const p = pool.map((a) => ({ a, d: pool.reduce((s, b) => s + nm(a, b), 0) })).sort((x, y) => x.d - y.d)[0].a;
   return { kind: 'waterway', id: p.id, name: w.name, sub: `Near ${p.name}`, spot: p.name, lat: p.lat, lon: p.lon, zoom: 12 };
 }
-/** No place chosen yet: the whole harbor, with nobody's launch picked for them (owner, Dec 28: "Give users the choice"). The map opens on
- *  its middle, zoomed out, and the sheet asks where. It is never kept, and no reading is ever asked for or shown for it. */
+/** The intro screen not answered yet, as after a link straight to another screen: the whole harbor, with nobody's launch picked for them
+ *  (owner, Dec 28: "Give users the choice"). The map opens on its middle, zoomed out, and the sheet asks where. It is never kept, and no
+ *  reading is ever asked for or shown for it. */
 export const HARBOR = { kind: 'harbor', id: 'harbor', name: 'New York City waters', sub: '', lat: 40.70, lon: -73.965, zoom: 10 };
 /** Where Skip opens (owner, Dec 28: "choose a station not a land based location as default such as Brooklyn Bridge"): NOAA's current station
- *  on the water there, with its readings. The app picked it, not the user, so no launch is marked, it is not kept for the next visit, and
- *  the bell still covers all New York City waters. */
+ *  on the water there, with its readings. A later visit with no place chosen opens there too (owner, Dec 28). The app picked it, not the user,
+ *  so no launch is marked, it is never kept as their place, and the bell still covers all New York City waters. */
 export const SKIPPED = { kind: 'station', id: 'NYH1920', name: 'Brooklyn Bridge', sub: 'NOAA current station NYH1920', lat: 40.7060, lon: -73.9977 };
 /** Whether the user has chosen a starting place. */
 export const isChosen = (r) => r !== HARBOR && r !== SKIPPED;
