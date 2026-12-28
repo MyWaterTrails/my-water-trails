@@ -234,7 +234,7 @@ export function renderMap() {
   orient(); declutter(); supSoon();
 }
 let supT = null, laidFor = '', laidT = null, zoomT = 0;
-const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { probeMemo = null; placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { if (!ready) return; probeMemo = null; placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
 /** An arrow's full size, by speed. It is drawn smaller while there is no room for its speed. */
 const setSize = (el, size) => { el.dataset.size = size; el.style.setProperty('--s', (el.classList.contains('compact') ? SMALL : size) + 'px'); };
 
@@ -636,7 +636,7 @@ export function setPadding(bottom) {
 export function waterNames(pt) {
   const out = { small: null, large: null };
   if (!map) return out;
-  const st = map.getStyle(), src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
+  const st = map.getStyle() || {}, src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
   if (!src) return out;
   let feats = [];
   try { feats = map.querySourceFeatures(src, { sourceLayer: 'water_name' }); } catch (e) { return out; }

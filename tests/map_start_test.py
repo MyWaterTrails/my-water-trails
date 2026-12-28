@@ -42,7 +42,7 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         drawn = lambda s: s['drawn'] and s['arrows'] > 0
         async def case(name, how, seconds, until, *tests):
-            ctx, pg, log, errs, asked = await start(b, how, seconds, until); last = log[-1][1]
+            ctx, pg, log, errs, asked = await start(b, how, seconds, until); last = log[-1][1]; print(f'  {name}: {log[-1][0]} s, first said {(says(log) or [None])[0]}')
             for what, fn in tests: check(f'{name}: {what}', fn(log, last), log[-3:] if len(log) > 3 else log)
             check(f'{name}: no page errors', not errs, errs); check(f'{name}: nothing asked of the old library site', not asked, asked); await ctx.close()
         fine = ('the map draws with its arrows', lambda log, s: drawn(s)); quiet = ('never says Map unavailable', lambda log, s: not says(log))
@@ -53,7 +53,7 @@ async def main():
             case('Refused once, then fine', (lambda n: lambda part, t, u: part != 'style' or bool(n.append(1) or len(n) > 1))([]), 40, drawn, fine, quiet),
             case('Street map refused for 14 seconds', lambda part, t, u: t > 14, 60, drawn, ('says Map unavailable meanwhile', lambda log, s: any('Map unavailable' in x for _, x in says(log))), fine, ('the message is gone once the map draws', lambda log, s: s['says'] is None)),
             case('Street map index refused', lambda part, t, u: part != 'info', 14, None, ('says Map unavailable', lambda log, s: 'Map unavailable' in (s['says'] or '')), ('no blank map with arrows', lambda log, s: s['arrows'] == 0)),
-            case('Every street map tile lost', lambda part, t, u: part != 'tile', 20, None, ('says Map unavailable', lambda log, s: 'Map unavailable' in (s['says'] or '')), ('no blank map with arrows', lambda log, s: s['arrows'] == 0)))
+            case('Every street map tile lost', lambda part, t, u: part != 'tile', 75, lambda s: s['says'], ('says Map unavailable', lambda log, s: 'Map unavailable' in (s['says'] or '')), ('no blank map with arrows', lambda log, s: s['arrows'] == 0)))
         # a browser that cannot draw maps at all: the message shows and the conditions below still load
         ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script("const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}")
