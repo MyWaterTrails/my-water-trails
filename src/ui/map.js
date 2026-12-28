@@ -6,6 +6,7 @@ import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
+import { cellsOnLand, spotOf } from '../data/arrowSpots.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
 
@@ -118,10 +119,12 @@ export function initMap(status, fails = 0) {
     if (!ready) return;
     probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); supSoon();
     // a second look once the last tiles can be queried: arrows placed against coarser tiles are judged again
-    clearTimeout(recheck); recheck = setTimeout(() => { probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
+    clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
   map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
-  map.on('moveend', () => { loadVisible(); handlers.moved && handlers.moved(); });
+  map.on('moveend', () => { loadVisible(); stale = true; clearTimeout(dueT); dueT = 0; drawSoon(); });
+  map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
+  map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
 }
 
@@ -142,6 +145,20 @@ function pump() {
   }
 }
 let loadedFor = '';
+/** Arrows whose values are already here are drawn as soon as the map stops, or their data arrives. They wait only for the street
+ *  map's own shapes in view, which say where the shore is, not for the chart, photos and labels (Dec 27: on the Hudson every arrow
+ *  waited for the whole map). If those shapes take longer than DRAW_MAX, arrows are drawn on their checked spots and stay there.
+ *  An arrow new to the view is kept back until it has its spot (class `wait`), so it never shows in one place and then moves. */
+const DRAW_MAX = 1200;
+let due = 0, dueT = 0, fresh = false, stale = true; // stale: the map has moved and not been drawn since, so what it says about its shapes is out of date
+const streetDrawn = () => { try { return !map.getSource('openmaptiles') || map.isSourceLoaded('openmaptiles'); } catch (e) { return true; } };
+function drawSoon() {
+  if (!map || !ready) return; due = 1;
+  if (streetDrawn() && !map.isMoving() && !stale) { clearTimeout(dueT); dueT = setTimeout(() => { if (due && !map.isMoving()) drawNow(); }, 0); return; }
+  if (!dueT) dueT = setTimeout(() => { dueT = 0; if (due && !map.isMoving()) drawNow(); }, DRAW_MAX);
+  map.triggerRepaint();
+}
+function drawNow() { due = 0; clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
 
 function mk(cls, html, label, onClick) {
   const el = document.createElement('button');
@@ -158,7 +175,7 @@ function upsert(store, key, lngLat, build) {
 function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.remove(); store.delete(k); } }
 
 export function renderMap() {
-  const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (ready && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
+  const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (map && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
   const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus;
   // current stations
@@ -170,7 +187,7 @@ export function renderMap() {
     if (c && c.source === 'table3' && s.type === 'H' && awaiting(s)) continue; // its own values for this day are on their way
     if (!c) continue; // no speed for this time: nothing shown, never a placeholder (decision, Dec 17)
     keepC.add(s.id);
-    const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', nmS, () => handlers.station && handlers.station(s)));
+    const m = upsert(markers.cur, s.id, spotOf(s), () => mk('cur wait', '', nmS, () => handlers.station && handlers.station(s)));
     const el = m.getElement();
     let html, label, size = 32;
     if (c.type === 'slack') {
@@ -232,10 +249,12 @@ export function renderMap() {
   // would come to cover something moves to another side or is put away; new ones appear when the slider rests
   const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
   laidT = T;
+  const have = markers.cur.size + (S.model && S.cst ? 1e4 : 0); if (have !== drawnFor) { drawnFor = have; drawSoon(); } // new arrows find their place at once
   orient(); declutter(); supSoon();
 }
 let supT = null, laidFor = '', laidT = null, zoomT = 0;
-const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { if (!ready) return; probeMemo = null; placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
+let drawnFor = 0;
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { if (!ready) return; if (map.isMoving() || !streetDrawn()) { drawSoon(); return; } placeOnWater(); drawModelArrows(); layoutSpeeds(); declutter(); drawSpatial(); }, 250); };
 /** An arrow's full size, by speed. It is drawn smaller while there is no room for its speed. */
 const setSize = (el, size) => { el.dataset.size = size; el.style.setProperty('--s', (el.classList.contains('compact') ? SMALL : size) + 'px'); };
 
@@ -259,11 +278,12 @@ function syncWaterRing() {
  *  neighbours. Cells within 0.75 nmi of a live NOAA current station are left to the station. */
 const MODEL_LEVEL0_M = 1520, MODEL_LEVELS = 6;
 let modelRank = null, modelRankKey = '';
+/** A model cell is about 300 by 390 m, and the middle of some lies on the shore. Those are never drawn; a neighbour on water is. */
 function rankModel(M, live) {
   const key = M.cells.length + '|' + live.map((s) => s.id).join(',');
   if (modelRank && modelRankKey === key) return modelRank;
   const kx = 111320 * Math.cos((40.7 * Math.PI) / 180), ky = 111320, rank = new Uint8Array(M.cells.length).fill(255);
-  const ok = M.cells.map((c) => !live.some((st) => Math.abs(st.lat - c.lat) < 0.02 && nm(st, c) < 0.75));
+  const land = cellsOnLand(M.g), ok = M.cells.map((c) => !land.has(c.r * M.g.nx + c.c) && !live.some((st) => Math.abs(st.lat - c.lat) < 0.02 && nm(st, c) < 0.75));
   const picked = []; // [x, y] in metres of cells already chosen at this or a coarser level
   for (let L = 0; L < MODEL_LEVELS; L++) {
     const size = MODEL_LEVEL0_M / 2 ** L, minGap = size * 0.75, sq = new Map();
@@ -313,13 +333,13 @@ function drawModelArrows() {
       if (rank[i] > level) return;
       const q = map.project([cell.lon, cell.lat]); if (q.x < -40 || q.y < -40 || q.x > W + 40 || q.y > H + 40) return;
       const id = 'm' + i; keep.add(id);
-      const m = upsert(markers.model, id, [cell.lon, cell.lat], () => mk('cur model', '', 'Harbor model', () => handlers.water && handlers.water({ lat: cell.lat, lon: cell.lon, model: id })));
+      const m = upsert(markers.model, id, [cell.lon, cell.lat], () => mk('cur model wait', '', 'Harbor model', () => handlers.water && handlers.water({ lat: cell.lat, lon: cell.lon, model: id })));
       const el = m.getElement(); el.dataset.mid = id; m._orig = [cell.lon, cell.lat];
       paintModel(m, i, T); // drawn first, so its placement measures the real arrow and badge
     });
   }
   drop(markers.model, keep);
-  if (map && S.model) { orient(); placeArrows([...markers.model.values()], waterProbe(), map.areTilesLoaded(), true); }
+  if (map && S.model) { orient(); placeArrows([...markers.model.values()], waterProbe(), true); }
   if (map) syncWaterRing();
 }
 
@@ -402,13 +422,15 @@ export const waterCheck = () => `${waterState} · spatial arrows ${spatialCount}
 /** Arrows point TO the flow direction relative to geographic north while the map rotates. */
 function orient() {
   const b = map ? map.getBearing() : 0;
-  for (const [, m] of [...markers.cur, ...markers.model]) {
-    const el = m.getElement(), a = el.querySelector('.arw'); if (!a) continue;
+  // every speed is measured first and moved after, so the page is laid out once and not once an arrow
+  const all = [...markers.cur.values(), ...markers.model.values()].map((m) => { const el = m.getElement(), l = el.querySelector('.lbl'); return { el, a: el.querySelector('.arw'), l, s: l && badgeSize(l) }; });
+  for (const { el, a, l, s } of all) {
+    if (!a) continue;
     const r = +a.dataset.dir - b, size = parseFloat(el.style.getPropertyValue('--s')) || 32;
     a.style.transform = `rotate(${r}deg)`;
     // the badge sits against the rotated shape, half a pixel off (owner, Dec 27: touching, or 1 px at most)
-    const l = el.querySelector('.lbl'); if (!l) continue;
-    const at = badgeAt(reach(shapeOf(a), size, r), l.offsetWidth || 44, l.offsetHeight || 22, el.dataset.bside || 'below'), o = { x: size / 2 + at.x, y: size / 2 + at.y };
+    if (!l) continue;
+    const at = badgeAt(reach(shapeOf(a), size, r), s.w, s.h, el.dataset.bside || 'below'), o = { x: size / 2 + at.x, y: size / 2 + at.y };
     l.style.left = `${o.x}px`; l.style.top = `${o.y}px`; l.style.transform = 'none';
   }
 }
@@ -435,13 +457,13 @@ function layoutSpeeds(hold = false) {
     return { id, m, model, had: el.dataset.bside && !el.classList.contains('compact') ? el.dataset.bside : null, top: el.classList.contains('sel') || el.dataset.focus === '1', full: at(m._full), small: at(m._small), ext: reach(shapeOf(a), size, +a.dataset.dir - b), ...badgeSize(l) };
   };
   const st = [...markers.cur].sort((x, y) => byPriority(x[1].getElement(), y[1].getElement())).map(([id, m]) => item(id, m, false));
-  const md = [...markers.model].filter(([, m]) => !m.getElement().classList.contains('still')).sort((x, y) => byPriority(x[1].getElement(), y[1].getElement())).map(([id, m]) => item(id, m, true));
+  const md = [...markers.model].filter(([, m]) => !m.getElement().classList.contains('still') && m.getElement().dataset.dry !== '1').sort((x, y) => byPriority(x[1].getElement(), y[1].getElement())).map(([id, m]) => item(id, m, true));
   const items = [...st, ...md].filter(Boolean), H = box.height, W = box.width;
   const dry = (r) => { let n = 0; for (const x of [r.l, (r.l + r.r) / 2, r.r]) for (const y of [r.t, r.b]) if (probe(x, y) === false) n++; return n / 6; };
   const plan = planSpeeds({ hold, items, view: { l: 4, t: 4, r: W - 4, b: H - sheetPad - 4 }, blocked, ...(hold ? {} : { dry }) });
   for (const o of items) {
     const p = plan.get(o.id), el = o.m.getElement();
-    el.classList.toggle('compact', !p.full); if (o.model) el.classList.toggle('off', p.off);
+    el.classList.toggle('compact', !p.full); if (o.model) el.classList.toggle('off', p.off || el.dataset.dry === '1');
     setSize(el, +el.dataset.size || 32); el.dataset.bside = p.side;
     const ll = p.full ? o.m._full : o.m._small; if (ll) o.m.setLngLat(ll);
   }
@@ -475,6 +497,7 @@ function declutter() {
  *  (decision, Dec 17). The search is in metres on the ground, so a station stays put across zoom levels, and
  *  only stations on screen are judged (the map can only test water it has drawn). Data always uses NOAA's position. */
 const waterIds = () => (map.getStyle().layers || []).filter((l) => (l['source-layer'] === 'water' || l['source-layer'] === 'waterway') && l.type !== 'symbol').map((l) => l.id);
+const placeStations = () => placeArrows([...markers.cur.values()], waterProbe(), false);
 function placeOnWater() {
   if (!map) return;
   const ids = waterIds(); if (!ids.length) { waterState = 'no water layer in the basemap: stations at NOAA positions'; return; }
@@ -483,7 +506,7 @@ function placeOnWater() {
   // the whole marker must sit on water: current arrows check the arrow and their speed badge (decision, Dec 18)
   const dryAt = (x, y, el) => { for (const [dx, dy] of footprint(el)) if (wet(x + dx, y + dy) === false) return true; return false; };
   let moved = 0, kept = 0, same = 0;
-  const cur = placeArrows([...markers.cur.values()], waterProbe(), map.areTilesLoaded(), false);
+  const cur = placeStations();
   same += cur.same; moved += cur.moved; kept += cur.kept;
   for (const m of [...markers.tide.values(), ...markers.data.values()]) {
     const el = m.getElement(), orig = m._orig; if (!orig) continue;
@@ -514,16 +537,39 @@ function placeOnWater() {
 const MOVE_SIZES = 1.5, SHORE_PX = 6, FAR_Z = 13, FAR_PX = 14;
 /** Land drawn over the water: piers (transportation areas), buildings, sand, wetland and airport areas. */
 const landIds = () => (map.getStyle().layers || []).filter((l) => l.type !== 'symbol' && (l['source-layer'] === 'building' || l['source-layer'] === 'aeroway' || l['source-layer'] === 'landcover' || (l['source-layer'] === 'transportation' && l.type === 'fill'))).map((l) => l.id);
+/** The street map's water areas in view as one picture, to look points up in. Asking the map point by point meant reading the whole
+ *  harbor's outline again for each of thousands of points, which held the app up for seconds zoomed out (measured Dec 27). null when the
+ *  map is tilted or has no such picture to give: the points are then asked for one by one. */
+let maskCtx = null;
+function waterMask(W, H) {
+  if (map.getPitch() > 0.01 || !W || !H) return null;
+  try {
+    const ids = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id); if (!ids.length) return null;
+    const fs = map.queryRenderedFeatures({ layers: ids });
+    // without a tilt the map is one straight stretch, turn and shift of Web Mercator, so three points give it
+    const mx = (lng) => (lng + 180) / 360, my = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+    const c = map.getCenter(), D = 0.01, o = map.project(c), e = map.project([c.lng + D, c.lat]), n = map.project([c.lng, c.lat + D]), X0 = mx(c.lng), Y0 = my(c.lat), dx = mx(c.lng + D) - X0, dy = my(c.lat + D) - Y0;
+    maskCtx ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!maskCtx) return null;
+    maskCtx.canvas.width = W; maskCtx.canvas.height = H; maskCtx.fillStyle = '#000';
+    for (const f of fs) for (const poly of f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : []) {
+      maskCtx.beginPath();
+      for (const ring of poly) { ring.forEach(([lng, lat], i) => { const a = (mx(lng) - X0) / dx, b = (my(lat) - Y0) / dy, x = o.x + a * (e.x - o.x) + b * (n.x - o.x), y = o.y + a * (e.y - o.y) + b * (n.y - o.y); i ? maskCtx.lineTo(x, y) : maskCtx.moveTo(x, y); }); maskCtx.closePath(); }
+      maskCtx.fill('evenodd');
+    }
+    const px = maskCtx.getImageData(0, 0, W, H).data; return (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] > 127;
+  } catch (e) { return null; }
+}
 /** One pass of water tests: true where the map shows water with nothing on top, false on land, null off screen. */
 let probeMemo = null; // answers for the view as it stands; dropped when the map moves or draws new tiles
 function waterProbe() {
   if (probeMemo) return probeMemo;
-  const wIds = waterIds(), ids = [...wIds, ...landIds()], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
+  const wIds = waterIds(), lIds = landIds(), ids = [...wIds, ...lIds], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
   if (!wIds.length) return () => true;
+  const mask = waterMask(W, H);
   return probeMemo = (x, y) => {
     if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return null;
     const k = ((x / 2) | 0) * 100000 + ((y / 2) | 0); if (memo.has(k)) return memo.get(k);
-    let r; try { const fs = map.queryRenderedFeatures([x, y], { layers: ids }); r = fs.some((f) => wet.has(f.layer.id)) && !fs.some((f) => !wet.has(f.layer.id)); } catch (e) { r = true; }
+    let r; try { if (mask) { r = mask(x, y) && !(lIds.length && map.queryRenderedFeatures([x, y], { layers: lIds }).length); memo.set(k, r); return r; } const fs = map.queryRenderedFeatures([x, y], { layers: ids }); r = fs.some((f) => wet.has(f.layer.id)) && !fs.some((f) => !wet.has(f.layer.id)); } catch (e) { r = true; }
     memo.set(k, r); return r;
   };
 }
@@ -574,10 +620,10 @@ function spot(probe, q, size, maxPx, free) {
   }
   return { pt: home, tier: 2 }; // narrow water: stays on its water point and may overlap the shore (rule 4)
 }
-/** Find each arrow's spot at full size and as a small arrow. Done once per zoom step and again once the tiles are in; which of
- *  the two is drawn, and where the speed goes, is settled in layoutSpeeds. */
-function placeArrows(list, probe, loaded, isModel) {
-  const z = map.getZoom(), taken = [], out = { same: 0, moved: 0, kept: 0 }, any = () => true;
+/** Find each arrow's spot at full size and as a small arrow. Done once per zoom step, with the street map's shapes in; which of
+ *  the two is drawn, and where the speed goes, is settled in layoutSpeeds. An arrow that has its spot keeps it until the zoom changes. */
+function placeArrows(list, probe, isModel) {
+  const drawn = streetDrawn(), z = map.getZoom(), taken = [], out = { same: 0, moved: 0, kept: 0 }, any = () => true;
   const free = (x, y) => !isModel || !taken.some((o) => Math.abs(o.x - x) < 48 && Math.abs(o.y - y) < 48);
   for (const m of list) {
     const el = m.getElement(), orig = m._orig; if (!orig) continue;
@@ -586,11 +632,12 @@ function placeArrows(list, probe, loaded, isModel) {
     const q = map.project(orig), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
     if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue; // judged once it is on screen
     const cap = (s) => (z < FAR_Z ? FAR_PX : s * MOVE_SIZES), ll = (pt) => { if (pt === q) return orig; const u = map.unproject([pt.x, pt.y]); return [u.lng, u.lat]; };
-    const full = spot(probe, q, size, cap(size), free), small = spot(probe, q, SMALL, cap(SMALL), any);
+    // the shore is not known here yet: the arrow's own checked spot is on water, so it is drawn there and stays until the zoom changes
+    const own = { pt: q, tier: 1 }, full = drawn ? spot(probe, q, size, cap(size), free) : own, small = drawn ? spot(probe, q, SMALL, cap(SMALL), any) : own;
     if (full.tier === 3) out.kept++; else if (full.pt === q) out.same++; else out.moved++;
     m._full = ll(full.pt); m._small = ll(small.pt); m.setLngLat(el.classList.contains('compact') ? m._small : m._full); taken.push(full.pt);
-    el.dataset.tier = full.tier;
-    if (loaded) { el.dataset.wz = z.toFixed(2); el.dataset.ws = shape; }
+    el.dataset.tier = full.tier; if (isModel) el.dataset.dry = full.tier === 3 ? 1 : ''; // no water near it: a model arrow is left out, never drawn on land
+    el.dataset.wz = z.toFixed(2); el.dataset.ws = shape; el.classList.remove('wait');
   }
   return out;
 }

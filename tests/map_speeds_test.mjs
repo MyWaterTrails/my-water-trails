@@ -1,4 +1,5 @@
 // Current arrows: NOAA's own direction, and which speeds are shown. Sample data, no network, no browser.
+import { cellsOnLand, spotOf } from '../src/data/arrowSpots.js';
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const { currentAt, addDirection, currentSeries, mergeSeries, lacksDirection, coversDay, sameTimes, agreedEvents } = await import('../src/data/noaa.js');
@@ -59,6 +60,13 @@ const full = (ser) => ser.length === series.length && ser.every((e) => e.dir ===
 { const a = await currentSeries({ id: 'A', type: 'H', bin: 1 }, T0); ok('a main station gets both its series and NOAA\'s own directions', () => assert.ok(full(a))); }
 { kept.set('B60', 'speed_dir'); kept.set('B61', 'default'); const b = await currentSeries({ id: 'B', type: 'H', bin: 1 }, T0); ok('when someone else\'s request left the other kind behind, it asks another way', () => assert.ok(full(b))); }
 { for (const r of [61, 63, 65]) kept.set('C' + r, 'default'); const c = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('with no directions to be had it keeps the series, and knows they are missing', () => { assert.equal(c.length, series.length); assert.ok(lacksDirection({ type: 'H' }, c)); assert.ok(!lacksDirection({ type: 'S' }, c)); }); kept.set('C61', 'speed_dir'); const n0 = calls, d = await currentSeries({ id: 'C', type: 'H', bin: 1 }, T0); ok('and asking again later asks NOAA again, only for the directions', () => { assert.ok(full(d)); assert.equal(calls - n0, 1); }); }
+
+// ---------- arrows never stand on land ----------
+{ const g = { nx: 160, ny: 138, ox: -74.34327697753906, oy: 40.41712951660156, dx: 0.00354766845703125, dy: 0.003543853759765625 }, land = cellsOnLand(g);
+  ok('the harbor model point on the Hoboken shore is never drawn', () => assert.ok(land.has(95 * 160 + 89)));
+  ok('the points in the middle of the Hudson still are', () => assert.ok(!land.has(95 * 160 + 91) && !land.has(95 * 160 + 92)));
+  ok('the list has all 235 points that are on land, and says nothing about another grid', () => { assert.equal(land.size, 235); assert.equal(cellsOnLand({ ...g, nx: 161 }).size, 0); assert.equal(cellsOnLand({ ...g, ox: -74.3 }).size, 0); });
+  ok('a station on land is drawn at its checked spot, one on the water at NOAA\'s position', () => { assert.deepEqual(spotOf({ id: 'ACT3656', lon: -73.971, lat: 40.808 }), [-73.96954, 40.80866]); assert.deepEqual(spotOf({ id: 'NYH1920', lon: -73.99, lat: 40.7 }), [-73.99, 40.7]); }); }
 
 // ---------- which speeds show ----------
 const ext = reach(ARROW_PTS, 36, 0), item = (id, x, y, o = {}) => ({ id, model: false, top: false, full: { x, y }, small: { x, y }, ext, w: 54, h: 22, ...o }), view = { l: 0, t: 0, r: 393, b: 600 };

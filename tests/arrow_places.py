@@ -1,4 +1,4 @@
-"""Pictures and measurements of the current arrows at the five review places (Next Round section 04, MWT-042), drawn
+"""Pictures and measurements of the current arrows at the five review places (Next Round section 04, MWT-042) and on the Hudson, drawn
 by the built app with the real street map and NOAA predictions, so results change with the time of day. It changes nothing
 in the app: the "again" pictures try a fresh placement on the open page only. Usage: python3 tests/arrow_places.py   (needs network; writes tests/out/)"""
 import asyncio, json, pathlib, sys
@@ -8,7 +8,8 @@ from live import open_app
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 PLACES = {  # map centres [longitude, latitude], on the water
     'brooklyn-bridge-park': [-74.0005, 40.6975], 'hell-gate': [-73.9235, 40.7790], 'roosevelt-island': [-73.9525, 40.7600],
-    'harlem-river': [-73.9330, 40.8080], 'east-river': [-73.9720, 40.7300]}
+    'harlem-river': [-73.9330, 40.8080], 'east-river': [-73.9720, 40.7300],
+    'hudson': [-74.0205, 40.7500]}  # the Hudson off Hoboken (owner, Dec 27: an arrow stood on land there)
 AUDIT = "window.__mwt.arrowAudit()"
 SETTLED = "(()=>{const m=window.__mwt.getMap();return !!m && m.loaded() && m.areTilesLoaded()})()"
 # the next Max Flood, Slack and Max Ebb at the current station nearest a point

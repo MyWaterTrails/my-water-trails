@@ -49,6 +49,10 @@ const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
 export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
+/** For answers that come in by the dozen, such as the current stations in view: they are shown together every fifth of a second, not one
+ *  by one. NOAA answers in a tenth of a second; redrawing the whole app after each answer took five times as long (Dec 27). */
+let soon = 0;
+export function emitSoon() { if (!soon) soon = setTimeout(() => { soon = 0; emit(); }, 200); }
 export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
 export const loc = () => S.focus || S.ref;
@@ -65,10 +69,12 @@ addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); 
 // ---------- current stations ----------
 const pending = new Set(), tries = new Map();
 export async function loadStations() {
-  try { S.cst = await noaa.currentStations(); S.currentIndexFailed = false; ok('noaa'); } catch (e) { S.currentIndexFailed = true; fail('noaa'); }
-  try { S.tst = await noaa.tideStations(); S.tideIndexFailed = false; ok('noaa'); } catch (e) { S.tideIndexFailed = true; fail('noaa'); }
-  try { S.obs = await noaa.obsStations(); } catch (e) { S.obs = false; }
-  emit();
+  // the current arrows start as soon as their own list is in; the other two lists come beside it
+  await Promise.all([
+    noaa.currentStations().then((l) => { S.cst = l; S.currentIndexFailed = false; ok('noaa'); }).catch(() => { S.currentIndexFailed = true; fail('noaa'); }).then(emit),
+    noaa.tideStations().then((l) => { S.tst = l; S.tideIndexFailed = false; ok('noaa'); }).catch(() => { S.tideIndexFailed = true; fail('noaa'); }).then(emit),
+    noaa.obsStations().then((l) => { S.obs = l; }).catch(() => { S.obs = false; }).then(emit),
+  ]);
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
  *  otherwise a light window of 8 days from the day before the selected one: one small request that covers every date in the
@@ -109,11 +115,12 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   if (pending.has(k)) return; pending.add(k);
   if (S.dload[lk] !== 'ok') S.dload[lk] = 'loading';
   try {
-    const known = S.cev[s.id] || [], fresh = [];
-    if (full && !S.cevFull[s.id]) fresh.push(await noaa.currentEvents(s));
-    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: known }, from, nextDay(from))) fresh.push(await noaa.currentEvents(s, from - DAY, LIGHT));
-    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) fresh.push(await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
-    const ser = await noaa.currentSeries(s, from);
+    const known = S.cev[s.id] || [], lists = [];
+    if (full && !S.cevFull[s.id]) lists.push(noaa.currentEvents(s));
+    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: known }, from, nextDay(from))) lists.push(noaa.currentEvents(s, from - DAY, LIGHT));
+    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) lists.push(noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
+    // both questions go out together, not one after the other (Dec 27: arrows were slow); the answers are still compared below
+    const [ser, ...fresh] = await Promise.all([noaa.currentSeries(s, from), ...lists]);
     if (s.type === 'H') { S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = fresh.reduce((m, l) => noaa.mergeEvents(m, l), S.cev[s.id] || []); }
     else {
       const r = await noaa.agreedEvents(s, from, known, fresh, ser);
@@ -136,7 +143,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
     if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
-  emit();
+  full ? emit() : emitSoon();
 }
 /** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */
 export async function ensureObs(s) {
@@ -301,7 +308,7 @@ export function retryNws() {
 
 export async function loadOnce() {
   const tasks = [
-    loadModel().then((m) => { S.model = m; S.modelErr = null; }).catch((e) => { S.modelErr = String(e.message || e); }),
+    loadModel().then((m) => { S.model = m; S.modelErr = null; emit(); }).catch((e) => { S.modelErr = String(e.message || e); }),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
     loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),

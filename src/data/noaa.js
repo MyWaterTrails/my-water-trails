@@ -2,7 +2,7 @@
 // Ported from Water Trail Explorer. Rules kept: harmonic stations use NOAA's native six-minute series with linear
 // interpolation between adjacent samples; other stations use NOAA's series when offered, otherwise the Table 3
 // estimate between published Slack and Max (marked estimated). Slack is shown for a published Slack in the step.
-import { getJSON, cached, lsGet, lsSet, DAY, nm } from '../util.js';
+import { getJSON, cached, kept, lsGet, lsSet, DAY, nm } from '../util.js';
 
 export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
@@ -69,7 +69,7 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
   const start = new Date(from);
   const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(start), range: String(hours), interval: 'MAX_SLACK' };
   if (s.bin != null) p.bin = s.bin;
-  return cached(`mwt14-cpe-${s.id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
+  return kept(`mwt14-cpe-${s.id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
@@ -106,10 +106,10 @@ export async function currentSeries(s, from) {
   const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), interval: '6' }, day = `${s.id}-${ymd(from)}`;
   if (s.bin != null) p.bin = s.bin;
   const get = async () => parseCurrent(await ask(p, 'Velocity_Major', ['60', '62', '64']), false);
-  if (s.type !== 'H') return cached(`mwt14-cps5-${day}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
+  if (s.type !== 'H') return kept(`mwt14-cps5-${day}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
   // without the direction the series is still useful; the store asks for the direction again a little later
   const own = async () => ({ current_predictions: { cp: (await ask({ ...p, vel_type: 'speed_dir' }, 'Direction', ['61', '63', '65'])).current_predictions.cp.map((e) => ({ Time: e.Time, Speed: e.Speed, Direction: e.Direction })) } });
-  const [ser, dir] = await Promise.all([cached(`mwt14-cps5-${day}`, 6 * 3600e3, get), cached(`mwt14-dir1-${day}`, 6 * 3600e3, own).catch(() => null)]);
+  const [ser, dir] = await Promise.all([kept(`mwt14-cps5-${day}`, 6 * 3600e3, get), kept(`mwt14-dir1-${day}`, 6 * 3600e3, own).catch(() => null)]);
   return dir ? addDirection(ser, dir) : ser;
 }
 /** NOAA keeps a reply for a while and gives it to the next request for the same station, day and length, whatever vel_type that
@@ -203,13 +203,13 @@ export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t >
 /** Tide high/low events for 16 days, MLLW, feet. */
 export async function tideHilo(id, from = Date.now() - DAY, hours = 16 * 24) {
   const start = new Date(from);
-  return cached(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return kept(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
 /** Merge high/low lists by time. */
 export const mergeHilo = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) m.set(e.t, e); return [...m.values()].sort((x, y) => x.t - y.t); };
 /** Tide 6-minute series for 36 hours from `from`. */
 export async function tideSeries(id, from) {
-  return cached(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return kept(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
 /** Tide Height at t: from the 6-minute series when covered, else cosine between published high/low (estimated). */
 export function tideAt(tp, t) {
