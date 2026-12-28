@@ -21,7 +21,7 @@ export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
   <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div></div>
-  <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span class="grow"></span>
+  <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span id="t-place"></span><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
     <button class="pill" id="t-now">Now</button></div>
@@ -68,7 +68,7 @@ function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#
 
 export function renderDock() {
   const p = loc(), T = viewT();
-  $('#loc-name').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
+  $('#loc-name').textContent = p.name; $('#t-place').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
   // time row: live time label, date button, Now
   const now = S.t == null && S.day === 0, ex = S.exact && EV_NAME[S.exact];
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);
@@ -98,7 +98,7 @@ function renderReadings(T) {
   const c = cr.primary;
   if (c) {
     const sp = (c.kt < 0.05 ? '&lt;0.1' : c.kt.toFixed(1));
-    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · harbor model`;
+    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)}${c.src.kind === 'model' ? ' · harbor model' : ''}`;
     put('current', 'Current', I.current, c.type === 'slack' ? '0 <small>kt</small>' : `${sp} <small>kt</small>`, ph);
   } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : 'No prediction');
   // Wind

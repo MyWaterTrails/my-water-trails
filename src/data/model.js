@@ -1,11 +1,11 @@
 // NOAA harbor current model (NYOFS), surface cells about 300 x 392 m at 4.5 m depth, hourly frames.
 // Extracted by the GitHub Action on the model-data branch (tools/model/nyofs_extract.py). Forecast · Area.
-import { getJSON, cached, nm } from '../util.js';
+import { getJSON, kept, nm } from '../util.js';
 
 export const MODEL_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json';
 
 export async function loadModel() {
-  const j = await cached('mwt14-nyofs', 3 * 3600e3, () => getJSON(MODEL_URL));
+  const j = await kept('mwt14-nyofs', 3 * 3600e3, () => getJSON(MODEL_URL));
   const g = j.meta.grid;
   const tt = j.meta.times.map((t) => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(9, 11), +t.slice(11, 13)));
   const cells = j.cells.map(([r, c]) => ({ r, c, lat: g.oy + r * g.dy, lon: g.ox + c * g.dx }));

@@ -2,9 +2,10 @@ import json
 import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
-import asyncio, json, re, sys
+import asyncio, datetime as dt, json, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
+from overlap import OVER
 from playwright.async_api import async_playwright
 
 OUT = {}
@@ -25,6 +26,36 @@ async def open_page(p, w, h, dpr, mode='up', scheme='light'):
     await F.install(pg, mode)
     await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(4000)
     return b, ctx, pg, errs
+
+
+async def covers(pg, ok, tag, phone):
+    """No speed covers anything: at each sheet size and zoom, while scrubbing, while the zoom changes, and when the sheet moves (review, Dec 27)."""
+    bad, views, moving = [], 0, []
+    was = await pg.evaluate("window.__mwt.S.sheet")
+    async def look(name, into):
+        for x in await pg.evaluate(OVER): into.append(f'{name}: {x}')
+    for state in (('map', 'partial') if phone else ('partial',)):
+        await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", state)
+        for z in (10, 11, 12, 13.6, 14.6):
+            await pg.evaluate("(z)=>window.__mwt.getMap().jumpTo({zoom:z})", z); await pg.wait_for_timeout(1700); views += 1; await look(f'{state} zoom {z}', bad)
+            for step in range(1, 25, 3):  # the slider, 45 minutes a step, faster than the map settles
+                await pg.evaluate("(k)=>{const M=window.__mwt;M.set({t:Math.ceil(Date.now()/9e5)*9e5+k*9e5,exact:false})}", step); await pg.wait_for_timeout(60); await look(f'{state} zoom {z} step {step}', moving)
+            await pg.evaluate("window.__mwt.set({t:null})")
+    ok(f'{tag} no speed covers an arrow, speed, pin or button at any zoom or sheet size ({views} views)', not bad, str(bad[:6]))
+    ok(f'{tag} nor while scrubbing', not moving, str(moving[:6]))
+    away = []
+    await pg.evaluate("(()=>{const m=window.__mwt.getMap();m.jumpTo({zoom:14});m.easeTo({zoom:10.5,duration:900})})()")
+    for _ in range(5): await pg.wait_for_timeout(170); n = len(await pg.evaluate(OVER)); away.append(n)
+    await pg.wait_for_timeout(1700); end = await pg.evaluate(OVER)
+    ok(f'{tag} zooming out settles with nothing covered', not end, f'{end[:4]}, while moving {away}')
+    if phone:
+        for state in ('map', 'partial', 'expanded', 'partial', 'map'):
+            await pg.evaluate("(s)=>window.__mwt.set({sheet:s})", state); await pg.wait_for_timeout(1300)
+            if state != 'expanded': await look(f'to {state}', bad)
+        ok(f'{tag} moving between the three sheet sizes leaves nothing covered', not bad, str(bad[:6]))
+    keep = await pg.evaluate("(()=>{const M=window.__mwt,f=JSON.stringify([M.S.focus,M.S.ref&&M.S.ref.id]);return f})()")
+    await pg.evaluate("(s)=>{window.__mwt.set({sheet:s,t:null});window.__mwt.getMap().jumpTo({zoom:13.6})}", was); await pg.wait_for_timeout(1700)
+    ok(f'{tag} the open place is the same after all that', keep == await pg.evaluate("(()=>{const M=window.__mwt,f=JSON.stringify([M.S.focus,M.S.ref&&M.S.ref.id]);return f})()"), keep[:120])
 
 
 async def checks(p, w, h, dpr):
@@ -58,6 +89,10 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} current markers keep MapLibre positioning (no arrow pushed off its station)', pos and all(p_['mlClass'] for p_ in pos), str(pos)[:200])
     drift = await ev("(()=>{const m=window.__mwt.getMap(),c=m.getContainer().getBoundingClientRect(),out=[];for(const e of document.querySelectorAll('.mk.maplibregl-marker')){if(getComputedStyle(e).position!=='absolute')out.push('not absolute');}return out.length?out.slice(0,3):'ok'})()")
     ok(f'{tag} every map marker is absolutely positioned', drift == 'ok', str(drift))
+    await ev("window.__mwt.getMap().jumpTo({zoom:11})"); await pg.wait_for_timeout(1800)
+    far = await ev("[...document.querySelectorAll('.mk.cur:not(.compact):not(.off) .lbl')].filter(l=>l.getBoundingClientRect().width>0).length")
+    ok(f'{tag} speeds still show when zoomed far out', far > 0, str(far))
+    await ev("window.__mwt.getMap().jumpTo({zoom:13.6})"); await pg.wait_for_timeout(1500)
     if w >= 1280:
         sc = await ev("(()=>{const off=[...document.querySelectorAll('.mk.cur:not(.model).off')].length;const n=+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1];return {off,n,green:!!window.__mwt.getMap().getLayer('sup2')}})()")
         ok(f'{tag} station arrows are never hidden', sc['off'] == 0, str(sc))
@@ -71,9 +106,19 @@ async def checks(p, w, h, dpr):
     shapes = await ev("[...document.querySelectorAll('.mk.cur .arw')].map(a=>a.dataset.shape)")
     ok(f'{tag} every loaded current station draws an arrow or Slack bar (not only harmonic stations)', len(shapes) >= (5 if w >= 820 else 2) and sub and all(x in ('arrow', 'bar') for x in shapes), str(shapes))
     ok(f'{tag} subordinate stations without a NOAA series show an estimate between published times', sub and all(('estimated between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
-    gaps = await ev("[...document.querySelectorAll('.mk.cur:not(.off):not(.compact)')].map(e=>{const g=e.querySelector('.arw path, .arw rect'), svg=g.ownerSVGElement, m=g.getScreenCTM(), n=g.getTotalLength(); let low=-1e9; for(let i=0;i<=200;i++){const q=g.getPointAtLength(n*i/200), pt=svg.createSVGPoint(); pt.x=q.x; pt.y=q.y; low=Math.max(low, pt.matrixTransform(m).y)} return Math.round(e.querySelector('.lbl').getBoundingClientRect().top-low)})")
-    ok(f'{tag} speed badge sits about 3 px below its arrow', gaps and all(1 <= g <= 5 for g in gaps), str(gaps))
-    sizes = await ev("[...document.querySelectorAll('.mk.cur')].map(e=>e.getBoundingClientRect().width)")
+    gaps = await ev("""[...document.querySelectorAll('.mk.cur:not(.off):not(.compact)')].map(e=>{const g=e.querySelector('.arw path, .arw rect'),svg=g.ownerSVGElement,m=g.getScreenCTM(),n=g.getTotalLength(),b=e.querySelector('.lbl').getBoundingClientRect(),r=b.height/2,x0=b.left+r,x1=b.right-r,y=b.top+r;let d=1e9;
+      for(let i=0;i<=400;i++){const q=g.getPointAtLength(n*i/400),p=svg.createSVGPoint();p.x=q.x;p.y=q.y;const s=p.matrixTransform(m);d=Math.min(d,Math.hypot(s.x-Math.max(x0,Math.min(x1,s.x)),s.y-y)-r)}return +(d-0.8*Math.hypot(m.a,m.b)).toFixed(2)})""")
+    ok(f'{tag} every speed touches its arrow or sits at most 1 px away', gaps and all(-0.6 <= g <= 1.1 for g in gaps), str(gaps))
+    looks = await ev("[...new Set([...document.querySelectorAll('.mk.cur .arw path')].map(p=>[p.getAttribute('d'),p.getAttribute('fill'),p.getAttribute('stroke-width')].join('|')))]")
+    ok(f'{tag} one arrow style for stations and the harbor model', len(looks) == 1, str(looks))
+    bat = await ev("(()=>{const e=[...document.querySelectorAll('.mk.cur')].find(x=>/^The Battery/.test(x.getAttribute('aria-label')));return e?[+e.querySelector('.arw').dataset.dir,e.getAttribute('aria-label')]:null})()")
+    ok(f"{tag} a main station's arrow points NOAA's own way, not along the average line", bat is None or 'Slack' in bat[1] or (round(bat[0]) in (65, 245) and 'about' not in bat[1]), str(bat))
+    if not getattr(checks, 'covered', None): checks.covered = True; await covers(pg, ok, tag, w < 900)
+    sizes = await ev("[...document.querySelectorAll('.mk.cur:not(.compact)')].map(e=>e.getBoundingClientRect().width)")
+    small = await ev("[...document.querySelectorAll('.mk.cur.compact')].map(e=>e.getBoundingClientRect().width)")
+    ok(f'{tag} an arrow with no room for its speed is small, never hidden', all(17 <= w <= 19 for w in small), str(small))
+    focus = await ev("(()=>{const e=document.querySelector('.mk.cur[data-focus=\"1\"]');return e?!e.classList.contains('compact'):null})()")
+    ok(f'{tag} the open place\'s station shows its speed', focus is not False, str(focus))
     ok(f'{tag} arrows sized 32 to 46 px by speed', sizes and all(31 <= w <= 47 for w in sizes), str(sizes))
     bst = await ev("(()=>{const l=document.querySelector('.mk.cur .lbl');if(!l)return '';const c=getComputedStyle(l);return c.fontSize+'|'+c.color+'|'+c.backgroundColor})()")
     ok(f'{tag} badge is 13px white on the sheet colour', bst == '13px|rgb(255, 255, 255)|rgb(11, 34, 48)', bst)
@@ -123,6 +168,12 @@ async def checks(p, w, h, dpr):
         await setS("{sheet:'partial'}"); await pg.wait_for_timeout(700)
     await pg.click('#c-ret'); await pg.wait_for_timeout(400)
     ok(f'{tag} return restores reference', await S('focus') is None)
+    # the water in the middle of the map, once it has been moved (Pier 4 Beach is only where it starts)
+    await setS("{view:{kind:'view',id:'v',name:'Hudson River',sub:'Near Pier 96',lat:40.7715,lon:-74.0}}"); await pg.wait_for_timeout(400)
+    vw = await ev("[document.getElementById('loc-name').textContent,document.getElementById('loc-sub').textContent,document.getElementById('c-ret').dataset.state,document.querySelectorAll('.mk.water').length].join('|')")
+    ok(f'{tag} with nothing tapped the sheet names the water in the middle of the map, with no mark on it', vw == 'Hudson River|Near Pier 96|away|0', vw)
+    await pg.click('#c-ret'); await pg.wait_for_timeout(400)
+    ok(f'{tag} return goes back to the starting place', await S('view') is None and await ev("document.getElementById('loc-name').textContent") == 'Pier 4 Beach')
 
     # water tap -> area reading
     # a spot on the map with no marker or control on top (launches and landings show by default)
@@ -238,7 +289,7 @@ async def checks(p, w, h, dpr):
     acc = await ev("(()=>{const d=document.querySelector('#exp details.srcacc');return {exists:!!d,open:d&&d.open,disclaimer:!!d&&/Not for navigation/.test(d.nextElementSibling.textContent)}})()")
     ok(f'{tag} Data, Sources & Glossary collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
     gl = await ev("(()=>{const d=document.getElementById('srcacc');return {h:[...d.querySelectorAll('h3.acch')].map(e=>e.textContent),key:[...d.querySelectorAll('.key > span')].map(e=>e.textContent.trim()),terms:d.querySelectorAll('.gloss dt').length}})()")
-    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] == ['Flood', 'Ebb', 'Slack', 'Spatial currents', 'Data station', 'Tide station', 'Launch & Landing', 'Shore Stop'] and gl['terms'] >= 10, str(gl))
+    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] == ['Flood', 'Ebb', 'Slack', 'Zoom in for its speed', 'Spatial currents', 'Data station', 'Tide station', 'Launch & Landing', 'Shore Stop'] and gl['terms'] >= 10, str(gl))
     ib = await ev("[...document.querySelectorAll('#exp [data-info]')].map(b=>b.dataset.info)")
     ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
     await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)
@@ -303,10 +354,11 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° · L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const g=S.wx[k].g;S.wx[k]._q=g.qpf;S.wx[k]._p=g.pop;S.wx[k]._t=S.wx[k].text;g.qpf=new Map();g.pop=new Map([...g.pop].map(([t])=>[t,60]));S.wx[k].text=[];}})()")
-    await setS("{atmoTab:'precip'}"); await pg.wait_for_timeout(500)
+    last = await ev("+new Date().toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'})") == 23  # from 11 PM no hour is left today to give an amount for: look at tomorrow
+    await setS("{atmoTab:'precip',day:%d}" % last); await pg.wait_for_timeout(500)
     rl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
     ok(f'{tag} rain: 60% chance with no amount says amount not available, never 0.00 in', 'amount not available' in rl and '0.00' not in rl and '60%' in rl, rl)
-    await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(500)
+    await setS("{atmoTab:'weather',day:0}"); await pg.wait_for_timeout(500)
     ic = await ev("[...document.querySelectorAll('#g-weather .hstrip svg')].map(e=>e.getAttribute('aria-label'))")
     ok(f'{tag} weather: missing description shows a neutral icon labelled not available, never sun', bool(ic) and all(x == 'Weather description not available' for x in ic), str(ic[:3]))
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const w=S.wx[k];if(w._q){w.g.qpf=w._q;w.g.pop=w._p;w.text=w._t;}}})()")
@@ -391,21 +443,43 @@ async def data_states(p):
     await ctx.set_offline(False); await pg.evaluate("dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(1500)
     ok('reconnect: status clears', await pg.is_hidden('#net'))
     ok('offline: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
-    for mode, expect, miss in [('noaa-down', 'NOAA', ['Tide Height']), ('nws-down', 'NWS', ['Wind', 'Weather']), ('all-down', 'NOAA and NWS', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
+    for mode, expect, miss in [('noaa-down', 'Tide Height and current stations didn’t load', ['Tide Height']), ('nws-down', 'Wind and Weather didn’t load', ['Wind', 'Weather']), ('all-down', 'Current, Wind, Tide Height, Weather and current stations didn’t load', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
         b, ctx, pg, errs = await open_page(p, 393, 852, 3, mode)
         await pg.evaluate("sessionStorage.clear();localStorage.clear()")
         # NWS requests retry twice (1.5 s, then 4 s) before they count as failed, so wait for the status
         try: await pg.wait_for_function("e => (document.querySelector('#net')?.textContent || '').trim().startsWith(e)", arg=expect, timeout=12000)
         except Exception: pass
         msg = (await pg.text_content('#net') or '').strip()
-        ok(f'{mode}: status names the source', msg.startswith(expect), msg)
+        ok(f'{mode}: the notice names what is missing', msg.startswith(expect), msg)
         items = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
         ok(f'{mode}: affected readings show a dash, not zero', all(v == '—' for n, v in items if n in miss), str(items))
         if mode == 'noaa-down':
             c = await pg.evaluate("document.querySelector('#readings [data-go=current] .c').textContent")
             ok('noaa-down: Current falls back to the harbor model area reading, labeled', 'model' in c, c)
+        await pg.click('#net .tx'); await pg.wait_for_timeout(400)
+        after = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
+        ok(f'{mode}: closed, the notice stays away and the tiles keep their dash', await pg.is_hidden('#net') and all(v == '—' for n, v in after if n in miss), str(after))
         await pg.screenshot(path=f'tests/out/t_{mode}.png')
         ok(f'{mode}: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
+    # The notice is about what is on screen (owner, Dec 28): one failed request for a station out of view says nothing
+    b, ctx, pg, errs = await open_page(p, 393, 852, 3)
+    await pg.evaluate('window.__mwt.getMap().jumpTo({zoom:12.3})'); await pg.wait_for_timeout(1500)
+    net = "(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"
+    order = await pg.evaluate("(()=>{const M=window.__mwt,c=M.getMap().getCenter();return [...M.S.cst].sort((a,b)=>Math.hypot(a.lon-c.lng,a.lat-c.lat)-Math.hypot(b.lon-c.lng,b.lat-c.lat)).map(s=>s.id)})()")
+    gone = "([ids,on])=>{const M=window.__mwt;for(const i of ids)if(on)M.S.cgone[i]=M.dayStart();else delete M.S.cgone[i];M.S.net.noaa=on?'error':'ok';M.set({})}"
+    async def fails(ids, on=True): await pg.evaluate(gone, [ids, on]); await pg.wait_for_timeout(300); return await pg.evaluate(net)
+    n = await fails(order[-1:]); ok('a station out of view failed, every reading on screen is there: no notice', n == '', n); await fails(order[-1:], False)
+    n = await fails(order[:1]); ok('a station in view failed: the notice names it', n.startswith('Current at ') and 'didn’t load. Trying again.' in n, n)
+    await pg.click('#net .tx'); await pg.wait_for_timeout(300); ok('its X closes it', await pg.evaluate(net) == '')
+    await pg.evaluate('window.__mwt.set({})'); await pg.wait_for_timeout(300); ok('closed, it stays closed while that station is still missing', await pg.evaluate(net) == '')
+    n = await fails(order[1:2]); ok('another reading going missing shows it again', n.startswith('2 current stations'), n)
+    await fails(order[:2], False); ok('everything back: no notice', await pg.evaluate(net) == '')
+    n = await fails(order[:1]); ok('the same station failing again later shows it again', n.startswith('Current at '), n)
+    await fails(order[:1], False)
+    old = "(h)=>{const M=window.__mwt,S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3);S.wx[k].got=Date.now()-h*36e5;S.wxfail[k]=true;M.set({})}"
+    await pg.evaluate(old, 0.5); await pg.wait_for_timeout(300); ok('a forecast half an hour old that could not be renewed: no notice', await pg.evaluate(net) == '', await pg.evaluate(net))
+    await pg.evaluate(old, 2); await pg.wait_for_timeout(300); n = await pg.evaluate(net); ok('one over an hour old says when it came', n.startswith('Wind and Weather last loaded at '), n)
+    ok('the notice: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
     b, ctx, pg, errs = await open_page(p, 393, 852, 3, 'up', 'dark')
     await pg.screenshot(path='tests/out/t_dark.png')
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800)
@@ -423,10 +497,19 @@ async def data_states(p):
     ok('More raises the sheet one step, to Partial', await pg.evaluate("window.__mwt.S.sheet") == 'partial')
     vis = await pg.evaluate(acts)
     ok('partial state: Less on the left, More on the right', vis == ['Less', 'More'], str(vis))
+    top = await pg.evaluate("""(()=>{const c=document.createElement('canvas').getContext('2d'),g=document.querySelector('#grab span').getBoundingClientRect(),out={handle:g.top,size:[]};
+      for(const id of ['s-less','s-more']){const e=document.querySelector('#'+id+' span'),r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect(),s=getComputedStyle(e);c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;const m=c.measureText('M');out[id]=+(b.top+(b.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent-m.actualBoundingBoxAscent).toFixed(2);out.size.push(s.fontSize)}return out})()""")
+    ok('Less and More: 14 px, tops level with the top of the handle', top['size'] == ['14px', '14px'] and all(abs(top[k] - top['handle']) <= 1 for k in ('s-less', 's-more')), str(top))
+    gap = "(()=>{const t=document.querySelector('#scrub .thumb').getBoundingClientRect().bottom;return Math.round((document.querySelector('%s').getBoundingClientRect().top-t)*10)/10})()"
+    part = await pg.evaluate(gap % '#readings'); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700); full = await pg.evaluate(gap % '#nav')
+    ok('slider: the gap to the navigation in Full Map matches the gap to the readings in Partial', abs(part - full) <= 1.5, f'{part} and {full} px')
+    await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(700)
     await pg.click('#s-more'); await pg.wait_for_timeout(700)
     ok('More from Partial opens the full sheet', await pg.evaluate("window.__mwt.S.sheet") == 'expanded')
     vis = await pg.evaluate(acts)
     ok('full sheet: Less only', vis == ['Less'], str(vis))
+    box = await pg.evaluate("(()=>{const r=document.getElementById('sheet').getBoundingClientRect(),s=getComputedStyle(document.getElementById('sheet'));return [r.top,r.bottom,innerHeight,s.borderTopLeftRadius,s.borderTopWidth]})()")
+    ok('full sheet fills the screen: no strip of map above it', abs(box[0]) <= 0.5 and box[1] >= box[2] - 0.5 and box[3] == '0px' and box[4] == '0px', str(box))
     await pg.click('#s-less'); await pg.wait_for_timeout(700)
     ok('Less from the full sheet goes back one step, to Partial', await pg.evaluate("window.__mwt.S.sheet") == 'partial')
     await pg.click('#s-less'); await pg.wait_for_timeout(700)
@@ -658,11 +741,46 @@ async def refresh_state_checks(p):
         await b.close()
 
 
+async def later_dates(p):
+    """Every date in the row, and one from the calendar, shows the same station arrows as today, with that date's values.
+    Until Dec 27 a station loaded for one date was never asked for another, so later dates lost nearly all their arrows."""
+    b, ctx, pg, errs = await open_page(p, 393, 852, 1); ev = pg.evaluate
+    ARROWS = "()=>[...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw');return {say:e.getAttribute('aria-label'),shape:a.dataset.shape,dir:Math.round(+a.dataset.dir)}})"
+    slow = {'on': False}
+    async def noaa(route):
+        if slow['on'] and 'interval=6' in route.request.url: await asyncio.sleep(2)
+        await route.fallback()
+    await pg.route('**/api.tidesandcurrents.noaa.gov/**', noaa)
+    async def tap(day):
+        await ev("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(600)
+        await pg.locator(f'[data-day="{day}"]').first.click(); await ev("window.__mwt.set({sheet:'map'})")
+    async def right(day, tag):  # at noon and in the last hour: every station has its arrow, and the main ones NOAA's own speed and direction
+        for name, h in (('noon', 12), ('11:30 PM', 23.5)):
+            t = await ev("([d,h])=>{const M=window.__mwt,t=M.dayStart(d)+h*36e5;if(t<Date.now())return 0;M.set({day:d,t,exact:false});return t}", [day, h])
+            if not t: continue
+            await pg.wait_for_timeout(500); a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
+            ok(f'{tag}, {name}: an arrow at every station', len(a) == n == 9, (len(a), n))
+            for sid, sname, off in (('NYH1929', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
+                me = next((x for x in a if x['say'].startswith(sname)), None); v = F.cur_v(sid, when)
+                good = bool(me) and (abs(v) < 0.4 and me['shape'] == 'bar' or f'{abs(v):.1f} knots' in me['say'] or f'{abs(v) + 0.04:.1f} knots' in me['say'] or f'{abs(v) - 0.04:.1f} knots' in me['say'])
+                ok(f'{tag}, {name}: {sname} has that date\'s own speed and direction', good and (me['shape'] == 'bar' or me['dir'] == (40 if v > 0 else 220) + off), (round(v, 2), me))
+    # a place first seen on a later date, then the others
+    await ev("window.__mwt.set({sheet:'map'})"); slow['on'] = True; await tap(3); await pg.wait_for_timeout(500)
+    early = await ev(ARROWS); ok('Later date, still loading: no estimate stands in for a main station', not any('estimated' in x['say'] and re.match('Brooklyn|The Battery', x['say']) for x in early), early)
+    await ev("window.__mwt.getMap().jumpTo({center:[-74.005,40.703],zoom:11})"); await pg.wait_for_timeout(6500); slow['on'] = False
+    await right(3, 'Date row, day 4')
+    for d, nm in ((0, 'back on today'), (1, 'day 2'), (2, 'day 3'), (4, 'day 5')):
+        await tap(d); await pg.wait_for_timeout(2500); await right(d, f'Date row, {nm}')
+    await ev("window.__mwt.set({day:40,t:null,exact:false})"); await pg.wait_for_timeout(3000); await right(40, 'Calendar, 40 days ahead')
+    ok('Later dates: no page errors', not errs, errs); await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
+        if not only or '393' in only or 'dates' in only: await later_dates(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)

@@ -13,9 +13,9 @@ function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getC
 /** Visible height of the sheet for a state, measured from the content so it fits any width or text size. */
 export function visible(state) {
   const H = innerHeight, grab = 28;
-  if (state === 'expanded') return H - Math.max(10, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 10);
+  if (state === 'expanded') return H; // the full height of the screen (owner, Dec 27)
   const time = h('#dock .timerow') + h('#dock .scrub') + 10;
-  if (state === 'map') return grab + time + 6 + navH();
+  if (state === 'map') return grab + time - 10 + navH(); // the slider sits as far from the navigation as from the readings in Partial (owner, Dec 22)
   return Math.min(H * 0.62, grab + h('#dock .locrow') + time + h('#dock .readings') + 16 + navH());
 }
 const yFor = (state) => innerHeight - visible(state);

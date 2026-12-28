@@ -22,8 +22,14 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .ctrl .count{position:absolute;right:-2px;top:-2px;min-width:16px;height:16px;border-radius:8px;background:#153D38;color:#fff;font-size:11px;line-height:16px;font-weight:700}
 #c-compass svg{width:30px;height:30px}
 .ctrl.ret[data-state=at]{color:#8EA1A8;cursor:default;opacity:.75}.ctrl.ret[data-state=at]::before{background:#F7F7F2}
-#net{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 14px);max-width:calc(100% - 80px);z-index:6;display:flex;gap:6px;align-items:center;padding:7px 11px;border-radius:999px;background:#153D38;color:#F3F7F8;font-size:12px;line-height:1.3;box-shadow:0 2px 8px #132c3d40}
+.top{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 14px);max-width:calc(100% - 80px);z-index:6;display:flex;align-items:center;min-height:36px;padding-left:11px;color:#F3F7F8;font-size:12px;line-height:1.3}
+#net{gap:7px;border-radius:18px;background:#153D38;box-shadow:0 2px 8px #132c3d40}
+#net span{padding:7px 0}
 #net i{width:8px;height:8px;border-radius:50%;background:#FFB4A9;flex:none}
+#depth{border-radius:7px;background:#0E2433E6;font-weight:600}
+.tx{position:relative;flex:none;width:36px;height:36px;border:0;padding:0;background:transparent;color:inherit;display:grid;place-items:center}
+.tx svg{width:16px;height:16px}
+.tx::after{content:"";position:absolute;inset:-4px}
 
 /* map markers (HTML, screen-aligned) */
 .mk{position:relative;font-family:Inter,system-ui,sans-serif;border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
@@ -31,7 +37,8 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .mk.cur{width:var(--s,32px);height:var(--s,32px)}
 .mk.cur .arw{display:block;width:100%;height:100%}
 .mk.cur .arw svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2px #0005)}
-.mk.cur.nobadge .lbl{display:none}
+.mk.cur.compact .lbl{display:none}
+.mk.cur.wait{visibility:hidden}
 .mk.cur .lbl{top:auto;height:22px;line-height:22px;padding:0 9px;box-sizing:border-box;font-size:13px;font-weight:700;background:#0B2230;color:#fff;border:1px solid #365364;box-shadow:0 1px 3px #0004}
 .mk.cur.sel::after{inset:-4px}
 .mk.sel::after{content:"";position:absolute;inset:4px;border-radius:50%;box-shadow:0 0 0 3px #B8F35D}
@@ -61,11 +68,12 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 @media(prefers-reduced-motion:reduce){#sheet.anim{transition-duration:.01s}}
 .grab{flex:none;height:28px;display:grid;place-items:center;cursor:grab;touch-action:none;background:none;border:0;width:100%}
 .grab span{width:36px;height:5px;border-radius:3px;background:var(--handle)}
-.sheet-acts{position:absolute;top:0;left:10px;right:10px;height:28px;display:flex;align-items:center;pointer-events:none;z-index:2}
+.sheet-acts{position:absolute;top:3px;left:10px;right:10px;height:28px;display:flex;align-items:center;pointer-events:none;z-index:2}
 .sheet-acts .grow{flex:1}
 .sheet-title{font-size:12px;color:var(--muted);padding:0 6px}
-/* Less and More: interactive green, icon plus word, 44 px tall tap area (decision, Dec 18) */
-.sheet-acts button{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:13px;font-weight:600;height:44px;margin:-8px 0;padding:0 8px;cursor:pointer}
+/* Less and More: interactive green, icon plus word, 44 px tall tap area (decision, Dec 18); 14 px, tops of the letters level with
+   the top of the handle (owner, Dec 27) */
+.sheet-acts button{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--act);font-size:14px;font-weight:600;height:44px;margin:-8px 0;padding:0 8px;cursor:pointer}
 .sheet-acts button .i{width:16px;height:16px}
 #dock{flex:none;padding:0 14px 8px}
 .locrow{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -109,6 +117,8 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 #sheet[data-state=map] .partial-only,#sheet[data-state=map] .locrow{display:none}
 #sheet[data-state=expanded] #dock{display:none}
 #sheet:not([data-state=expanded]) #exp{display:none}
+/* Full Map hides the location row, so the time row names the open place (owner, Dec 27) */
+#t-place{display:none;flex:0 1 auto;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet[data-state=map] #t-place{display:block}
 
 /* ---------- expanded ---------- */
 #exp{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px calc(24px + env(safe-area-inset-bottom));touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -213,7 +223,7 @@ body[data-sheet=expanded] #nav{display:none}
 .lrow[aria-checked=true] .sw{background:#43804D}.lrow[aria-checked=true] .sw::after{left:19px}
 .lcat{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--marine);color:#fff;border-radius:10px;padding:9px 11px;font-size:11.5px;margin:8px 0}
-.key span{display:flex;align-items:center;gap:5px}.key svg{width:20px;height:20px}.key .kdown svg{transform:rotate(180deg)}.key .kb{display:inline-grid;place-items:center;min-width:22px;height:18px;border-radius:9px;background:#0B2230;border:1px solid #365364;font-size:12px}
+.key span{display:flex;align-items:center;gap:5px}.key svg{width:20px;height:20px}.key .kdown svg{transform:rotate(180deg)}.key .ksmall svg{width:11px;height:11px;margin:0 4px}.key .kb{display:inline-grid;place-items:center;min-width:22px;height:18px;border-radius:9px;background:#0B2230;border:1px solid #365364;font-size:12px}
 dialog.dlg{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:16px;width:min(380px,calc(100% - 24px));padding:16px;max-height:85dvh;overflow:auto}
 dialog.dlg::backdrop{background:#00121dc0}
 .calnav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px}.calnav b{font-size:15px}
@@ -269,7 +279,9 @@ dialog.dlg::backdrop{background:#00121dc0}
 
 /* ---------- Dec 16: compact time slider, simplified Partial ---------- */
 #dock{padding:0 18px 12px}
-.locrow{min-height:48px;padding-top:4px}
+.locrow{min-height:51px;padding-top:7px}
+/* Expanded: the sheet fills the screen, square at the top; on a phone with a notch its content starts below it (owner, Dec 27) */
+@media(max-width:899px){#sheet[data-state=expanded]{border-radius:0;border-top:0;padding-top:env(safe-area-inset-top)}#sheet[data-state=expanded] .sheet-acts{top:calc(3px + env(safe-area-inset-top))}}
 .locrow .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .locrow p{margin:0}
 .timerow{margin-top:4px;gap:8px}
@@ -460,7 +472,6 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .bases .bn{display:block;font-size:12px;font-weight:600;margin-top:6px}
 .bases button[aria-pressed=true] .th{box-shadow:0 0 0 2.5px var(--act)}
 .bases button[aria-pressed=true] .bn{color:var(--act)}
-#map-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:12px;z-index:6;max-width:calc(100% - 80px);background:#0E2433E6;color:#F3F7F8;font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;pointer-events:none}
 
 /* Rain intensity bands (decision, Dec 24) */
 .chart .band{fill:var(--line);opacity:.08}.chart .band.b-mod{opacity:.16}.chart .band.b-heavy{opacity:.26}

@@ -6,7 +6,6 @@ import json, math, os, pathlib, re, datetime as dt
 import urllib.parse as up
 
 BASE = pathlib.Path('index.html').resolve().as_uri()
-ML = pathlib.Path(os.environ.get('MAPLIBRE_DIR', 'node_modules/maplibre-gl/dist'))
 # MWT_TEST_NOW (ISO time, e.g. 2026-12-26T17:00:00Z) runs the tests at a fixed time of day; the browser clock is set to
 # match, so checks that look hours ahead do not depend on when the tests are run.
 _FIXED = os.environ.get('MWT_TEST_NOW')
@@ -37,23 +36,27 @@ CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386,
 CYCLE = 744  # minutes between slacks of the same kind, x2
 
 
-def cur_events(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}[station]
-    out = []
-    for k in range(-10, 70):
-        t = SLACK + dt.timedelta(minutes=186 * k + off)
+OFF = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}
+
+
+def cur_events(station, start, hours=192):
+    """Like NOAA: only what was asked for, from begin_date for `range` hours."""
+    first = SLACK + dt.timedelta(minutes=OFF[station]); k = math.ceil((start - first).total_seconds() / (186 * 60)); out = []
+    while (t := first + dt.timedelta(minutes=186 * k)) < start + dt.timedelta(hours=hours):
         ty = ['slack', 'flood', 'slack', 'ebb'][k % 4]
         v = 0 if ty == 'slack' else (1.8 if ty == 'flood' else -2.2)
-        out.append({"Type": ty, "Time": fmt(t), "Velocity_Major": v, "meanFloodDir": 40, "meanEbbDir": 220, "Bin": "1"})
+        out.append({"Type": ty, "Time": fmt(t), "Velocity_Major": v, "meanFloodDir": 40, "meanEbbDir": 220, "Bin": "1"}); k += 1
     return out
 
 
-def cur_series(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}[station]
+def cur_v(station, t):
+    return 2.0 * math.sin((t - SLACK - dt.timedelta(minutes=OFF[station])).total_seconds() / (CYCLE * 60) * 2 * math.pi)
+
+
+def cur_series(station, start, hours=60):
     out, t = [], start
-    while t < start + dt.timedelta(hours=36):
-        ph = (t - SLACK - dt.timedelta(minutes=off)).total_seconds() / (CYCLE * 60) * 2 * math.pi
-        v = 2.0 * math.sin(ph)
+    while t < start + dt.timedelta(hours=hours):
+        v = cur_v(station, t)
         if abs(v) < 0.02: v = 0.03 if v >= 0 else -0.03  # the series never claims an exact zero
         out.append({"Time": fmt(t), "Velocity_Major": round(v, 3), "meanFloodDir": 40, "meanEbbDir": 220, "Bin": "1"})
         t += dt.timedelta(minutes=6)
@@ -116,6 +119,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
     rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}."""
     if _FIXED: await pg.clock.install(time=NOW)
+    kept = {}
     async def noaa(route):
         if mode in ('noaa-down', 'all-down'): return await route.abort()
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
@@ -129,7 +133,14 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         elif q.get('product') == 'currents_predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             if q.get('interval') != 'MAX_SLACK' and q['station'] in NO_SERIES: body = {"error": {"message": "Interval not available for this station."}}
-            else: body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
+            else: body = {"current_predictions": {"cp": cur_events(q['station'], start, int(q['range'])) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start, int(q['range']))}}
+            # Like NOAA: whichever kind (vel_type) was asked for first is what everyone gets for that station, day and length.
+            # The Battery's own direction is 25 degrees off the average flood and ebb line, so a mix-up shows on the map.
+            if q.get('interval') != 'MAX_SLACK' and 'current_predictions' in body:
+                kind = kept.setdefault((q['station'], q['begin_date'], q.get('range')), q.get('vel_type', 'default'))
+                off = 25 if q['station'] == 'NYH1927' else 0
+                if kind == 'speed_dir':
+                    body['current_predictions']['cp'] = [{'Time': e['Time'], 'Speed': str(abs(e['Velocity_Major'])), 'Direction': (e['meanFloodDir'] if e['Velocity_Major'] > 0 else e['meanEbbDir']) + off, 'Bin': '1'} for e in body['current_predictions']['cp']]
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}
@@ -167,13 +178,6 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         body = {"table": {"columnNames": ["time", "WVHT", "DPD", "APD", "MWD", "WTMP"], "rows": [[iso(H0 - dt.timedelta(minutes=40)).replace('+00:00', 'Z'), 0.8, 7, 5.1, 150, 7.4]]}}
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
 
-    async def maplib(route):
-        name = route.request.url.rsplit('/', 1)[-1]
-        # the chart library (pmtiles.js) comes from PMTILES_DIR; without it the chart layer reports that it could not load
-        f = (pathlib.Path(os.environ['PMTILES_DIR']) / name) if 'pmtiles@' in route.request.url and os.environ.get('PMTILES_DIR') else ML / name
-        if not f.exists(): return await route.abort()
-        await route.fulfill(status=200, body=f.read_bytes(), content_type='text/css' if f.suffix == '.css' else 'application/javascript')
-
     # Nautical Chart file (PMTiles, read in byte ranges): served from MWT_CHART_FILE when set, otherwise not available
     CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes() if os.environ.get('MWT_CHART_FILE') else None
     async def chartfile(route):
@@ -204,7 +208,8 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         if mode == 'all-down' or not model: return await route.abort()
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(model), headers={'Access-Control-Allow-Origin': '*'})
 
-    await pg.route('https://cdn.jsdelivr.net/**', maplib)
+    # the map library comes with the page: the public site it used to come from is blocked in every test
+    await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
     await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chartfile)
     await pg.route('https://tiles.openfreemap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(STYLE)) if 'styles' in r.request.url else r.abort())
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)

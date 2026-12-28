@@ -24,7 +24,8 @@ const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
-  focus: null, // inspected location; null = the reference
+  focus: null, // tapped location; null = nothing tapped
+  view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
@@ -35,10 +36,10 @@ export const S = {
   place: null, // open place overlay
   measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
-  cgone: {}, // current stations that failed after a retry (harbor model stands in)
+  cgone: {}, // current stations that failed after a retry, with the day that failed (harbor model stands in on that day)
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
-  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
+  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, tfail: {}, wxfail: {}, model: null, modelErr: null,
   wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg2', null),
@@ -49,10 +50,15 @@ const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
 export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
+/** For answers that come in by the dozen, such as the current stations in view: they are shown together every fifth of a second, not one
+ *  by one. NOAA answers in a tenth of a second; redrawing the whole app after each answer took five times as long (Dec 27). */
+let soon = 0;
+export function emitSoon() { if (!soon) soon = setTimeout(() => { soon = 0; emit(); }, 200); }
 export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
-export const loc = () => S.focus || S.ref;
-export const isAway = () => !!S.focus;
+/** What the sheet is about: what you tapped, else the water you are looking at, else the reference, where the map starts. */
+export const loc = () => S.focus || S.view || S.ref;
+export const isAway = () => !!(S.focus || S.view);
 export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
@@ -63,41 +69,85 @@ addEventListener('offline', () => { S.net.offline = true; emit(); });
 addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); });
 
 // ---------- current stations ----------
-const pending = new Set();
+const pending = new Set(), tries = new Map();
 export async function loadStations() {
-  try { S.cst = await noaa.currentStations(); S.currentIndexFailed = false; ok('noaa'); } catch (e) { S.currentIndexFailed = true; fail('noaa'); }
-  try { S.tst = await noaa.tideStations(); S.tideIndexFailed = false; ok('noaa'); } catch (e) { S.tideIndexFailed = true; fail('noaa'); }
-  try { S.obs = await noaa.obsStations(); } catch (e) { S.obs = false; }
-  emit();
+  // the current arrows start as soon as their own list is in; the other two lists come beside it
+  await Promise.all([
+    noaa.currentStations().then((l) => { S.cst = l; S.currentIndexFailed = false; ok('noaa'); }).catch(() => { S.currentIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
+    noaa.tideStations().then((l) => { S.tst = l; S.tideIndexFailed = false; ok('noaa'); }).catch(() => { S.tideIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
+    noaa.obsStations().then((l) => { S.obs = l; }).catch(() => { S.obs = false; }).then(emit),
+  ]);
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
- *  otherwise a light 3-day window around the selected day, so many map stations load quickly. */
+ *  otherwise a light window of 8 days from the day before the selected one: one small request that covers every date in the
+ *  date row, so only the main stations need another (their 6-minute series) when a date is tapped. */
+const LIGHT = 192; // hours
 /** Loads a station's events and its 6-minute series together, and only then makes the station available, so an
  *  arrow appears once with its final value instead of changing a moment later (decision, Dec 17: nothing is
- *  shown until a station has its speed). A failed station is retried once; if it still fails it is listed in
+ *  shown until a station has its speed). A failed station is asked for again (see ensureCurrent); if it still fails it is listed in
  *  S.cgone and the harbor model stands in for it on the map. */
-const retried = new Set();
 /** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (rule: loading,
  *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
 export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
+const nextDay = (from) => localMidnight(from + 26 * HOUR);
+/** True when a map station still has to be asked for the shown day: neither asked nor covered by a day already loaded
+ *  (tomorrow comes with today). Before Dec 27 a station loaded for one day was never asked for another, so its arrow was
+ *  missing on later dates. A day that failed is asked for again when the map moves. */
+export function needsCurrent(s, from = dayStart()) {
+  const st = loadState('c', s.id, from); if (st === 'ok' || st === 'loading') return false;
+  return !noaa.coversDay(s, pred(s), from, nextDay(from));
+}
+/** True while the shown day of a main station is still on its way, so an estimate is not shown first and then replaced. */
+export const awaiting = (s, from = dayStart()) => loadState('c', s.id, from) !== 'error' && needsCurrentOrLoading(s, from);
+const needsCurrentOrLoading = (s, from) => loadState('c', s.id, from) === 'loading' || needsCurrent(s, from);
+/** Stations whose shown day failed after a retry. */
+export const goneToday = (s) => S.cgone[s.id] === dayStart();
+/** NOAA's own direction did not come with the series: ask for it again after 30 seconds, 2 minutes and 10 minutes. */
+const dirWait = [30e3, 120e3, 600e3], dirPending = new Set();
+function directionLater(s, from, n) {
+  const k = s.id + '|' + from; if (n >= dirWait.length || (n === 0 && dirPending.has(k))) return; dirPending.add(k);
+  setTimeout(async () => {
+    let ser = null; try { ser = await noaa.currentSeries(s, from); } catch (e) { /* asked again below */ }
+    if (!ser || noaa.lacksDirection(s, ser)) { if (n + 1 < dirWait.length) directionLater(s, from, n + 1); else dirPending.delete(k); return; }
+    dirPending.delete(k); S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); emit();
+  }, dirWait[n]);
+}
+/** NOAA lists the station but has no predictions for it: nothing failed to load, and there is nothing to wait for. */
+export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '');
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
   if (pending.has(k)) return; pending.add(k);
   if (S.dload[lk] !== 'ok') S.dload[lk] = 'loading';
   try {
-    let ev = S.cev[s.id];
-    if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
-    else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72));
-    if (from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
-    const ser = await noaa.currentSeries(s, from);
-    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
+    const known = S.cev[s.id] || [], lists = [];
+    if (full && !S.cevFull[s.id]) lists.push(noaa.currentEvents(s));
+    else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: known }, from, nextDay(from))) lists.push(noaa.currentEvents(s, from - DAY, LIGHT));
+    if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) lists.push(noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
+    // both questions go out together, not one after the other (Dec 27: arrows were slow); the answers are still compared below
+    const [ser, ...fresh] = await Promise.all([noaa.currentSeries(s, from), ...lists]);
+    if (s.type === 'H') { S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = fresh.reduce((m, l) => noaa.mergeEvents(m, l), S.cev[s.id] || []); }
+    else {
+      const r = await noaa.agreedEvents(s, from, known, fresh, ser);
+      if (r.changed) (S.codd ||= []).push(s.id); // for the tests: NOAA's replies differed
+      if (r.dropped) { // what was loaded before is wrong, so its other days are asked for again when shown
+        for (const x of Object.keys(S.dload)) if (x.startsWith('c' + s.id + '|')) delete S.dload[x];
+        for (const x of pending) if (x.startsWith(s.id + '|') && x !== k) pending.delete(x);
+        S.cevFull[s.id] = false;
+      }
+      S.cev[s.id] = r.dropped ? r.events : noaa.mergeEvents(S.cev[s.id], r.events); S.cser[s.id] = r.changed ? [] : noaa.mergeSeries(S.cser[s.id], ser);
+    }
+    if (full) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
+    if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
+    // asked again after 8 seconds; then the message shows and the harbor model fills in, and while that day stays on screen
+    // NOAA is asked again after 45 seconds, after 3 minutes and then every 5 minutes, but for a station it has no predictions for
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
-    if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
-    else { S.cgone[s.id] = true; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n] || (noPredictions(s.id) ? 0 : 300e3); tries.set(k, n + 1);
+    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
-  emit();
+  full ? emit() : emitSoon();
 }
 /** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */
 export async function ensureObs(s) {
@@ -116,8 +166,11 @@ export async function ensureTide(id, from = dayStart()) {
     if (!S.thl[id]) S.thl[id] = await noaa.tideHilo(id);
     if (from - Date.now() > 13 * DAY) S.thl[id] = noaa.mergeHilo(S.thl[id], await noaa.tideHilo(id, from - DAY, 72)); // a day past the 16-day list
     S.tser[id] = noaa.mergeSeries(S.tser[id], await noaa.tideSeries(id, from));
-    S.dload[k] = 'ok'; ok('noaa');
-  } catch (e) { if (S.dload[k] !== 'ok') S.dload[k] = 'error'; fail('noaa'); pending.delete(k); }
+    S.dload[k] = 'ok'; delete S.tfail[k]; ok('noaa');
+  } catch (e) { // asked again every minute while that day is shown
+    if (S.dload[k] !== 'ok') S.dload[k] = 'error'; S.tfail[k] = true; fail('noaa'); pending.delete(k);
+    retryLater(k, () => { if (from === dayStart() && nearestTide(loc())?.s.id === id) ensureTide(id, from); });
+  }
   emit();
 }
 export const tidePred = (id) => (S.thl[id] ? { hilo: S.thl[id], series: S.tser[id] || [] } : null);
@@ -134,10 +187,10 @@ export async function ensureWx(p) {
     let grid = g.value;
     // hourly rain from the NOAA blend for launches it covers (MWT-050); the NWS grid stays if the blend is missing or old
     if (p.id) { try { grid = withNbm(grid, await loadNbm(), p.id); } catch (e) { /* NWS grid only */ } }
-    S.wx[k] = { pt, g: grid, text: h.status === 'fulfilled' ? h.value : [], at: Date.now() };
-    ok('nws');
+    S.wx[k] = { pt, g: grid, text: h.status === 'fulfilled' ? h.value : [], at: Date.now(), got: Date.now() };
+    delete S.wxfail[k]; ok('nws');
   } catch (e) {
-    fail('nws');
+    fail('nws'); S.wxfail[k] = true;
     if (S.wx[k]) S.wx[k].at = Date.now() - FRESH + 5 * 60e3; // keep the last forecast shown; try again in 5 minutes
     else retryLater('w' + k, () => ensureWx(p)); // nothing to show yet: try again in 1 minute
   }
@@ -145,6 +198,8 @@ export async function ensureWx(p) {
   emit();
   return S.wx[k];
 }
+/** When the forecast shown for a place came, if a newer one could not be loaded and it is over an hour old; else null. */
+export const wxOldSince = (p) => { const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3), w = S.wx[k]; return w && S.wxfail[k] && Date.now() - w.got > HOUR ? w.got : null; };
 export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || null;
 
 /** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values.
@@ -256,13 +311,14 @@ export function retryNws() {
   for (const key of ['w' + k, 'alerts']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
   if (S.net.nws === 'error') S.net.nws = null; // show Loading while it tries
   if (S.alerts === false) S.alerts = null;
-  if (S.wx[k]) S.wx[k].at = 0;
+  if (S.wx[k]) S.wx[k].at = 0; delete S.wxfail[k];
   emit(); ensureWx(p); loadAlerts();
 }
 
+const loadHarborModel = () => loadModel().then((m) => { S.model = m; S.modelErr = null; emit(); }).catch((e) => { S.modelErr = String(e.message || e); if (!S.model) retryLater('model', loadHarborModel); });
 export async function loadOnce() {
   const tasks = [
-    loadModel().then((m) => { S.model = m; S.modelErr = null; }).catch((e) => { S.modelErr = String(e.message || e); }),
+    loadHarborModel(),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
     loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),

@@ -1,7 +1,9 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince } from './store.js';
+import { currentReading, tideReading, wxReading } from './reading.js';
+import { closer, missingText } from './ui/notice.js';
 import { CHART_THUMB } from './ui/thumbs.js';
-import { initMap, renderMap, applyBase, chartStatus, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
 import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
@@ -10,13 +12,13 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
-  returnToRef() { set({ focus: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
+  returnToRef() { set({ focus: null, view: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
     let day = 0; for (let d = 0; d <= DAYS_TIDE; d++) if (t >= dayStart(d) && t < dayStart(d + 1)) { day = d; break; }
@@ -241,7 +243,7 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
-    <div class="lcat">Map type</div><div class="bases" role="group" aria-label="Map type">${BASE_OPTS.map(([k, n, th]) => `<button data-base="${k}" aria-pressed="${S.base === k}"><span class="th">${th}</span><span class="bn">${n}</span></button>`).join('')}</div>
+    <div class="lcat">Map type</div><div class="bases" role="group" aria-label="Map type">${BASE_OPTS.map(([k, n, th]) => `<button data-base="${k}" aria-pressed="${S.base === k}"><span class="th">${th}</span><span class="bn">${n}</span></button>`).join('')}</div>${S.base === 'chart' && !chartMissing() ? '<p class="note" id="l-chart">Depths in feet at low water (MLLW)</p>' : ''}
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
@@ -309,13 +311,13 @@ function openPlace(p) {
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a;
-    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, measure: null }); loadAlerts(); loadForLoc(); loadWindObs(); }
+    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, view: null, measure: null }); loadAlerts(); loadForLoc(); loadWindObs(); }
     if (a === 'cond') { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); }
     if (a === 'measure') { closePlace(); set({ measure: { to: p } }); showMeasure(p); }
   }));
   ov.querySelector('.x').focus();
 }
-function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); }
+function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); viewSoon(); }
 function showMeasure(p) {
   const ov = $('#ov-measure'), d = nm(S.ref, p);
   ov.innerHTML = `<div class="ovh"><h2>${fmtDist(d)}</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(S.ref.name)} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
@@ -394,6 +396,21 @@ onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id
 onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: shortName(t.name), sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('place', (p) => openPlace(p));
 onMap('data', (o) => openStation(o));
+/** Pier 4 Beach is only where the map starts (owner, Dec 27). With nothing tapped, the sheet follows the water in the middle of the map
+ *  once it has stood still for a moment: its name, a launch or landing nearby, and its readings. Something tapped stays until something
+ *  else is tapped or the arrow button is pressed. Near the reference the sheet is the reference's again. */
+onMap('view', (pt) => {
+  if (S.focus || S.place || S.station) return;
+  if (nm(pt, S.ref) <= 0.3) { if (S.view) set({ view: null }); return; }
+  if (S.view && nm(pt, S.view) < 0.1) return; // the same water still: nothing to ask for again
+  set({ view: { kind: 'view', id: 'v' + pt.lat.toFixed(4) + pt.lon.toFixed(4), ...nameWater(pt), lat: pt.lat, lon: pt.lon } });
+});
+/** The water's own name, and the nearest launch or landing within 1 nmi, without the kind of dock or ramp it is. */
+function nameWater(pt) {
+  const near = PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0], wn = waterNames(pt);
+  const name = wn.small && wn.small.d <= 0.2 ? wn.small.name : near && near.d <= 0.6 ? near.x.waterway.split(',')[0] : wn.river && wn.river.d <= 0.4 ? wn.river.name : wn.large ? wn.large.name : wn.small && wn.small.d <= 1.5 ? wn.small.name : wn.river ? wn.river.name : 'Open water';
+  return { name, sub: near && near.d <= 1 ? 'Near ' + near.x.name.replace(/ (public access|rowing|kayak|canoe)?\s*(dock|launch|boat ramp|boat launch|boat landing)$/i, '') : coordLabel(pt.lat, pt.lon) };
+}
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
   // Named by place, not by station (decision, Dec 18), in this order: a launch or landing within 0.3 nmi ("Off
@@ -423,16 +440,25 @@ function loadForLoc() {
 }
 
 // ---------- connection status ----------
+const net = closer(), DEPTH_SEEN = 'mwt14-depth-seen';
 function renderNet() {
-  const n = S.net, el = $('#net'), t = n.lastOk ? timeLabel(n.lastOk) : null;
-  let m = '';
+  const n = S.net, t = n.lastOk ? timeLabel(n.lastOk) : null, T = viewT(), cr = currentReading(T), wr = wxReading(T), far = tidalOnly();
+  const tiles = [['Current', cr.failed], ['Wind', !far && wr.failed], ['Tide Height', tideReading(T).failed], ['Weather', !far && wr.failed]].filter((x) => x[1]).map((x) => x[0]);
+  const here = failedInView(), noList = S.currentIndexFailed && !S.cst && S.layers.currents, old = far ? null : wxOldSince(loc());
+  const lists = [...(noList ? ['stations'] : []), ...(old ? ['old forecast'] : [])], keys = [...tiles, ...lists, ...here.map((s) => s.id)];
+  let m = missingText(tiles, here.map((s) => shortName(s.name)), noList, old && timeLabel(old));
   if (n.offline) m = t ? `No connection. Showing data loaded at ${t}.` : 'No connection. Conditions load when you reconnect.';
-  else if (n.noaa === 'error' && n.nws === 'error') m = 'NOAA and NWS could not be reached. Readings without data show a dash.';
-  else if (n.noaa === 'error') m = 'NOAA predictions could not be reached. Current and Tide Height may be missing.';
-  else if (n.nws === 'error') m = 'NWS forecast could not be reached. Wind and Weather may be missing.';
-  else if (Object.keys(S.cgone || {}).length) m = 'Some NOAA current stations could not be loaded. The harbor model fills in where it covers.';
-  el.hidden = !m; if (m) el.innerHTML = `<i aria-hidden="true"></i><span>${m}</span>`;
+  const show = net.show([...(n.offline ? ['offline'] : []), ...tiles, ...lists, ...(S.cst || []).filter(goneToday).map((s) => s.id)], n.offline ? ['offline'] : keys);
+  const el = $('#net'), html = show ? `<i aria-hidden="true"></i><span>${esc(m)}</span><button class="tx" aria-label="Close this notice">${I.close}</button>` : '';
+  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } // only when it changes: it is read out, and the button must stay under the finger
+  el.hidden = !show;
+  // the chart's one line, until it is closed once on this device; it stays in Layers. Never together with the notice, which goes first
+  $('#depth').hidden = show || S.base !== 'chart' || chartStatus() !== 'ok' || lsGet(DEPTH_SEEN, false);
 }
+function closeTop(e, done) { const b = e.target.closest('.tx'); if (!b) return; const had = document.activeElement === b; done(); renderNet(); if (had) $('#c-layers').focus({ preventScroll: true }); emit(); }
+$('#net').onclick = (e) => closeTop(e, () => net.close());
+$('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, () => lsSet(DEPTH_SEEN, true));
+onMap('moved', () => { const was = $('#net').hidden; renderNet(); if ($('#net').hidden !== was) emit(); });
 
 // ---------- render loop ----------
 let lastSheet = null;
@@ -441,8 +467,7 @@ on(() => {
   if (S.sheet !== lastSheet) { place(S.sheet); lastSheet = S.sheet; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
-  renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
-  { const bd = $('#map-badge'), net = $('#net'); bd.hidden = S.base !== 'chart'; bd.style.top = net && !net.hidden && net.offsetHeight ? `${net.offsetTop + net.offsetHeight + 6}px` : ''; } // below the status banner when it shows
+  renderDock(); renderNet(); renderExpanded(); renderMap(); applyBase();
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
