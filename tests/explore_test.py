@@ -373,7 +373,9 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} weather list: one Wind row with arrow and compass point, no From row', 'From' not in rows and 'Wind' in rows and wcell.strip() in ('N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'), f'{rows} {wcell}')
     body = await ev("document.body.innerText")
     ok(f'{tag} wording: Max, never Peak; no bin numbers; no From in the Wind tile', 'Peak' not in body and not __import__('re').search(r'\bbin \d', body) and 'From ' not in await ev("document.getElementById('dock').textContent"))
-    ok(f'{tag} Tide Height icon: arrow over water', 'M12 4v9' in await ev("document.querySelector('#p-tide .phead svg').innerHTML"))
+    ok(f'{tag} Tide Height icon: neutral arrows over water in the card heading', 'M12 3.5V13' in await ev("document.querySelector('#p-tide .phead svg').innerHTML"))
+    tt = await ev("(()=>{const b=document.querySelector('#readings [data-go=tide]');return {c:b.querySelector('.c').textContent,d:b.querySelector('.lb svg').innerHTML}})()")
+    ok(f'{tag} Tide Height tile: arrow points the way the tide is going', (tt['c'] == 'Rising' and 'M12 13.5V4' in tt['d']) or (tt['c'] == 'Falling' and 'M12 4V13.5' in tt['d']) or tt['c'] not in ('Rising', 'Falling'), tt)
     vis = "(()=>{const m=window.__mwt.getMap();if(!m||!m.getLayer('base-satellite-usgs'))return 'no map';const sat=['satellite-usgs','satellite-nys'].map(k=>m.getLayoutProperty('base-'+k,'visibility')); return [...sat, window.__mwt.S.base==='chart'?'visible':'none'].join()})()"
     seq = [await ev(vis)]
     for bk in ('satellite', 'chart', 'standard'):

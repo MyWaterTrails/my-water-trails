@@ -5,6 +5,7 @@ import { S, set, loc, viewT, dayStart, pred, tidalOnly } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
 import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
+import { TIDE, WX } from '../glyphs.js';
 import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU } from '../util.js';
 
 let playTimer = null;
@@ -105,10 +106,10 @@ function renderReadings(T) {
   else if (wr.wind != null) put('wind', 'Wind', I.wind, `${Math.round(wv(wr.wind))} <small>${windU()}</small>`, `<span class="wdir"><svg viewBox="0 0 24 24" style="transform:rotate(${(wr.dir + 180) % 360}deg)" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${card(wr.dir)}</span>${wr.gust != null && wr.gust > wr.wind + 1 ? ` · G${Math.round(wv(wr.gust))}` : ''}`);
   else put('wind', 'Wind', I.wind, dash, wr.loading ? 'Loading' : 'No forecast');
   // Tide Height
-  if (tr.v) put('tide', 'Tide Height', I.tide, `${tr.v.h.toFixed(1)} <small>ft</small>`, tr.v.rising ? 'Rising' : 'Falling');
-  else put('tide', 'Tide Height', I.tide, dash, tr.loading ? 'Loading' : 'No prediction');
+  if (tr.v) put('tide', 'Tide Height', tr.v.rising ? TIDE.rising : TIDE.falling, `${tr.v.h.toFixed(1)} <small>ft</small>`, tr.v.rising ? 'Rising' : 'Falling');
+  else put('tide', 'Tide Height', TIDE.neutral, dash, tr.loading ? 'Loading' : 'No prediction');
   // Weather
-  if (far) put('weather', 'Weather', I.weather, dash, 'Forecast to 7 days');
-  else if (wr.temp != null) put('weather', 'Weather', wxIcon(wr.text, wr.day).replace('class="i"', 'class="i" style="width:14px;height:14px"'), `${Math.round(wr.temp)}° <small>F</small>`, esc(wr.text || (wr.pop != null ? `Rain ${Math.round(wr.pop)}%` : '')));
-  else put('weather', 'Weather', I.weather, dash, wr.loading ? 'Loading' : 'No forecast');
+  if (far) put('weather', 'Weather', WX['partly-cloudy-day'], dash, 'Forecast to 7 days');
+  else if (wr.temp != null) put('weather', 'Weather', wxIcon(wr.text, wr.day), `${Math.round(wr.temp)}° <small>F</small>`, esc(wr.text || (wr.pop != null ? `Rain ${Math.round(wr.pop)}%` : '')));
+  else put('weather', 'Weather', WX['partly-cloudy-day'], dash, wr.loading ? 'Loading' : 'No forecast');
 }

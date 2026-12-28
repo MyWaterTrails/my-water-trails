@@ -11,10 +11,11 @@ import { waveEnergyKJ, bearing as bearingTo } from '../data/waves.js';
 import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
 import { moonPhase, nextFullOrNew, moonIcon } from '../data/moon.js';
+import { TIDE } from '../glyphs.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
 let sig = '', A = null;
-const svgSm = (icon, px = 18) => icon.replace('class="i"', `class="i" style="width:${px}px;height:${px}px"`);
+const svgSm = (icon, px = 18) => icon.replace(/class="i( [^"]*)?"/, (m) => `${m} style="width:${px}px;height:${px}px"`);
 
 /** Wind for one day, observed then forecast (decisions, Dec 19). On today every hour up to the last observation
  *  has a value, with no gaps: wind and gust measured at the station where it reported them; where it did not (a missing
@@ -129,7 +130,7 @@ function tidalBody(p, st, nt, seg) {
   return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>
     <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="readout"></div><div class="ch"></div>
       <div class="readout2 sub" id="slack-ctx"></div>${curSourceNote(p, st)}</section>
-    <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
+    <section class="part" id="p-tide"><div class="phead">${svgSm(TIDE.neutral)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
 }
 
 function eventList(st, nt) {
