@@ -63,7 +63,7 @@ def judge(s, r, pub, t):
     return None if abs(kt - want[0]) <= 0.1 and (want[0] < 0.3 or turn(r['dir'], want[1]) <= 5) else f"says {kt} kt toward {r['dir']:.0f}, NOAA {want}"
 
 async def main():
-    errs, wrong, n, skipped = [], [], 0, 0
+    errs, wrong, late, waits, n, skipped = [], [], [], 6, 0, 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         async def page():
@@ -96,6 +96,11 @@ async def main():
         for d0, days, group in ((0, 6, 'row'), *((c, 1, c) for c in CALENDAR)):
             t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d0)
             for s in st: pubs[(s['id'], group)] = published(s, t0, days)
+        for wait in (30, 60):  # NOAA now and then answers nothing for a minute: that says nothing about the app, so it is asked again
+            gone = [k for k, v in pubs.items() if v is None or (v[1] is None and next(s for s in st if s['id'] == k[0])['type'] == 'H')]
+            if not gone: break
+            print(f'  NOAA gave no full answer for {len(gone)} of {len(pubs)} questions, asked again after {wait} s'); await pg.wait_for_timeout(wait * 1000)
+            for sid, g in gone: s = next(x for x in st if x['id'] == sid); pubs[(sid, g)] = published(s, await pg.evaluate("d=>window.__mwt.dayStart(d)", 0 if g == 'row' else g), 6 if g == 'row' else 1) or pubs[(sid, g)]
         lost = [s['name'] for s in st if any(pubs[(s['id'], g)] is None for g in ('row', *CALENDAR))]; print('NOAA did not answer the comparison for', len(lost), lost)
         view = await pg.evaluate(VIEW); every = st; st = [s for s in st if s['id'] in view]; print(f'IN VIEW at zoom 10: {len(st)} stations; the others load when the map moves to them')
         for d in (*range(5), *CALENDAR):
@@ -108,6 +113,9 @@ async def main():
                     pub = pubs[(s['id'], d if d > 4 else 'row')]
                     if not pub: continue
                     v = judge(s, seen.get(s['id']), pub, t)
+                    if v and v != 'skip' and waits:  # the app shows an average direction, or nothing, until NOAA answers, and asks again after 30 to 45 s
+                        waits -= 1; await pg.wait_for_timeout(50000); seen = {r['id']: r for r in await pg.evaluate(READ)}; was, v = v, judge(s, seen.get(s['id']), pub, t)
+                        if v is None: late.append(f"day {d}, {s['name']}: {was}; right within 50 seconds")
                     if v == 'skip': skipped += 1; continue
                     n += 1; m += 1; ok += v is None
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
@@ -124,7 +132,7 @@ async def main():
         c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0); print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
         if c0 < c3: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
         await b.close()
-    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print('page errors:', errs or 'none')
+    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print(f'{len(late)} were waiting for NOAA and came right by themselves', *late, sep='\n    '); print('page errors:', errs or 'none')
     sys.exit(1 if wrong or errs or lost or len(every) < 40 or n < 1500 else 0)
 
 if __name__ == '__main__': asyncio.run(main())
