@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [start 1, start 2, slow 1]
+        check: [speed 1]
     steps:
       - uses: actions/checkout@v4
         with:
