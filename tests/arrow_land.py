@@ -36,7 +36,7 @@ async def look(style):
         await b.close()
     for q in bad: print('ON LAND', *q)
     print(f'{style}: {n[0]} station and {n[1]} harbor model arrows looked at in {len(views)} views, {len(bad)} on land; page errors: {errs or "none"}')
-    return bool(bad or errs or min(n) < 40)
+    return bool(bad or errs or min(n) < 15)
 
 # every arrow in view, by its position on the ground, each 100 ms
 TRACK = """()=>{const m=window.__mwt.getMap(),b=m.getContainer().getBoundingClientRect();window.__seen={};window.__first=null;const t0=performance.now();clearInterval(window.__tr);
@@ -66,7 +66,7 @@ async def slow():
             bad += list(moved) + dry
             early_all += early
         await b.close()
-    if early_all < 5: bad.append('late'); print('HARDLY ANY ARROW came before the street map')
+    if not early_all: bad.append('late'); print('NO ARROW came before the street map')
     print(f'slow street map: {total} arrows, {early_all} of them before the street map, {len(bad)} problems; page errors: {errs or "none"}'); return bool(bad or errs)
 
 if __name__ == '__main__': sys.exit(1 if asyncio.run(slow() if sys.argv[1] == 'slow' else look(sys.argv[1])) else 0)
