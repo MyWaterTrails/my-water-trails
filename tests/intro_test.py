@@ -192,7 +192,7 @@ async def main():
             ctx, pg, st = await asked(**k); await pg.click('#ask-loc'); await pg.wait_for_timeout(1500); s = await st(); ok(f'on the sheet, {name}: "{title}", read out', s['open'] and s['note'] == title and s['focus'] == 'in-note', s['note'])
             await pg.click('[data-a=skip]'); await pg.wait_for_timeout(2000); a = await pg.evaluate(SKIP); ok(f'on the sheet, {name}: Skip opens Brooklyn Bridge, and marks no launch', a['ok'] and await pg.evaluate(MARKED) == [], a); await ctx.close()
         ctx, pg, st = await asked(phone=[['ok', 40.76903, -73.99054, 900]]); await pg.click('#ask-loc'); await pg.click('#ask-enter'); await pg.keyboard.type('mcneil'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(7500); s = await st(); ok('a place entered while it looks wins, and nothing moves later', s['name'].startswith('McNeil') and s['you'] is None and not s['open'], s['name']); await ctx.close()
-        ctx, pg, st = await asked(mode='all-down'); a = await pg.evaluate(ASKS); ok('with every data source down it still asks', a['ok'], a); await ctx.close()
+        ctx, pg, st = await asked(mode='all-down'); a = await pg.evaluate(ASKS); ok('with every data source down it still asks', a['ok'], a); await pg.wait_for_timeout(9000); n = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"); ok('and the notice names no reading, since none is on screen', n == 'Current stations didn’t load. Trying again.', n); await ctx.close()
 
         # ---------- it fits, and can be read and tapped ----------
         for w, h in ((320, 568), (360, 640), (393, 852), (844, 390), (820, 1180), (1280, 800)):

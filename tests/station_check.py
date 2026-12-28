@@ -125,7 +125,7 @@ async def main():
             late = await pg.evaluate(FAILED)
             if late:
                 says = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText})()"); print(f'NOT ANSWERED BY NOAA, {k}:', late, '| the app says:', says)
-                if 'could not be' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
+                if 'didn’t load' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
                 try: await pg.wait_for_function(f'!({FAILED})().length', timeout=75000)
                 except Exception: print('  still not answered:', await pg.evaluate(FAILED))
             if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)

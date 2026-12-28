@@ -11,9 +11,9 @@
 <body data-sheet="partial">
 <div id="app">
   <div id="map" role="region" aria-label="Map of New York Harbor"></div>
-  <div id="map-badge" hidden>NOAA chart · Not for navigation<br>Depths in feet at low water (MLLW)</div>
   <div id="map-status" role="status" hidden></div>
-  <div id="net" role="status" aria-live="polite" hidden></div>
+  <div id="net" class="top" role="status" aria-live="polite" hidden></div>
+  <div id="depth" class="top" role="note" hidden><span>Depths in feet at low water (MLLW)</span><button class="tx" aria-label="Close the note on depths"></button></div>
   <div class="ctrls">
     <button class="ctrl" id="c-compass" aria-label="Reset map to north up" title="North up"></button>
     <button class="ctrl" id="c-bell" aria-label="Notifications" title="Notifications"></button>

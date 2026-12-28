@@ -41,7 +41,7 @@ async def nobody_chose(b):
     try: each = set().union(*[nws(z) for z in zones]); every = nws(','.join(zones))
     except Exception as e: ok('NWS answers this test', False, e); each, every = 0, set()
     app = await pg.evaluate("window.__mwt.S.alerts&&window.__mwt.S.alerts.length")
-    s = await pg.evaluate(ASKS); print(s); ok('with most arrows drawn, the app does not say that NOAA could not be reached', 'NOAA predictions could not' not in s['banner'], s['banner'])
+    s = await pg.evaluate(ASKS); print(s); ok('a notice shows only when something on screen did not load', not s['banner'] or 'didn’t load' in s['banner'] and bool(s['gone']), [s['banner'], s['gone']])
     ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
     await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
     await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')

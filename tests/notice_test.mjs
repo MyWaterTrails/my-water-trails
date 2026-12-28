@@ -1,0 +1,21 @@
+// The notice at the top of the map: what it says, and when it comes back after it was closed. No network, no browser.
+import assert from 'node:assert/strict';
+import { missingText, closer } from '../src/ui/notice.js';
+let n = 0; const is = (what, a, b) => { assert.deepEqual(a, b, what); n++; console.log('PASS', what); };
+const end = ' didn’t load. Trying again.';
+is('nothing missing: nothing to say', missingText([], []), '');
+is('one tile', missingText(['Tide Height'], []), 'Tide Height' + end);
+is('two tiles', missingText(['Wind', 'Weather'], []), 'Wind and Weather' + end);
+is('one station by its name', missingText([], ['Hell Gate']), 'Current at Hell Gate' + end);
+is('a tile and several stations', missingText(['Tide Height'], ['a', 'b', 'c']), 'Tide Height and 3 current stations' + end);
+is('the list of stations itself', missingText([], [], true), 'Current stations' + end);
+is('an old forecast says when it came', missingText([], [], false, '1:10 PM'), 'Wind and Weather last loaded at 1:10 PM. Trying again.');
+is('both', missingText(['Tide Height'], [], false, '1:10 PM'), 'Tide Height didn’t load. Wind and Weather last loaded at 1:10 PM. Trying again.');
+const c = closer();
+is('shows a failure on screen', c.show(['x'], ['x']), true); c.close();
+is('stays closed while it lasts', c.show(['x'], ['x']), false);
+is('stays closed after the map moves off it and back', [c.show(['x'], []), c.show(['x'], ['x'])], [false, false]);
+is('a failure out of view says nothing', c.show(['x', 'far'], []), false);
+is('a second failure shows', c.show(['x', 'y'], ['x', 'y']), true);
+c.show([], []); is('after it came back, the same failure shows again', c.show(['x'], ['x']), true);
+console.log(`${n} checks passed`);

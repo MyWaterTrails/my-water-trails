@@ -1,7 +1,7 @@
 // MapLibre map: OpenFreeMap basemap restyled to the MWT marine palette, current arrows (Option C), Slack markers,
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
 // (harbor model vectors, a symbol layer) and the straight-line measurement.
-import { S, emit, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, needsCurrent, awaiting, goneToday, loadState, viewT, primaryStation, dayStart } from '../store.js';
+import { S, emit, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, needsCurrent, awaiting, goneToday, noPredictions, loadState, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
@@ -71,7 +71,7 @@ function addBases() {
 export function applyBase() {
   if (!map || !ready) return;
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
-  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; chartState = 'ok'; }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
+  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
 export const chartStatus = () => chartState;
@@ -123,7 +123,7 @@ export function initMap(status, fails = 0) {
     clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
   map.on('dragstart', () => { userMoved = true; }); map.on('movestart', (e) => { if (e.originalEvent) userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
-  map.on('moveend', () => { viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
+  map.on('moveend', () => { handlers.moved && handlers.moved(); viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
   map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -269,7 +269,7 @@ export function renderMap() {
   refreshModelValues();
   // a new selection or place gets its speed at once. While you scrub or play, the same arrows keep theirs, and a speed that
   // would come to cover something moves to another side or is put away; new ones appear when the slider rests
-  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size, S.you && S.you.lat.toFixed(4) + S.you.lon.toFixed(4)].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
+  const lay = [sel && sel.id, focusSt && focusSt.id, markers.cur.size, S.you && S.you.lat.toFixed(4) + S.you.lon.toFixed(4), topNote()].join('|'); if (lay !== laidFor) { laidFor = lay; layoutSpeeds(); } else if (T !== laidT) layoutSpeeds(true);
   laidT = T;
   const have = markers.cur.size + (S.model && S.cst ? 1e4 : 0); if (have !== drawnFor) { drawnFor = have; drawSoon(); } // new arrows find their place at once
   orient(); declutter(); supSoon();
@@ -482,12 +482,19 @@ function peakOf(ev) { if (!peaks.has(ev)) peaks.set(ev, Math.max(0, ...ev.map((e
 const byPriority = (a, z) => (z.classList.contains('sel') - a.classList.contains('sel')) || (+z.dataset.focus - +a.dataset.focus) || (+z.dataset.h - +a.dataset.h) || (+z.dataset.peak - +a.dataset.peak || 0);
 /** Gives each arrow its full size and speed where they fit, and draws it small where they don't (rules in speeds.js). */
 let sheetPad = 0;
+const topNote = () => ['#net', '#depth'].map((q) => +!document.querySelector(q).hidden).join('');
+/** Current stations on screen, above the sheet, whose shown day failed to load: the harbor model or nothing stands in for their arrow. */
+export function failedInView() {
+  if (!map || !S.cst || !S.layers.currents) return [];
+  const c = map.getContainer(), h = c.clientHeight - (innerWidth < 900 ? sheetPad : 0);
+  return S.cst.filter((s) => { if (!goneToday(s) || noPredictions(s.id)) return false; const p = map.project([s.lon, s.lat]); return p.x >= 0 && p.x <= c.clientWidth && p.y >= 0 && p.y <= h; });
+}
 function layoutSpeeds(hold = false) {
   if (!map || !ready) return;
   const box = map.getContainer().getBoundingClientRect(), b = map.getBearing(), probe = hold ? null : waterProbe();
   const rect = (e, m = 0) => { const r = e.getBoundingClientRect(); return { l: r.left - box.left - m, r: r.right - box.left + m, t: r.top - box.top - m, b: r.bottom - box.top + m }; };
   const far = map.getZoom() < 12, shown = (e) => e && !e.hidden && e.offsetParent !== null, blocked = [];
-  for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#map-badge'), document.querySelector('#net'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
+  for (const e of [...document.querySelectorAll('.ctrls .ctrl'), document.querySelector('#net'), document.querySelector('#depth'), innerWidth >= 900 ? document.querySelector('#sheet') : null, innerWidth >= 900 ? document.querySelector('#nav') : null]) if (shown(e)) blocked.push(rect(e));
   for (const m of markers.place.values()) { const e = m.getElement(), l = e.querySelector('.lbl'); blocked.push({ ...rect(e.querySelector('i') || e), soft: far && !e.classList.contains('ref') && !(l && !l.hidden) }); if (l && !l.hidden) blocked.push(rect(l)); }
   if (markers.you) for (const e of markers.you.getElement().querySelectorAll('i, .lbl')) blocked.push(rect(e));
   const item = (id, m, model) => {

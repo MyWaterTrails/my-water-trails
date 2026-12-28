@@ -443,21 +443,43 @@ async def data_states(p):
     await ctx.set_offline(False); await pg.evaluate("dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(1500)
     ok('reconnect: status clears', await pg.is_hidden('#net'))
     ok('offline: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
-    for mode, expect, miss in [('noaa-down', 'NOAA', ['Tide Height']), ('nws-down', 'NWS', ['Wind', 'Weather']), ('all-down', 'NOAA and NWS', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
+    for mode, expect, miss in [('noaa-down', 'Tide Height and current stations didn’t load', ['Tide Height']), ('nws-down', 'Wind and Weather didn’t load', ['Wind', 'Weather']), ('all-down', 'Current, Wind, Tide Height, Weather and current stations didn’t load', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
         b, ctx, pg, errs = await open_page(p, 393, 852, 3, mode)
         await pg.evaluate("sessionStorage.clear();localStorage.clear()")
         # NWS requests retry twice (1.5 s, then 4 s) before they count as failed, so wait for the status
         try: await pg.wait_for_function("e => (document.querySelector('#net')?.textContent || '').trim().startsWith(e)", arg=expect, timeout=12000)
         except Exception: pass
         msg = (await pg.text_content('#net') or '').strip()
-        ok(f'{mode}: status names the source', msg.startswith(expect), msg)
+        ok(f'{mode}: the notice names what is missing', msg.startswith(expect), msg)
         items = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
         ok(f'{mode}: affected readings show a dash, not zero', all(v == '—' for n, v in items if n in miss), str(items))
         if mode == 'noaa-down':
             c = await pg.evaluate("document.querySelector('#readings [data-go=current] .c').textContent")
             ok('noaa-down: Current falls back to the harbor model area reading, labeled', 'model' in c, c)
+        await pg.click('#net .tx'); await pg.wait_for_timeout(400)
+        after = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
+        ok(f'{mode}: closed, the notice stays away and the tiles keep their dash', await pg.is_hidden('#net') and all(v == '—' for n, v in after if n in miss), str(after))
         await pg.screenshot(path=f'tests/out/t_{mode}.png')
         ok(f'{mode}: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
+    # The notice is about what is on screen (owner, Dec 28): one failed request for a station out of view says nothing
+    b, ctx, pg, errs = await open_page(p, 393, 852, 3)
+    await pg.evaluate('window.__mwt.getMap().jumpTo({zoom:12.3})'); await pg.wait_for_timeout(1500)
+    net = "(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"
+    order = await pg.evaluate("(()=>{const M=window.__mwt,c=M.getMap().getCenter();return [...M.S.cst].sort((a,b)=>Math.hypot(a.lon-c.lng,a.lat-c.lat)-Math.hypot(b.lon-c.lng,b.lat-c.lat)).map(s=>s.id)})()")
+    gone = "([ids,on])=>{const M=window.__mwt;for(const i of ids)if(on)M.S.cgone[i]=M.dayStart();else delete M.S.cgone[i];M.S.net.noaa=on?'error':'ok';M.set({})}"
+    async def fails(ids, on=True): await pg.evaluate(gone, [ids, on]); await pg.wait_for_timeout(300); return await pg.evaluate(net)
+    n = await fails(order[-1:]); ok('a station out of view failed, every reading on screen is there: no notice', n == '', n); await fails(order[-1:], False)
+    n = await fails(order[:1]); ok('a station in view failed: the notice names it', n.startswith('Current at ') and 'didn’t load. Trying again.' in n, n)
+    await pg.click('#net .tx'); await pg.wait_for_timeout(300); ok('its X closes it', await pg.evaluate(net) == '')
+    await pg.evaluate('window.__mwt.set({})'); await pg.wait_for_timeout(300); ok('closed, it stays closed while that station is still missing', await pg.evaluate(net) == '')
+    n = await fails(order[1:2]); ok('another reading going missing shows it again', n.startswith('2 current stations'), n)
+    await fails(order[:2], False); ok('everything back: no notice', await pg.evaluate(net) == '')
+    n = await fails(order[:1]); ok('the same station failing again later shows it again', n.startswith('Current at '), n)
+    await fails(order[:1], False)
+    old = "(h)=>{const M=window.__mwt,S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3);S.wx[k].got=Date.now()-h*36e5;S.wxfail[k]=true;M.set({})}"
+    await pg.evaluate(old, 0.5); await pg.wait_for_timeout(300); ok('a forecast half an hour old that could not be renewed: no notice', await pg.evaluate(net) == '', await pg.evaluate(net))
+    await pg.evaluate(old, 2); await pg.wait_for_timeout(300); n = await pg.evaluate(net); ok('one over an hour old says when it came', n.startswith('Wind and Weather last loaded at '), n)
+    ok('the notice: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
     b, ctx, pg, errs = await open_page(p, 393, 852, 3, 'up', 'dark')
     await pg.screenshot(path='tests/out/t_dark.png')
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800)
