@@ -18,7 +18,7 @@ MOVE = "([c,z,ms])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveen
 # every change of the sheet, with whether the new place's own forecast was in when it showed
 WATCH = """()=>{const M=window.__mwt,look=()=>{const S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),q=(s)=>(document.querySelector(s)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim(),o={name:q('#loc-name'),want:p.name,sub:q('#loc-sub'),wantSub:p.sub||'',wx:!!S.wx[k],wind:q('#readings [data-go=wind]')},s=JSON.stringify(o);if(s!==window.__last){window.__last=s;window.__seen.push(o)}requestAnimationFrame(look)};window.__seen=[];if(!window.__on){window.__on=1;look()}}"""
 
-ASKS = "()=>{const S=window.__mwt.S,on=(s)=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0};return {asks:on('#loc-ask')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings'),ret:on('#c-ret'),ref:S.ref.id,zoom:window.__mwt.getMap().getZoom(),alerts:Array.isArray(S.alerts)?S.alerts.map(a=>a.event):S.alerts,whole:!!S.alertsAt&&!S.alertsMissed,banner:on('#net')?document.querySelector('#net').innerText:'',gone:Object.keys(S.cgone).length,arrows:document.querySelectorAll('.mk.cur:not(.off)').length}}"
+ASKS = "()=>{const S=window.__mwt.S,on=(s)=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0};return {asks:on('#loc-ask')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings'),ret:on('#c-ret'),ref:S.ref.id,zoom:window.__mwt.getMap().getZoom(),alerts:Array.isArray(S.alerts)?S.alerts.map(a=>a.event):S.alerts,whole:!!S.alertsAt&&!S.alertsMissed,banner:on('#net')?document.querySelector('#net').innerText:'',gone:Object.keys(S.cgone).map(k=>k+' '+(S.cfail[k]||'')),arrows:document.querySelectorAll('.mk.cur:not(.off)').length}}"
 
 async def nobody_chose(b):
     """No place chosen: nothing is read for one, alerts are NWS's own for all the zones, and the sheet follows only once zoomed in."""
@@ -36,6 +36,7 @@ async def nobody_chose(b):
     try: each = set().union(*[nws(z) for z in zones]); every = nws(','.join(zones))
     except Exception as e: ok('NWS answers this test', False, e); each, every = 0, set()
     app = await pg.evaluate("window.__mwt.S.alerts&&window.__mwt.S.alerts.length")
+    s = await pg.evaluate(ASKS); print(s); ok('with most arrows drawn, the app does not say that NOAA could not be reached', 'NOAA predictions could not' not in s['banner'], s['banner'])
     ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
     await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
     await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')

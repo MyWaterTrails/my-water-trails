@@ -77,7 +77,8 @@ export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
 // ---------- network bookkeeping ----------
-function ok(src) { S.net[src] = 'ok'; S.net.lastOk = Date.now(); }
+let noaaOk = 0; // when NOAA last answered
+function ok(src) { S.net[src] = 'ok'; S.net.lastOk = Date.now(); if (src === 'noaa') noaaOk = S.net.lastOk; }
 function fail(src) { S.net[src] = 'error'; }
 addEventListener('offline', () => { S.net.offline = true; emit(); });
 addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); });
@@ -156,7 +157,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     // NOAA is asked again after 45 seconds and after 3 minutes
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n]; tries.set(k, n + 1);
-    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
+    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; if (Date.now() - noaaOk > 60e3) fail('noaa'); } // one station missing while NOAA answers for the others is not "NOAA could not be reached"
     if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
   full ? emit() : emitSoon();
