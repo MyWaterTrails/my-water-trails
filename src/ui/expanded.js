@@ -80,7 +80,7 @@ export function renderExpanded(force) {
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
   $('#exp').innerHTML = `
     <div class="exp-head">
-      <div class="locrow"><div class="nm"><h1><button class="placebtn" id="x-place" aria-haspopup="dialog"><span>${esc(p.name)}</span>${I.down}<span class="vh">, choose another place</span></button></h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
+      <div class="locrow"><div class="nm"><h1><button class="placebtn" id="x-place" aria-haspopup="dialog" aria-label="${esc(p.name)}, choose another place"><span>${esc(p.name)}</span>${I.down}</button></h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
       ${daysHTML()}
     </div>
     <div class="datectx"><strong>${today ? 'Today' : dateLabel(d0)}</strong> · ${tidalOnly() ? 'Tidal predictions only. Weather forecasts reach 7 days.' : 'Local time'}</div>

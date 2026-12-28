@@ -63,8 +63,9 @@ async function locate() {
 
 const noteHTML = () => { const [t, text, icon, again] = NOTES[note]; return `<div class="in-note" id="in-note" tabindex="-1">${I[icon]}<div><b>${t}</b><p>${text}</p>${again ? '<button class="in-again" data-a="locate">Try again</button>' : ''}</div></div>`; };
 /** The green button, or in its place the message about why it did not work. */
-const locateHTML = (cls) => (note ? noteHTML() : `<button class="${cls}" data-a="locate" ${finding ? 'aria-disabled="true"' : ''}>${I.target}<span role="status">${finding ? 'Finding you…' : 'Use my location'}</span></button>`);
+const locateHTML = (cls) => (note ? noteHTML() : `<button class="${cls}" data-a="locate" ${finding ? 'aria-disabled="true"' : ''}>${I.target}<span>${finding ? 'Finding you…' : 'Use my location'}</span></button>`);
 function draw() {
+  $('#in-live').textContent = finding ? 'Finding you…' : '';
   if (step === 'ask') { $('#in-loc').innerHTML = locateHTML('in-btn'); dlg.classList.toggle('noted', !!note); }
   else $('#in-loc').innerHTML = locateHTML('in-row loc');
 }
@@ -73,13 +74,13 @@ function show(s) {
   if (s === 'ask') {
     dlg.innerHTML = `<div class="in-ask"><div class="in-art">${art()}</div><p class="in-brand">${WAVES}My Water Trails</p>
       <div class="in-body"><h1 id="in-t" tabindex="-1">Where are you <br>paddling?</h1><p class="in-sub">See the current, wind and tide there.</p>
-      <div id="in-loc"></div><button class="in-field" data-a="enter">${I.explore}<span>Enter a launch or waterway</span></button>
+      <div id="in-loc"></div><p class="vh" role="status" id="in-live"></p><button class="in-field" data-a="enter">${I.explore}<span>Enter a launch or waterway</span></button>
       <p class="in-priv">We don’t save or share your exact location.</p></div><button class="in-skip" data-a="skip">Skip to the map</button></div>`;
     draw(); $('#in-t').focus({ preventScroll: true });
   } else {
     dlg.innerHTML = `<div class="in-search"><h1 class="vh" id="in-t">Choose a place</h1><div class="in-bar"><button class="in-ic" data-a="back" aria-label="Back">${I.back}</button>
       <div class="in-q"><input id="in-q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Enter a launch or waterway" aria-label="Enter a launch or waterway" aria-controls="in-list"><button class="in-ic" data-a="clear" aria-label="Clear" hidden>${I.clear}</button></div></div>
-      <div class="in-scroll"><div id="in-loc"></div><p class="vh" role="status" id="in-count"></p><div id="in-list"></div></div></div>`;
+      <div class="in-scroll"><div id="in-loc"></div><p class="vh" role="status" id="in-live"></p><p class="vh" role="status" id="in-count"></p><div id="in-list"></div></div></div>`;
     const q = $('#in-q'); q.value = typed;
     q.addEventListener('input', () => { typed = q.value; list(); });
     // Search on the keyboard puts it away, to show the list. One result left is the one meant.
