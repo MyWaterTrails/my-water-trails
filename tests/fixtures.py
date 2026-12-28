@@ -6,7 +6,6 @@ import json, math, os, pathlib, re, datetime as dt
 import urllib.parse as up
 
 BASE = pathlib.Path('index.html').resolve().as_uri()
-ML = pathlib.Path(os.environ.get('MAPLIBRE_DIR', 'node_modules/maplibre-gl/dist'))
 # MWT_TEST_NOW (ISO time, e.g. 2026-12-26T17:00:00Z) runs the tests at a fixed time of day; the browser clock is set to
 # match, so checks that look hours ahead do not depend on when the tests are run.
 _FIXED = os.environ.get('MWT_TEST_NOW')
@@ -179,13 +178,6 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         body = {"table": {"columnNames": ["time", "WVHT", "DPD", "APD", "MWD", "WTMP"], "rows": [[iso(H0 - dt.timedelta(minutes=40)).replace('+00:00', 'Z'), 0.8, 7, 5.1, 150, 7.4]]}}
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
 
-    async def maplib(route):
-        name = route.request.url.rsplit('/', 1)[-1]
-        # the chart library (pmtiles.js) comes from PMTILES_DIR; without it the chart layer reports that it could not load
-        f = (pathlib.Path(os.environ['PMTILES_DIR']) / name) if 'pmtiles@' in route.request.url and os.environ.get('PMTILES_DIR') else ML / name
-        if not f.exists(): return await route.abort()
-        await route.fulfill(status=200, body=f.read_bytes(), content_type='text/css' if f.suffix == '.css' else 'application/javascript')
-
     # Nautical Chart file (PMTiles, read in byte ranges): served from MWT_CHART_FILE when set, otherwise not available
     CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes() if os.environ.get('MWT_CHART_FILE') else None
     async def chartfile(route):
@@ -216,7 +208,8 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None):
         if mode == 'all-down' or not model: return await route.abort()
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(model), headers={'Access-Control-Allow-Origin': '*'})
 
-    await pg.route('https://cdn.jsdelivr.net/**', maplib)
+    # the map library comes with the page: the public site it used to come from is blocked in every test
+    await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
     await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chartfile)
     await pg.route('https://tiles.openfreemap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(STYLE)) if 'styles' in r.request.url else r.abort())
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)

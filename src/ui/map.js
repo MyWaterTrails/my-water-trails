@@ -76,15 +76,30 @@ export const chartStatus = () => chartState;
 /** True when the chart could not be loaded. The Standard map shows instead, and the chart note, which speaks of depths, is hidden. */
 export const chartMissing = () => chartState !== 'ok' && chartState !== 'not loaded';
 
-export function initMap(status) {
-  if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
+const STREET = 'https://tiles.openfreemap.org/styles/liberty', RETRY = [2e3, 6e3, 15e3, 30e3];
+/** Starts the map. "Map unavailable" shows only when the street map really fails: twice in a row it was refused, or nothing of it
+ *  came for 30 seconds. A map that is still loading says nothing, one lost tile says nothing, and the message goes away as soon as
+ *  the map draws. The app keeps trying by itself (owner, Dec 27: "The map has to work or the app fails"). */
+export function initMap(status, fails = 0) {
+  let came = 0, seen = -1, lost = 0, over = false, watch = 0;
+  const fail = () => {
+    if (over || ready) return; over = true; clearInterval(watch);
+    const old = map; map = null; if (old) setTimeout(() => { try { old.remove(); } catch (e) {} }, 0);
+    if (fails > 0) status('Map tiles could not be retrieved. Check the connection; conditions below still work.');
+    setTimeout(() => initMap(status, fails + 1), RETRY[Math.min(fails, RETRY.length - 1)]);
+  };
   const r = S.ref;
-  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [r.lon, r.lat], zoom: 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+  try {
+    map = new maplibregl.Map({ container: 'map', style: STREET, center: [r.lon, r.lat], zoom: 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+  } catch (e) { map = null; status('This browser could not draw the map. Conditions below still work.'); return; }
+  if (fails) map.setPadding(padFor(sheetPad)); // a new try: the sheet has already taken its place
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
-  const timer = setTimeout(() => { if (!ready) status('Map tiles did not load. Check the connection; conditions below still work.'); }, 15000);
-  map.on('error', (e) => { if (!ready) status('Map tiles could not be retrieved. Check the connection; conditions below still work.'); });
+  watch = setInterval(() => { if (came === seen || came === 0) fail(); seen = came; }, 30e3); // came: how much of the map has arrived
+  map.on('styledata', () => { came++; }); map.on('sourcedata', (e) => { if (e.tile && e.tile.state === 'loaded') { came++; lost = -1; } else if (e.sourceDataType === 'metadata') came++; });
+  map.on('error', (e) => { if (ready || over) return; if (e.tile) { if (lost >= 0) lost++; } else if (!map.getStyle() || e.sourceId === 'openmaptiles') fail(); });
   map.on('load', () => {
-    clearTimeout(timer); ready = true; status(null); restyle();
+    if (over) return; if (lost > 0) { fail(); return; } // every tile of the street map was lost: not a map
+    clearInterval(watch); ready = true; status(null); restyle();
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
@@ -99,6 +114,7 @@ export function initMap(status) {
   map.on('zoom', () => { const n = performance.now(); if (n - zoomT > 80) { zoomT = n; layoutSpeeds(true); } });
   let recheck = 0;
   map.on('idle', () => {
+    if (!ready) return;
     probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); supSoon();
     // a second look once the last tiles can be queried: arrows placed against coarser tiles are judged again
     clearTimeout(recheck); recheck = setTimeout(() => { probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
@@ -607,10 +623,11 @@ export function flyTo(p, padBottom) {
   map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 13.6), padding: { bottom: padBottom || 0, top: 0, left: 0, right: 0 }, duration: 500 });
 }
 /** Keep the map's centre in the visible area above the sheet; until the user moves the map, keep the reference centred there. */
+const padFor = (bottom) => ({ top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom: bottom || 0 });
 export function setPadding(bottom) {
   if (!map) return;
   if (bottom !== sheetPad) { sheetPad = bottom; supSoon(); } // the visible part of the map changed: give the speeds out again
-  const padding = { top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom };
+  const padding = padFor(bottom);
   if (!userMoved && !S.focus) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
 }
 

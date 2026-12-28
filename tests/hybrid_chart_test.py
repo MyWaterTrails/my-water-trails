@@ -1,6 +1,6 @@
 """Nautical Chart (MWT-039, brought into the app Dec 26, MWT-061): choosing Nautical Chart in Layers shows the MWT
 hybrid chart (NOAA ENC vector over a muted street map), not NOAA's chart images. Standard and Satellite hide it.
-Fixture data. Needs PMTILES_DIR (pmtiles.js) and MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
+Fixture data. Needs MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
 Run: python3 tests/hybrid_chart_test.py"""
 import asyncio, sys, os
 sys.path.insert(0, 'tests')
@@ -29,7 +29,7 @@ async def main():
         check('no NOAA chart image layer in the app any more', s['raster'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
         s = await pg.evaluate(STATE)
-        drawn = bool(os.environ.get('MWT_CHART_FILE') and os.environ.get('PMTILES_DIR'))
+        drawn = bool(os.environ.get('MWT_CHART_FILE'))
         if drawn:
             check('Nautical Chart: hybrid chart layers built and visible', s['n'] > 30 and s['vis'] == s['n'] and s['chart'] == 'ok', s)
             check("chart sits below the app's own overlays (arrows, markers)", s['sup'] > s['lastHc'] >= 0, s)
