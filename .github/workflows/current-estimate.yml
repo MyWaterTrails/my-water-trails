@@ -12,7 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: import/app, run: 'python -u ../look/tests/sheet_station.py'}
+          - {ref: import/app, run: 'python -u ../look/tests/review_pictures.py far -74.0100 40.6950 10 tip10 -74.0100 40.6950 10.7 tip107 -74.0100 40.6950 11.4 tip114 -74.0100 40.6950 12.2 tip122 -73.9200 40.8950 10 north10 -73.9200 40.8950 11.4 north114 -73.9200 40.9000 12.6 north126 -73.8000 40.5900 10.7 jamaica107'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 10.7'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 12'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 12.6'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 13.6'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
