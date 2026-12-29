@@ -708,7 +708,7 @@ async def review_checks(p):
         ok(sel + ' accessible heading', await pg.locator('#dlg').evaluate("d=>!!d.querySelector('#'+d.getAttribute('aria-labelledby'))?.innerText"))
         await pg.keyboard.press('Escape')
     for value, label in [('null', 'loading'), ('false', 'could not be loaded'), ('[]', 'Notices nearby: 0')]:
-        await pg.evaluate("window.__mwt.set({alerts:" + value + ",cg:{items:[],checked:Date.now(),bySource:[1,1],missing:false}})")
+        await pg.evaluate("window.__mwt.set({alerts:" + value + ",near:{app:{list:" + value + ",at:Date.now(),tried:Date.now(),missed:false}},cg:{items:[],checked:Date.now(),bySource:[1,1],missing:false}})")
         await pg.wait_for_timeout(300)
         actual = await pg.get_attribute('#m-notices', 'aria-label')
         ok('Marine ' + label, label in actual, actual)
@@ -736,15 +736,17 @@ async def review_checks(p):
     await pg.wait_for_timeout(500)
     ok('Current unavailable', 'No nearby current station' in await pg.inner_text('#p-current'))
     ok('Tide unavailable', 'No tide station available' in await pg.inner_text('#p-tide'))
-    # Coverage names the reference launch in the Marine notices view it opens (short in-card wording is In review)
+    # The Marine notices view names the water in view, the one its list and the count are about (owner, Dec 29); the bell names the launch
     await pg.evaluate("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(400)
-    ok('Inspected water keeps notice coverage explicit', ref['name'] in await pg.inner_text('#screen'))
+    ok('Inspected water keeps notice coverage explicit', 'NWS marine alerts for the water at Test inlet' in await pg.inner_text('#screen') or 'NWS marine alerts for water within 5 miles of Test inlet' in await pg.inner_text('#screen'), (await pg.inner_text('#screen'))[:200])
     sheet = await pg.evaluate('window.__mwt.S.sheet')
     await pg.evaluate("document.getElementById('n-back')?.click()"); await pg.wait_for_timeout(300)
     ok('Explore on Marine notices returns to the sheet as it was left', await pg.evaluate("location.hash === '#explore' && document.getElementById('screen').hidden") and await pg.evaluate('window.__mwt.S.sheet') == sheet, sheet)
     await pg.click('#m-notices')
     await pg.wait_for_timeout(500)
-    ok('Notification destination names the same launch', ref['name'] in await pg.inner_text('#screen'))
+    ok('Notification destination names the same water', 'Test inlet' in await pg.inner_text('#screen'))
+    await pg.evaluate("location.hash='notifications'"); await pg.wait_for_timeout(400)
+    ok('The bell still names the launch', f"NWS alerts for {ref['name']} and the harbor" in await pg.inner_text('#screen'), ref['name'])
     ok('No browser errors', not errs, errs)
     await b.close()
 
@@ -899,6 +901,61 @@ async def past_midnight(p):
     ok('Past midnight: no page errors', not errs, errs); await b.close()
 
 
+async def notices_by_water(p):
+    """The Marine Activity count and its list follow the water in view, the bell the place picked (owner, Dec 29). The alerts are like those of
+    that day: a Small Craft Advisory on the ocean side (ANZ355), none in New York Harbor (ANZ338)."""
+    ends = F.iso(F.H0 + dt.timedelta(hours=30)); one = lambda i, ev, codes: {'properties': {'id': i, 'event': ev, 'headline': ev, 'description': '* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and seas 6 to 11 feet.', 'severity': 'Minor', 'senderName': 'NWS Upton NY', 'ends': ends, 'geocode': {'UGC': codes}}}
+    sea = one('sea', 'Small Craft Advisory', ['ANZ350', 'ANZ353', 'ANZ355']); net = {'alerts': [sea], 'down': False}; H = {'Access-Control-Allow-Origin': '*'}
+    async def alerts(route):
+        if net['down']: return await route.abort()
+        z = re.search(r'zone=([^&]+)', route.request.url); z = set(z[1].replace('%2C', ',').split(',')) if z else {'ANZ338'}
+        await route.fulfill(json={'features': [a for a in net['alerts'] if z & set(a['properties']['geocode']['UGC'])]}, headers=H)
+    async def zone(route):  # the NWS marine zone at a point: ocean, harbor or none, as on the real map
+        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else None
+        await route.fulfill(json={'features': [{'properties': {'id': i, 'name': i}}] if i else []}, headers=H)
+    b = await p.chromium.launch(args=['--no-sandbox'])
+    async def start(place):
+        ctx = await b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await F.install(pg, 'up', place=place); await pg.route('**/alerts/active**', alerts); await pg.route(re.compile(r'/zones\?type=coastal'), zone); await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(3500)
+        await pg.evaluate("window.__mwt.set({cg:{items:[],checked:Date.now(),bySource:[1,1],missing:false},sheet:'expanded'})"); await known(pg); return ctx, pg, errs
+    async def known(pg):  # the count has its answer
+        await pg.wait_for_timeout(600); await pg.wait_for_function("(()=>{const e=document.querySelector('#m-notices strong');return !!e&&e.textContent!=='…'})()", timeout=15000)
+    count = lambda pg: pg.inner_text('#m-notices strong')
+    async def see(pg, i): await pg.evaluate("(i)=>window.__mwt.openPlace(i)", i); await pg.click('#ov-place [data-a=cond]'); await pg.wait_for_timeout(400); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await known(pg)
+    async def page(pg):  # the list the count opens
+        await pg.evaluate("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(500)
+        o = await pg.evaluate("(()=>{const s=document.getElementById('screen');return {n:s.querySelectorAll('article.notice:not([data-cg])').length,t:s.innerText}})()"); await pg.evaluate("document.getElementById('n-back').click()"); await pg.wait_for_timeout(500); return o
+    async def belled(pg):
+        o = await pg.evaluate("document.querySelector('#c-bell').getAttribute('aria-label')"); await pg.evaluate("location.hash='notifications'"); await pg.wait_for_timeout(500)
+        t = await pg.inner_text('#screen'); await pg.evaluate("document.getElementById('n-back').click()"); await pg.wait_for_timeout(500); return o, t
+
+    # nothing picked: the app is at the Brooklyn Bridge
+    ctx, pg, errs = await start(False)
+    n, o = await count(pg), await page(pg); ok('Brooklyn Bridge: the ocean advisory is not counted, and its list says there are none within 5 miles', n == '0' and o['n'] == 0 and 'No active marine alerts' in o['t'] and 'within 5 miles of Brooklyn Bridge' in o['t'], (n, o))
+    l, t = await belled(pg); ok('and the bell still counts and lists it, for all New York City waters', l == 'Notifications, 1 active' and 'Small Craft Advisory' in t and 'NWS alerts for all New York City waters' in t, (l, t[:200]))
+    await see(pg, 'dyckman-street-beach'); o = await page(pg)
+    ok('Dyckman Street: no marine zone within 5 miles, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone within 5 miles of Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
+    ok('water in view, nothing picked: no page errors', not errs, errs); await ctx.close()
+
+    # Pier 4 Beach picked, Riis Landing in view
+    ctx, pg, errs = await start(True)
+    ok('Pier 4 Beach picked: none there', await count(pg) == '0', await count(pg)); bell0 = await belled(pg)
+    await see(pg, 'riis-landing-beach'); n, o = await count(pg), await page(pg)
+    ok('Riis Landing in view: the ocean advisory is counted, and it is in the list the count opens', n == '1' and o['n'] == 1 and 'Small Craft Advisory' in o['t'] and 'No active marine alerts' not in o['t'], (n, o)); await pg.screenshot(path='tests/out/t_notices_water.png')
+    ok('and the bell is unchanged: Pier 4 Beach and the harbor, none active', await belled(pg) == bell0 and bell0[0] == 'Notifications' and 'NWS alerts for Pier 4 Beach and the harbor' in bell0[1] and 'Small Craft' not in bell0[1], bell0)
+    net['alerts'] = [one('h', 'Gale Warning', ['ANZ338'])]; await pg.evaluate('window.__mwt.refresh()'); await pg.wait_for_timeout(1500)
+    a = await pg.evaluate("document.querySelector('#c-bell').getAttribute('aria-label')"); ok('a harbor warning: counted by the bell', a == 'Notifications, 1 active', a)
+    net['alerts'] = [sea]
+
+    # a check that fails is a dash, never a number, and never "none"
+    net['down'] = True; await pg.evaluate("(()=>{const M=window.__mwt;M.S.near={};M.set({})})()"); await pg.wait_for_timeout(7500)  # NWS is asked three times, 1.5 and 4 seconds apart
+    n, a, o = await count(pg), await pg.get_attribute('#m-notices', 'aria-label'), await page(pg)
+    ok('the check fails: a dash, and the list says it could not be loaded', n == '—' and 'some could not be loaded' in a and 'NWS alerts could not be loaded' in o['t'] and 'No active marine alerts' not in o['t'] and 'Not loaded' in o['t'], (n, a, o))
+    net['down'] = False; await pg.evaluate("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(400); await pg.click('#screen [data-retry=nws]'); await pg.wait_for_timeout(1500)
+    t = await pg.inner_text('#screen'); ok('Try again brings the list back', 'Small Craft Advisory' in t and 'could not be loaded' not in t, t[:200])
+    ok('water in view: no page errors', not errs, errs); await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
@@ -907,6 +964,7 @@ async def main():
         if not only or '393' in only or 'dates' in only: await later_dates(p); await past_midnight(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
+        if not only or 'review' in only or 'notices' in only: await notices_by_water(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]
     print(f'\n{len(OUT) - len(bad)}/{len(OUT)} passed (fixture data, not live NOAA/NWS)')
