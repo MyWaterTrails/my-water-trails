@@ -1,6 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
+import { changeLine } from '../wxchange.js';
 import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wxGone, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
@@ -149,17 +150,22 @@ function eventList(st, nt) {
   }
   // an arrow and its row in the list agree: NOAA's own direction at that time where there is one
   const toward = (e) => { const c = currentAt(st, pred(st), e.t); return c && c.type !== 'slack' ? c.dir : e.ty === 'flood' ? e.fd : e.ed; };
-  const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'slack' ? null : toward(e) })) : [];
-  const tid = nt && S.thl[nt.s.id] ? S.thl[nt.s.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: e.v.toFixed(1) + ' ft', go: true, hl: e.type })) : [];
+  // Today always lists the next two current events and the next two tides: when today has fewer left, tomorrow's follow
+  // under a "Tomorrow" row (decision, Dec 28). Other days show that day only.
+  const listed = (all) => { const day = all.filter((e) => e.t >= d0 && e.t < d1); if (S.day !== 0) return day;
+    const left = day.filter((e) => e.t > now).length; return left >= 2 ? day : [...day, ...all.filter((e) => e.t >= d1 && e.t > now).sort((x, y) => x.t - y.t).slice(0, 2 - left)]; };
+  const cur = st && S.cev[st.id] ? listed(S.cev[st.id]).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'slack' ? null : toward(e) })) : [];
+  const tid = nt && S.thl[nt.s.id] ? listed(S.thl[nt.s.id]).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: e.v.toFixed(1) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);
   if (!rows.length) return `<p class="note">${S.net.noaa === 'error' ? 'NOAA predictions could not be loaded.' : 'Loading NOAA events…'}</p>`;
   const ic = (r) => r.kind === 'slack' ? '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M2 12h3M19 12h3"/></svg>'
     : r.kind === 'tide' ? (r.hl === 'H' ? '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 19q4.5-4 9 0t9 0M12 15V4m-4 4 4-4 4 4"/></svg>' : '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 19q4.5-4 9 0t9 0M12 3v11m-4-4 4 4 4-4"/></svg>')
     : r.kind === 'ebb' ? `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>`
     : `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg>`;
-  let html = '', placedNow = false;
+  let html = '', placedNow = false, placedNext = false;
   for (const r of rows) {
     if (S.day === 0 && !placedNow && r.t > now) { html += `<tr class="nowrow"><td colspan="4">Now · ${timeLabel(now)}</td></tr>`; placedNow = true; }
+    if (S.day === 0 && !placedNext && r.t >= d1) { html += `<tr class="dayrow"><td colspan="4">Tomorrow · ${esc(dateLabel(d1))}</td></tr>`; placedNext = true; }
     const cls = (r.kind === 'slack' ? 'slackr' : r.kind) + (S.day === 0 && r.t < now ? ' past' : '');
     html += `<tr class="${cls}"><td>${r.t < dayStart() ? 'Yesterday ' : ''}${timeLabel(r.t)}</td><td><button class="go lab" data-event="${r.t}" aria-label="Show map at ${r.label}, ${timeLabel(r.t)}">${ic(r)}<span>${r.label}</span></button></td><td class="tw">${Number.isFinite(r.dir) ? `${card(r.dir)} ${String(Math.round(r.dir)).padStart(3, '0')}°` : ''}</td><td>${r.v}</td></tr>`;
   }
@@ -197,19 +203,19 @@ function weatherHTML(p, w) {
         // chance shows under the icon only from 20%, the lowest chance NWS puts into words; the List keeps every figure
         return `<div class="${isNow ? 'now' : ''}"><span class="t">${isNow ? 'Now' : hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="p">${pp != null && pp >= 20 ? Math.round(pp) + '%' : ''}</span><span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span></div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
-    const rn = rainNow(loc(), w);
+    const rn = rainNow(loc(), w), src = rn ? rn.src : rainSrc(w, null);
     const key = rainKey(w);
     // below the chart, only what radar shows falling now (rain.now.observed); a dry radar adds no sentence, and start and
     // end times stay out because the chart shows them
     const when = '';
     const nowLine = rn && rn.lead === 'radar' && !/^No /.test(rn.head) ? `${esc(rn.head)} now.` : '';
-    panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected precipitation</span></div>${nowLine || when ? `<p class="wline">${[nowLine, when].filter(Boolean).join(' ')}</p>` : ''}${rn ? `<p class="nowsrc">${rn.src}</p>` : ''}`;
+    panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected precipitation</span></div>${nowLine || when ? `<p class="wline">${[nowLine, when].filter(Boolean).join(' ')}</p>` : ''}${src ? `<p class="nowsrc">${src}</p>` : ''}`;
   }
   return head + `<div class="tabs-in" role="tablist" aria-label="Weather">${tabs}</div><section role="tabpanel">${panel}</section>`;
 }
 // Weather Conditions header (decision, Dec 27): the day's measure in large type, one qualifying line under it. Touching a
 // chart puts the hour there instead (time, value, line), and lifting the finger brings the day back.
-const keyHTML = (v, unit, sub) => `<span class="kt"></span><span class="kv">${v}${unit ? `${unit === '%' ? '' : ' '}<small>${unit}</small>` : ''}</span><span class="ks">${sub || ''}</span>`;
+const keyHTML = (v, unit, sub) => `<span class="kt"></span><span class="kv">${v}${unit ? `${unit === '%' ? '<small class="pct">' : ' <small>'}${unit}</small>` : ''}</span><span class="ks">${sub || ''}</span>`;
 const hourHTML = (time, v, unit, sub) => `<span class="kt">${time}</span><span class="kv">${v}${unit ? ` <small>${unit}</small>` : ''}</span><span class="ks">${sub || ''}</span>`;
 const keyAttr = (html) => ` data-key="${esc(html)}"`;
 /** The hours a Weather Conditions header covers: today from this hour to midnight, other days the whole day. */
@@ -267,44 +273,10 @@ function windSummary(lt, hours, g) {
   }
   return lines;
 }
-const SIG = [[/thunder|t-storm/, 'thunderstorms'], [/freezing|sleet|ice pellet|wintry mix/, null], [/snow|flurr|blizzard/, null], [/rain|shower|drizzle/, null], [/fog|mist/, null], [/haze|smoke/, null]];
-const lower = (x) => sentence(x).toLowerCase();
-const withPhrase = (raw) => {
-  let t = lower(raw);
-  t = t.replace(/^slight chance (of )?/, 'a slight chance of ').replace(/^chance (of )?/, 'a chance of ').replace(/^isolated /, 'isolated ').replace(/^scattered /, 'scattered ');
-  return t;
-};
-const nowPhrase = (raw) => { const t = withPhrase(raw); return /^(a |rain|snow|showers|thunder|drizzle|scattered|isolated)/.test(t) || /^(patchy |areas of |dense )?(fog|haze|smoke|mist)/.test(t) ? `with ${t}` : `and ${t}`; };
-const SKY = ['sunny', 'mostly sunny', 'partly sunny', 'clear', 'mostly clear', 'partly cloudy', 'mostly cloudy', 'cloudy'];
-const skyRank = (t) => (/^(sunny|clear)$/.test(t) ? 0 : /^mostly (sunny|clear)$/.test(t) ? 1 : /^partly/.test(t) ? 2 : /^mostly cloudy$/.test(t) ? 3 : /^cloudy$/.test(t) ? 4 : null);
+/** Only what is about to change; empty when nothing does (src/wxchange.js). */
 function wxSummary(w) {
-  const g = w.g, ah = aheadHrs(), out = [];
-  const t = S.day === 0 ? tempAt(g,nowHr()) : null;
-  const sky = t == null ? '' : textAt(w,nowHr())?.text;
-  if (t != null) out.push(`${Math.round(t)}°F${sky ? ' ' + esc(nowPhrase(sky)) : ''}`);
-  const ts = ah.map((h) => valueAt(g.temp, h)).filter((v) => v != null);
-  if (ts.length) {
-    const lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts)), range = lo === hi ? `${lo}°F` : `${lo}–${hi}°F`;
-    const tx = ah.map((h) => ({ h, t: textAt(w, h)?.text })).filter((x) => x.t);
-    let tail = '';
-    for (const [re, fixed] of SIG) { // most significant first
-      const hit = tx.find((x) => re.test(x.t.toLowerCase()));
-      if (hit) { const name = fixed ? (/chance|slight|isolated|scattered/i.test(hit.t) ? 'thunderstorms possible' : 'thunderstorms') : withPhrase(hit.t); tail = ` with ${name}${hit.h > (S.day === 0 ? nowHr() : ah[0]) ? ' around ' + hourLabel(hit.h) : ''}`; break; }
-    }
-    if (!tail && tx.length) {
-      const sk = tx.map((x) => lower(x.t)).filter((t) => skyRank(t) != null);
-      if (sk.length) {
-        const cnt = {}; sk.forEach((t) => (cnt[t] = (cnt[t] || 0) + 1));
-        const mode = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
-        const first = skyRank(sk[0]), last = skyRank(sk[sk.length - 1]);
-        tail = first - last >= 2 ? ' with clearing skies' : last - first >= 2 ? ` and turning ${sk[sk.length - 1]}` : ` and ${mode}`;
-      }
-    }
-    if (tail === ' and ' + lower(sky)) tail = '';
-    const cur = t == null ? null : Math.round(t);
-    if (cur !== lo || cur !== hi || tail) out.push(forecastLead(cur,lo,hi,'cooling','warming') + range + esc(tail));
-  }
-  return sumHTML(out);
+  const line = changeLine(aheadHrs().map((h) => ({ h, text: textAt(w, h)?.text, temp: tempAt(w.g, h) })), S.day === 0);
+  return line ? `<p class="wline">${esc(line)}</p>` : '';
 }
 function rainWindows(hours) {
   const groups = [];
@@ -332,30 +304,33 @@ export function rainIntensity(q) {
   const r = Math.round(q * 100) / 100;
   return q < 0.005 ? 'No rain' : r <= 0.10 ? 'Light' : r <= 0.30 ? 'Moderate' : 'Heavy';
 }
-/** Rain Now for today (MWT-045, corrected Dec 25): what is falling at the place now, observed, never empty.
- *  Order: the radar estimate at the launch; then the nearest station's past-hour rain; then this hour's forecast,
- *  labelled as a forecast. {lead, v (in/h), head, sub, src}; null on other days. */
+/** Source and age under the chart (Copy Matrix rain.now.source.radar, approved Dec 27): "Radar {time} · Forecast from {time}",
+ *  "Radar unavailable · Forecast from {time}", and on another day "Forecast from {time} today". The forecast time is when
+ *  the forecast behind the viewed day was issued: the NOAA blend's run where it reaches that day, else the NWS update. */
+function rainSrc(w, radar) {
+  const g = w.g, run = g.rain && dayStart() < g.rain.until ? g.rain.run : g.updated, t = Date.parse(run || '');
+  const at = Number.isFinite(t) ? 'Forecast from ' + timeLabel(t) + (t < dayStart(0) ? ' ' + weekday(t) : S.day !== 0 ? ' today' : '') : '';
+  if (S.day !== 0) return at;
+  return [radar ? 'Radar ' + timeLabel(radar.t) : 'Radar unavailable', at].filter(Boolean).join(' · ');
+}
+/** Precipitation now, today only: the radar estimate at the place, when there is one. No station readings (decision, Dec 27).
+ *  {lead, head, src}; null on other days. */
 function rainNow(p, w) {
   if (S.day !== 0 || !w) return null;
-  const r = rainNowFor(p), g = w.g, word = (v) => { const n = rainIntensity(v); return n == null ? null : n === 'No rain' ? n : n + ' rain'; };
-  const stTxt = (s) => `${esc(s.name)} ${timeLabel(s.t)}, ${s.inches < 0.005 ? 'no rain in the past hour' : s.inches.toFixed(2) + ' in past hour'}`;
+  const r = rainNowFor(p), word = (v) => { const n = rainIntensity(v); return n == null ? null : n === 'No rain' ? n : n + ' rain'; };
   // the radar's own precipitation type (NOAA MRMS PrecipFlag, NSSL flag table): 3 snow, 7 hail; 1, 6, 10, 91 and 96 are rain;
   // 0 none; -3 no radar coverage (radar not used). Any other code names no type, so the rate is called precipitation.
   const RAIN = [1, 6, 10, 91, 96];
   const rtype = (x) => { if (x.rate < 0.005 || x.flag === 0) return x.flag === 3 ? 'No precipitation' : 'No rain';
     if (x.flag === 3) return 'Snow'; if (x.flag === 7) return 'Rain with hail'; if (RAIN.includes(x.flag)) return word(x.rate);
     return rainIntensity(x.rate) + ' precipitation'; };
-  if (r && r.radar && r.radar.flag !== -3) return { lead: 'radar', v: r.radar.rate, head: rtype(r.radar), sub: rainSummaryText(w), src: `Radar ${timeLabel(r.radar.t)}${r.station ? ' · ' + stTxt(r.station) : ''}` };
-  if (r && r.station) return { lead: 'station', v: r.station.inches, head: `${r.station.inches < 0.005 ? 'No rain' : r.station.inches.toFixed(2) + ' in'} in the past hour at ${r.station.name}`, sub: rainSummaryText(w), src: 'Station ' + timeLabel(r.station.t) };
-  const h = nowHr(), q = valueAt(g.qpf, h), pp = valueAt(g.pop, h);
-  const parts = rainParts(w, true);
-  return { lead: 'forecast', v: q, head: parts.shift() || 'Rain forecast unavailable this hour', sub: parts.join(' · '),
-    src: 'Forecast: ' + (g.rain ? `NOAA blend ${timeLabel(Date.parse(g.rain.run))}` : 'NWS') };
+  if (r && r.radar && r.radar.flag !== -3) return { lead: 'radar', head: rtype(r.radar), src: rainSrc(w, r.radar) };
+  return { lead: 'forecast', head: '', src: rainSrc(w, null) };
 }
 const rainSummaryText = (w) => rainParts(w, false).join(' · ');
 // Redraw the sheet only when what the paddler reads changes (the rain word or its source), so a chart the paddler is
 // touching is not reset every 2 minutes; the times in the source line are updated in place.
-function rainNowKey(p, w) { const r = rainNow(p, w); return r ? [r.lead, r.head, rainNowFor(p)?.station ? 's' : ''].join(':') : ''; }
+function rainNowKey(p, w) { const r = rainNow(p, w); return r ? [r.lead, r.head].join(':') : ''; }
 function patchRainNow(p, w) {
   const el = document.querySelector('#ch-rain') && document.querySelector('#ch-rain').closest('section').querySelector('.nowsrc');
   const r = el && rainNow(p, w);
@@ -414,7 +389,7 @@ function acrossHTML(w) {
     ${row(`Speed (${windU()})`, (h) => f(g.wind, h, (v) => Math.round(windV(v))))}
     ${row(`Gust (${windU()})`, (h) => f(g.gust, h, (v) => Math.round(windV(v))))}
     ${row('Rain chance', (h) => f(g.pop, h, (v) => z(Math.round(v), Math.round(v) + '%')), 'Chance of rain, percent', true)}
-    ${row('Rain (in)', (h) => f(g.qpf, h, (v) => z(v < 0.005 ? 0 : v, v < 0.005 ? '0' : v.toFixed(2))), 'Expected rain in the hour, inches, estimated from multi-hour totals')}
+    ${row('Rain (in)', (h) => f(g.qpf, h, (v) => z(v, v > 0 && v < 0.00995 ? '<span aria-label="Less than 0.01 in">&lt;0.01</span>' : v > 0 ? v.toFixed(2) : '0')), 'Expected rain in the hour, inches, estimated from multi-hour totals')}
   </tbody></table></div>`;
 }
 
