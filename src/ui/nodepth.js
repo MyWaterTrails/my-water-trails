@@ -1,12 +1,13 @@
 // Water with no NOAA depth on the Nautical Chart (owner's pick, Dec 27): the shallow blue with pale stripes, leaning the other way
 // from the chart's restricted-area hatch. It is the street map's water, drawn under the chart, so it shows only where the chart has
-// no depth. Our chart file covers New York Harbor and the Hudson up to Newburgh and Beacon. Beyond it NOAA does have depths that the
+// no depth. Our chart file covers New York Harbor, the Hudson up to Newburgh and Beacon, and Long Island Sound to Stamford. Beyond it NOAA does have depths that the
 // file does not hold, so stripes there would be wrong: the street map's water tiles are cut to the chart before they are drawn.
-/** Where the chart file has a chart, as boxes: west, south, east, north. The first is the harbor. The others are the 15 Hudson charts,
- *  each box as large as it can be: they overlap, so the stripes show no seam where two charts meet. */
+/** Where the chart file has a chart, as boxes: west, south, east, north. The first is the harbor. Then the 15 Hudson charts and, in the
+ *  last three, the 15 of western Long Island Sound. Each box is as large as it can be: they overlap, so the stripes show no seam where two charts meet. */
 export const CHART_BOXES = [[-74.325, 40.425, -73.725, 40.95], [-73.95, 40.425, -73.875, 41.475], [-73.95, 41.025, -73.8, 41.25],
-  [-74.025, 41.175, -73.8, 41.25], [-74.025, 41.175, -73.875, 41.475], [-74.025, 41.175, -73.95, 41.55]];
-const OUTER = [-74.325, 40.425, -73.725, 41.55]; // all of them together, as in the chart file's own header
+  [-74.025, 41.175, -73.8, 41.25], [-74.025, 41.175, -73.875, 41.475], [-74.025, 41.175, -73.95, 41.55],
+  [-74.325, 40.8, -73.425, 40.95], [-73.725, 40.8, -73.425, 41.025], [-73.65, 40.8, -73.425, 41.1]];
+const OUTER = [-74.325, 40.425, -73.425, 41.55]; // all of them together, as in the chart file's own header
 const PROTO = 'mwtwater';
 
 // --- the few parts of the vector tile format that cutting needs (Mapbox Vector Tile 2.1, protocol buffers) ---

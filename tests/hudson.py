@@ -1,12 +1,20 @@
 """The Hudson from the Yonkers line to Newburgh and Beacon, on the real map with live NOAA data, at phone width.
   arrows: every current station there has an arrow, and its speed and direction are NOAA's, on seven dates. The tide stations too.
   depths: at points along the river, the depth area the Nautical Chart paints is the one NOAA's own chart server gives there.
-Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths|names   (needs network)"""
+With "sound" as the last word it looks at western Long Island Sound instead, from Mamaroneck to Stamford and Oyster Bay.
+Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths|names [part] [sound]   (needs network)"""
 import asyncio, json, random, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 
 ARGS = ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']
+SOUND = sys.argv[-1] == 'sound'
+if SOUND: sys.argv.pop()
 SOUTH, NORTH = 40.95, 41.55
+HERE = 's.lat>40.8&&s.lat<41.1&&s.lon>-73.725&&s.lon<-73.425' if SOUND else 's.lat>40.95&&s.lon<-73.8'
+# open water and harbors in the Sound: [lat, lon, what the sheet may call it]
+SPOTS = [[40.87,-73.735,'Sound|Manhasset'],[40.835,-73.72,'Manhasset'],[40.86,-73.67,'Hempstead'],[40.835,-73.655,'Hempstead'],[40.92,-73.70,'Sound|Mamaroneck'],[40.94,-73.715,'Mamaroneck|Sound'],[40.945,-73.697,'Milton|Sound|Mamaroneck'],[40.93,-73.63,'Sound'],[40.965,-73.655,'Sound'],[40.985,-73.655,'Port Chester|Sound|Byram'],
+  [41.0,-73.615,'Captain|Greenwich|Sound'],[41.012,-73.602,'Cos Cob|Captain|Greenwich|Sound'],[40.97,-73.60,'Sound'],[40.93,-73.56,'Sound'],[40.905,-73.51,'Oyster|Sound'],[40.879,-73.53,'Oyster'],[40.89,-73.478,'Cold Spring'],[40.985,-73.54,'Sound'],[41.02,-73.537,'Stamford'],[41.03,-73.51,'Westcott|Sound'],
+  [41.0,-73.49,'Sound'],[41.03,-73.46,'Sound'],[40.97,-73.46,'Sound'],[40.93,-73.44,'Huntington|Lloyd']]
 # the river's middle, south to north: [lat, lon, half its width in degrees of longitude]
 RIVER = [[40.952,-73.9084,0.0086], [40.9669,-73.9005,0.0095], [40.9818,-73.8963,0.0097], [40.9967,-73.8939,0.0087], [41.0116,-73.8921,0.011], [41.0265,-73.8903,0.0135], [41.0414,-73.8895,0.0157], [41.0563,-73.8948,0.0247], [41.0712,-73.9027,0.0176], [41.0861,-73.8953,0.0224], [41.101,-73.8918,0.0223], [41.1159,-73.8907,0.0219], [41.1308,-73.8872,0.0196], [41.1457,-73.8891,0.0206], [41.1606,-73.8955,0.0247], [41.1755,-73.9193,0.0196], [41.1904,-73.9233,0.0324], [41.2053,-73.9282,0.0342], [41.2202,-73.9399,0.0243], [41.2351,-73.9595,0.0159], [41.25,-73.9718,0.0061], [41.2649,-73.9698,0.0078], [41.2798,-73.9503,0.0137], [41.2947,-73.9534,0.0102], [41.3096,-73.974,0.0037], [41.3245,-73.9815,0.0032], [41.3394,-73.9691,0.0043], [41.3543,-73.9605,0.0039], [41.3692,-73.9578,0.0035], [41.3841,-73.952,0.0041], [41.399,-73.9536,0.0083], [41.4139,-73.9638,0.0067], [41.4288,-73.9751,0.0061], [41.4437,-73.9891,0.01], [41.4586,-73.9993,0.0142], [41.4735,-73.9988,0.0136], [41.4884,-73.998,0.0096], [41.5033,-73.9969,0.008], [41.5182,-73.9957,0.0102], [41.5331,-73.9914,0.0099], [41.548,-73.9848,0.0115]]
 
@@ -21,13 +29,13 @@ async def arrows():
     from live import open_app
     wrong, errs, n, skipped, slow = [], [], 0, 0, 3
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 1700}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 1000 if SOUND else 393, 'height': 1700}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await open_app(pg); await pg.evaluate("window.__mwt.set({sheet:'map'})")
         await pg.wait_for_timeout(1500)
         # moved as a finger moves it: until then the app itself brings the map back to where it opened
-        await pg.evaluate("window.__mwt.getMap().easeTo({center:[-73.95,41.25],zoom:10,duration:200,padding:{top:0,bottom:0,left:0,right:0}},{originalEvent:{}})"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("window.__mwt.getMap().easeTo({center:__C__,zoom:__Z__,duration:200,padding:{top:0,bottom:0,left:0,right:0}},{originalEvent:{}})".replace('__C__', '[-73.575,40.95]' if SOUND else '[-73.95,41.25]').replace('__Z__', '11' if SOUND else '10')); await pg.wait_for_timeout(1500)
         lat = await pg.evaluate("(()=>{const b=window.__mwt.getMap().getBounds();return [b.getSouth(),b.getNorth()]})()"); print('the map shows', lat)
-        if lat[0] > 40.95 or lat[1] < 41.55: print('the river is not all on the map: nothing is tested'); return True
+        if lat[0] > (40.8 if SOUND else 40.95) or lat[1] < (41.1 if SOUND else 41.55): print('the water is not all on the map: nothing is tested'); return True
         try: await pg.wait_for_function(SETTLED, timeout=20000)
         except Exception: pass
         await pg.wait_for_timeout(15000); nodir = {}
@@ -37,8 +45,8 @@ async def arrows():
                 a = [e for e in pub[0] if e[0] <= t][-1:]; z = [e for e in pub[0] if e[0] > t][:1]; peak = next((e for e in a + z if e[1] != 'slack'), None)
                 if peak and peak[3] is None and not any(e[1] == 'slack' and abs(e[0] - t) < 450000 for e in a + z): nodir.setdefault((s['name'], peak[1]), set()).add(bool(seen.get(s['id']))); return 'skip'
             return judge(s, seen.get(s['id']), pub, t)
-        st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
-        tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
+        st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>"+HERE+").map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
+        tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>"+HERE+").map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
         for d in (0, 1, 2, 3, 4, 12, 45):
             t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]); await pg.evaluate(SET, [d, None]); ok = m = 0
             for _ in range(25):  # NOAA is asked for the day when it is picked: read the map once every station has its answer
@@ -61,7 +69,7 @@ async def arrows():
         await pg.evaluate("window.__mwt.set({day:0,t:null})"); print('could not load:', {k: v for k, v in (await pg.evaluate("window.__mwt.S.cfail")).items() if k in [s['id'] for s in st]}); await b.close()
     print('NOAA GIVES A SPEED BUT NO DIRECTION for', {k: ('arrow' if True in v else 'no arrow') for k, v in nodir.items()})
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {skipped} have no published basis. Page errors: {errs or "none"}'); print('\n'.join('  DIFFERS ' + w for w in wrong[:60]))
-    return bool(wrong or errs or len(st) < 11 or n < 400)
+    return bool(wrong or errs or len(st) < (18 if SOUND else 11) or n < 400)
 
 async def names():
     """In the middle of the river the sheet says Hudson River, or the bay's own name, never a creek or pond beside it."""
@@ -69,7 +77,13 @@ async def names():
     bad = []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg)
-        for lat, lon, w in RIVER[int((sys.argv + ['0'])[2])::4]:  # names 0 to names 3: four parts that can run side by side
+        for lat, lon, ok in SPOTS if SOUND else []:
+            await pg.evaluate("c=>window.__mwt.getMap().easeTo({center:c,zoom:12.5,duration:100},{originalEvent:{}})", [lon, lat]); await pg.wait_for_timeout(1500)
+            try: await pg.wait_for_function("window.__mwt.getMap().areTilesLoaded()", timeout=9000)
+            except Exception: pass
+            await pg.wait_for_timeout(900); n = await pg.evaluate("[document.querySelector('#loc-name').innerText,document.querySelector('#loc-sub').innerText]"); print(lat, lon, n)
+            if not any(k in n[0] for k in ok.split('|')): bad.append((lat, lon, ok, n))
+        for lat, lon, w in [] if SOUND else RIVER[int((sys.argv + ['0'])[2])::4]:  # names 0 to names 3: four parts that can run side by side
             for side in (0, -.6, .6):
                 await pg.evaluate("c=>window.__mwt.getMap().easeTo({center:c,zoom:12.5,duration:100},{originalEvent:{}})", [lon + side * w, lat]); await pg.wait_for_timeout(1500)
                 try: await pg.wait_for_function("window.__mwt.getMap().areTilesLoaded()", timeout=9000)
@@ -99,6 +113,7 @@ async def depths():
         return out
     random.seed(4155); pts = []
     for i in range(24): lat = SOUTH + .004 + (NORTH - SOUTH - .008) * i / 23; c, w = middle(lat); pts.append((round(c + random.uniform(-.95, .95) * w, 6), round(lat, 6)))
+    if SOUND: pts = [(round(lon + random.uniform(-.012, .012), 6), round(lat + random.uniform(-.008, .008), 6)) for lat, lon, _ in SPOTS for _ in '12']
     truth = await asyncio.gather(*[asyncio.to_thread(noaa, *q) for q in pts]); print('sample of NOAA:', truth[:3]); wrong, same, dry = [], 0, 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS); ctx, pg = await page(b, True)
