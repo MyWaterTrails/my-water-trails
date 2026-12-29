@@ -1,5 +1,7 @@
 """The three Map Type pictures, taken from the app's own maps: the same place and the same crop, without arrows, pins or street names."""
-import asyncio, base64, sys
+import asyncio, base64, io, subprocess, sys
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'])
+from PIL import Image
 from playwright.async_api import async_playwright
 from live import open_app, serve_chart
 SPOTS = [('bridge', -73.9975, 40.7035, 13.6), ('piers', -74.0005, 40.6975, 13.5), ('basin', -74.0155, 40.6715, 13.6), ('island', -74.0135, 40.6895, 13.2)]
@@ -19,7 +21,7 @@ async def main():
                 await pg.wait_for_timeout(14000 if base == 'satellite' else 5000)
                 r = await pg.evaluate("()=>{const r=document.getElementById('map').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
                 c = await pg.evaluate("([x,y])=>{const q=window.__mwt.getMap().project([x,y]);return [q.x,q.y]}", [x, y]); box = await pg.evaluate("()=>{const r=document.getElementById('map').getBoundingClientRect();return [r.x,r.y]}")
-                d = base64.b64encode(await pg.screenshot(type='png', scale='device', clip={'x': box[0] + c[0] - W / 2, 'y': box[1] + c[1] - H / 2, 'width': W, 'height': H})).decode(); print('PICTURE', base, name, len(d))
-                for i in range(0, len(d), 4000): print('P|' + d[i:i + 4000])
+                raw = await pg.screenshot(type='png', scale='device', clip={'x': box[0] + c[0] - W / 2, 'y': box[1] + c[1] - H / 2, 'width': W, 'height': H}); im = Image.open(io.BytesIO(raw)).convert('RGB').resize((342, 228), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'PNG'); d = base64.b64encode(o.getvalue()).decode(); print('PICTURE', base, name, len(d))
+                for i in range(0, len(d), 4000): print('P|' + d[i:i + 4000], flush=True); await asyncio.sleep(0.06)
         await b.close()
 asyncio.run(main())
