@@ -219,7 +219,8 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} launches and landings show by default', nplace > 5, str(nplace))
     ok(f'{tag} removed places are gone (Pier 101, Buttermilk Beach)', not await ev("[...document.querySelectorAll('.mk.place')].some(e=>/Pier 101|Buttermilk Beach/.test(e.getAttribute('aria-label')))"))
     await pg.click('#ov-layers [data-layer=launch]'); await pg.wait_for_timeout(500)
-    ok(f'{tag} Launch & Landing switch turns launches off (the reference launch stays)', await ev("document.querySelectorAll('.mk.place.launch:not(.ref)').length") == 0)
+    ok(f'{tag} Launch & Landing switch turns launches off (the place you picked stays)', await ev("document.querySelectorAll('.mk.place.launch:not(.ref)').length") == 0 and await ev("document.querySelectorAll('.mk.place.ref').length") == 1)
+    ok(f'{tag} Layers has no note about a reference launch', 'reference launch' not in (await ev("document.getElementById('ov-layers').innerText")).lower())
     sup = "+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1]"
     n_on = await ev(sup)
     await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(800)
@@ -310,8 +311,10 @@ async def checks(p, w, h, dpr):
     ib = await ev("[...document.querySelectorAll('#exp [data-info]')].map(b=>b.dataset.info)")
     ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
     await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)
-    dl = await ev("(()=>{const d=document.getElementById('dlg');return {open:d.open,t:(d.querySelector('h2')||{}).textContent,gl:!!d.querySelector('#i-gl')}})()")
-    ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl))
+    dl = await ev("(()=>{const d=document.getElementById('dlg');return {open:d.open,t:(d.querySelector('h2')||{}).textContent,gl:!!d.querySelector('#i-gl'),text:d.innerText}})()")
+    ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl)[:200])
+    # NOAA gives every flood and every ebb its own maximum, usually four a day, so they are not "the strongest of the day" (owner, Dec 29)
+    ok(f'{tag} About Tidal Conditions: Max Flood and Max Ebb are of each flood and each ebb', 'Max Flood and Max Ebb are the strongest predicted flow of each flood and each ebb.' in dl['text'] and 'of the day' not in dl['text'], dl['text'][-200:])
     await ev("document.getElementById('dlg').close()"); await pg.wait_for_timeout(200)
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
     # the location card stacks its text, and closes when the sheet expands (decision, Dec 28)
@@ -325,6 +328,21 @@ async def checks(p, w, h, dpr):
     # no verification line and no source name or link on any place card (owner, Dec 29)
     vl = await ev("""(()=>{const o=document.querySelector('#ov-place'),ids=window.__mwt.placeIds(),bad=[];for(const id of ids){window.__mwt.openPlace(id);if(o.querySelector('.vstat')||/verified/i.test(o.innerText)||o.querySelector('a[href^=http]'))bad.push(id)}return {n:ids.length,bad}})()""")
     ok(f'{tag} place cards: no verification line and no outside link on any of them', vl['n'] >= 80 and not vl['bad'], str(vl)[:300])
+    # one card for everyone (owner, Dec 29): the kind of place, its water and borough, and one button, "Show conditions", across the
+    # card. No card sets a launch or measures from one, the picked place's included; outlined buttons take the stronger outline.
+    pc = await ev("""(()=>{const o=document.querySelector('#ov-place'),M=window.__mwt,ids=M.placeIds(),bad=[],words=/set as launch|reference launch|straight line|distance from/i;
+      for(const id of ids){M.openPlace(id);const b=[...o.querySelectorAll('.acts button')].map(e=>e.innerText.trim());
+        if(b.join()!=='Show conditions'||words.test(o.innerText)||o.querySelector('.meta').innerText.split(' · ').length!==3)bad.push(id)}
+      M.openPlace(M.S.ref.id);const a=o.querySelector('.acts').getBoundingClientRect(),btn=o.querySelector('.acts button'),r=btn.getBoundingClientRect(),c=getComputedStyle(btn),k=document.createElement('i');
+      k.style.color='var(--muted)';o.append(k);const mu=getComputedStyle(k).color;k.remove();
+      return {n:ids.length,bad,picked:M.S.ref.id,meta:o.querySelector('.meta').innerText,spans:Math.abs(r.width-a.width)<1,h:r.height,line:c.borderTopColor===mu&&c.borderTopWidth==='1px',
+        gone:!document.getElementById('ov-measure')&&!M.getMap().getSource('measure')}})()""")
+    ok(f'{tag} place cards: every one has "Show conditions" alone, with no launch to set and no distance', pc['n'] >= 80 and not pc['bad'], str(pc)[:300])
+    ok(f'{tag} the card of the picked place is the same as the others', pc['picked'] == 'pier-4-beach' and pc['meta'] == 'Launch & Landing · East River · Brooklyn', pc['meta'])
+    ok(f'{tag} one button spans the card, at least 44 px tall, with the stronger outline', pc['spans'] and pc['h'] >= 44 and pc['line'], str(pc)[:300])
+    ok(f'{tag} the distance panel and its line on the map are gone', pc['gone'])
+    pin = await ev("(()=>{const e=document.querySelector('.mk.place.ref');return e&&{label:e.getAttribute('aria-label'),cur:e.getAttribute('aria-current'),n:document.querySelectorAll('.mk.place[aria-current]').length}})()")
+    ok(f'{tag} the picked place keeps its pin; a screen reader hears it as the current one, not as a reference launch', bool(pin) and pin['label'] == 'Pier 4 Beach, Launch & Landing' and pin['cur'] == 'true' and pin['n'] == 1, str(pin))
     await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(400)
     if w < 900:
         # the sheet lowers while a card is open, so the card never covers Less and More, and returns after (owner, Dec 28)
@@ -612,6 +630,9 @@ async def data_states(p):
     await pg.evaluate("[...document.querySelectorAll('.mk.data')].find(e=>e.getAttribute('aria-label').includes('The Battery')).click()"); await pg.wait_for_timeout(900)
     rows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('The Battery shows water level, wind, air and water temperature', rows == ['Water level', 'Wind', 'Air temp', 'Water temp'], str(rows))
+    # buttons side by side are one component: the same width, the same height, on one line (owner, Dec 29)
+    sb = await pg.evaluate("[...document.querySelectorAll('#ov-place .acts button')].map(e=>{const r=e.getBoundingClientRect();return [e.innerText.trim(),r.width,r.height,r.top]})")
+    ok('station card: Tide Height here and Show conditions side by side, the same width and height', [x[0] for x in sb] == ['Tide Height here', 'Show conditions'] and all(abs(sb[0][i] - sb[1][i]) < 1 for i in (1, 2, 3)) and sb[0][2] >= 44, str(sb))
     wtxt = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs td')].map(e=>e.textContent).join(' | ')")
     ok('station wind reads in knots from NOAA english units', '12 kt from WSW · G16' in wtxt, wtxt)
     ok('readings are labeled Actual', 'Actual · Point' in await pg.text_content('#ov-place'))
@@ -724,8 +745,8 @@ async def review_checks(p):
         calls.append(route.request.url)
         await route.fulfill(json={"features":[]}, headers={"Access-Control-Allow-Origin":"*"})
     await pg.route('**/alerts/active**', alerts)
-    await pg.locator('#exp [data-place]').first.evaluate("b=>b.click()")
-    await pg.locator('#ov-place [data-a=ref]').evaluate("b=>b.click()")
+    # another place is picked the way the first screen picks one: the card has no "Set as launch" (owner, Dec 29)
+    await pg.evaluate("(id)=>window.__mwt.pick(id)", await pg.locator('#exp [data-place]').first.get_attribute('data-place'))
     await pg.wait_for_timeout(750)
     ref = await pg.evaluate('window.__mwt.S.ref')
     point = f"{ref['lat']:.4f},{ref['lon']:.4f}"
