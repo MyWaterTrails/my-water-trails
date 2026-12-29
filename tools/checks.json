@@ -1,1 +1,1 @@
-["python -u $CHART/tools/tint.py"]
+["python -m pip install -q pillow; python -u $CHART/tools/tint.py"]
