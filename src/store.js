@@ -33,6 +33,7 @@ export const S = {
   you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
+  unseen: false, // true while the sheet follows the map and its place is not on it: no water on screen, or the street map is still to come
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
@@ -55,7 +56,7 @@ export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
 export function setRef(ref) {
   const first = asking();
-  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
 const subs = new Set();

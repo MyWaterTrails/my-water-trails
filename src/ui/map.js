@@ -164,15 +164,35 @@ function drawSoon() {
 let viewT0 = 0, viewTimer = 0;
 export function viewSoon() { if (!map || !userMoved) return; clearTimeout(viewTimer); viewT0 = Date.now(); viewTimer = setTimeout(viewNow, 700); }
 function viewNow() {
-  if (map.isMoving()) return; // its own stop starts this again
-  if ((!streetDrawn() || stale) && Date.now() - viewT0 < 8000) { viewTimer = setTimeout(viewNow, 300); return; } // names and shores come with the street map
-  const pt = middleWater(); if (pt && handlers.view) handlers.view(pt);
+  if (map.isMoving() || (S.sheet === 'expanded' && innerWidth < 900)) return; // its own stop, or the sheet going down again, starts this again
+  const early = !streetDrawn() || stale; // names and shores come with the street map
+  const pt = early && Date.now() - viewT0 < 8000 ? null : middleWater();
+  if (pt) handlers.view && handlers.view(pt); else if (!early || Date.now() - viewT0 > 1500) handlers.noView && handlers.noView();
+  if (early) viewTimer = setTimeout(viewNow, pt ? 1000 : 300); // on a slow connection the water can come later still: look until it is all there
 }
+/** Whether a place is on the part of the map you can see, above the sheet. */
+export function inSight(p) {
+  if (!map) return true;
+  const c = map.getContainer(), q = map.project([p.lon, p.lat]), left = innerWidth >= 900 ? 450 : 0;
+  return q.x >= left && q.y >= 0 && q.x <= c.clientWidth && q.y <= c.clientHeight - (innerWidth >= 900 ? 0 : sheetPad);
+}
+/** Which of the street map's water areas a boat can be on. It files the Hudson from Riverdale to Hastings as one big lake (found Dec 28), so a
+ *  "lake" with a named river running through it counts as that river, on every piece of the map: the river's line is not on each of them. */
+const STILL = /^(lake|pond|swimming_pool)$/, riverLakes = new Map([[18451353, 'Hudson River']]); // the lake's own number, as OpenStreetMap has it, and the river
+const inRing = (P, x, y) => { let k = false; for (const r of P) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) k = !k; return k; };
+const riverLines = () => { try { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'waterway' }).filter((r) => r.properties.class === 'river' && r.properties.name && r.properties.brunnel !== 'tunnel'); } catch (e) { return []; } };
+function riverLake(f, rivers) {
+  if (f.id == null) return null; if (riverLakes.has(f.id)) return riverLakes.get(f.id);
+  const parts = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+  const r = rivers().find((g) => (g.geometry.type === 'LineString' ? [g.geometry.coordinates] : g.geometry.coordinates).some((l) => l.some((v, i) => parts.some((P) => inRing(P, v[0], v[1]) || (i && inRing(P, (v[0] + l[i - 1][0]) / 2, (v[1] + l[i - 1][1]) / 2))))));
+  if (r) riverLakes.set(f.id, r.properties['name:en'] || r.properties['name:latin'] || r.properties.name); return riverLakes.get(f.id) || null;
+}
+const openWater = () => { let r = null; const rivers = () => (r ||= riverLines()); return (f) => !STILL.test(f.properties.class || '') || !!riverLake(f, rivers); };
 /** The water a boat can be on nearest the middle of the map you can see: rivers, bays and the sea, not a lake or pond in a park. With the
- *  middle on land it is the nearest such water on screen; null with none on screen, and the sheet then stays as it was. */
+ *  middle on land it is the nearest such water on screen; null with none on screen. */
 function middleWater() {
   const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, q = map.project(map.getCenter()), left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad);
-  const wet = waterMask(W, H, (f) => !/^(lake|pond|swimming_pool)$/.test(f.properties.class || '')); if (!wet) return null;
+  const wet = waterMask(W, H, openWater()); if (!wet) return null;
   const open = (x, y) => x >= left + 4 && y >= 4 && x <= W - 4 && y <= low - 4 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([a, b]) => wet(x + a, y + b));
   for (let r = 0; r <= Math.hypot(W, H); r += 4) for (let k = 0, n = r ? Math.max(12, Math.round(r / 2)) : 1; k < n; k++) {
     const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a); if (open(x, y)) { const g = r ? map.unproject([x, y]) : map.getCenter(); return { lat: g.lat, lon: g.lng }; }
@@ -772,6 +792,8 @@ export function waterNames(pt) {
       if (d <= 1 && (!out.river || d < out.river.d)) out.river = { name, d };
     }
   }
+  // on a piece of the map without the river's line: the lake that the river is filed as
+  if (!out.river) try { const q = map.project([pt.lon, pt.lat]), ids = map.getStyle().layers.filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id), f = map.queryRenderedFeatures([q.x, q.y], { layers: ids }).find((w) => STILL.test(w.properties.class || '') && riverLake(w, riverLines)); if (f) out.river = { name: riverLake(f, riverLines), d: 0 }; } catch (e) { /* off the map */ }
   return out;
 }
 
