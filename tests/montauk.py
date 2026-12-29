@@ -24,9 +24,14 @@ async def main():
         await open_app(pg, place=False); await pg.wait_for_function("window.__mwt.S.cst&&window.__mwt.S.tst&&window.__mwt.S.cst.length>40", timeout=90000)
         cst, tst = await pg.evaluate("window.__mwt.S.cst"), await pg.evaluate("window.__mwt.S.tst"); far = [s for s in cst if s['lon'] > -72.9]
         ok("all 9 current stations are in, on a phone that had the old list too", {s['id'] for s in far} == {k for k, v in CUR.items() if v}, len(far)); ok('and the 3 tide stations', {s['id'] for s in tst if s['lon'] > -72.9} == TIDE); ok("New York's 140 are still there", len(cst) - len(far) == 140, len(cst) - len(far))
-        await pg.evaluate("window.__mwt.set({sheet:'map'})"); n = 0
+        async def go(c, z, below):
+            """Moves the map as a finger would, and again when the app was still settling and moved it back."""
+            for _ in range(4):
+                await pg.evaluate(MOVE.replace('bottom:380', f'bottom:{below}'), [c, z]); await pg.wait_for_timeout(2500)
+                if await pg.evaluate("([x,y])=>{const c=window.__mwt.getMap().getCenter();return Math.abs(c.lng-x)<.03&&Math.abs(c.lat-y)<.06}", c): return
+        await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(4000); n = 0
         for s in far:
-            await pg.evaluate(MOVE.replace('bottom:380', 'bottom:150'), [[s['lon'], s['lat']], 12.4]); row = {}
+            await go([s['lon'], s['lat']], 12.4, 150); row = {}
             for _ in range(12):
                 await pg.wait_for_timeout(2000); row = {r['id']: r for r in await pg.evaluate(READ)}
                 if s['id'] in row: break
@@ -48,10 +53,10 @@ async def main():
         print(n, 'speeds and directions compared with NOAA')
         TXT = "(q)=>(document.querySelector(q)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim()"
         for name, (lon, lat, z) in SPOTS.items():
-            await pg.evaluate("location.hash='explore';window.__mwt.set({sheet:'partial'})"); await pg.evaluate(MOVE, [[lon, lat], z]); await pg.wait_for_timeout(9000); await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(2500)
+            await pg.evaluate("location.hash='explore';window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(1500); await go([lon, lat], z, 380); await pg.wait_for_timeout(9000)
             tiles = await pg.evaluate(TXT, '#sheet'); print('SHEET', name, '|', tiles)
             if OUT: await pg.screenshot(path=f"{OUT}/{name.split()[0].lower().strip(',')}-sheet.png")
-            await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(9000); full = await pg.evaluate(TXT, '#exp'); print('FULL', name, '|', full)
+            await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(9000); full = await pg.evaluate("document.querySelector('#exp').textContent.replace(/\\s+/g,' ')"); print('FULL', name, '|', full[:6000])
             hit = re.findall(NY, full); ok(f"{name}: nothing from New York in the full sheet", not hit, hit)
             tide = re.search(r'NOAA ([^(]*)\((85\d+)\)', full); near = name.startswith('Halfway')
             ok(f"{name}: the tide is Montauk's own, or none" if not near else f'{name}: no tide from a station that far away', (tide and tide[2] in TIDE) if not near else not tide, tide and tide[0])
