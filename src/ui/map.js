@@ -107,6 +107,20 @@ export const chartStatus = () => chartState;
 /** True when the chart could not be loaded. The Standard map shows instead, and the chart note, which speaks of depths, is hidden. */
 export const chartMissing = () => chartState !== 'ok' && chartState !== 'not loaded';
 
+/** Nautical Chart and Satellite: every step of a drag draws the whole screen again, dot by dot, and a phone has three dots to a pixel each way. While a finger
+ *  drags or zooms, the map is drawn with two thirds of them each way, and with all of them as soon as it rests (owner, Dec 29: "A bit slow").
+ *  Only the drawing gets lighter: what is shown, and where, stays the same. setPixelRatio itself would stop the drag, so its two steps are taken here. */
+function lighten() {
+  const full = () => window.devicePixelRatio || 1; let now = 0, rest = 0;
+  const draw = (r) => {
+    if (now === r || !map.painter || !map._resizeCanvas) return; now = r; map._overridePixelRatio = r || undefined;
+    const c = map.getContainer(), w = c.clientWidth, h = c.clientHeight, k = map._getClampedPixelRatio(w, h); map._resizeCanvas(w, h, k); map.painter.resize(w, h, k); map.triggerRepaint();
+  };
+  const go = (e) => { clearTimeout(rest); if (e && e.originalEvent && S.base !== 'standard' && full() > 1.5) draw(full() * 2 / 3); };
+  const stop = () => { if (!now) return; clearTimeout(rest); rest = setTimeout(() => { if (!map.isMoving()) draw(0); }, 160); };
+  map.on('dragstart', go); map.on('zoomstart', go); map.on('moveend', stop);
+}
+
 const STREET = 'https://tiles.openfreemap.org/styles/liberty', RETRY = [2e3, 6e3, 15e3, 30e3];
 /** Starts the map. "Map unavailable" shows only when the street map really fails: twice in a row it was refused, or nothing of it
  *  came for 30 seconds. A map that is still loading says nothing, one lost tile says nothing, and the message goes away as soon as
@@ -151,6 +165,7 @@ export function initMap(status, fails = 0) {
     // a second look once the last tiles can be queried: arrows placed against coarser tiles are judged again
     clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
+  lighten();
   map.on('dragstart', () => { userMoved = true; }); map.on('movestart', (e) => { if (e.originalEvent) userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { handlers.moved && handlers.moved(); viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
