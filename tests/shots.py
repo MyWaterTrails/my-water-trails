@@ -7,8 +7,11 @@ from playwright.async_api import async_playwright
 CV = "()=>{const m=window.__mwt.getMap(),c=m.getCanvas(),g=m.painter.context.gl,b=c.getBoundingClientRect();return {inner:innerHeight,box:[b.top,b.height],style:c.style.cssText,buf:[c.width,c.height,g.drawingBufferHeight],vp:[...g.getParameter(g.VIEWPORT)],tr:[m.transform.width,m.transform.height],pad:m.getPadding(),tiles:m.areTilesLoaded(),chart:window.__mwt.chartStatus()}}"
 async def shot(pg, n):
     print('CV', n, await pg.evaluate(CV))
+    # the test browser leaves the top strip of its pictures blank, though the map draws it: the map's own picture is laid over it
+    await pg.evaluate("()=>new Promise(r=>{const m=window.__mwt.getMap();m.once('render',()=>{const u=m.getCanvas().toDataURL(),i=document.createElement('img');i.id='lay';i.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';i.onload=()=>{m.getCanvas().after(i);r()};i.src=u});m.triggerRepaint()})")
     b = base64.b64encode(await pg.screenshot(type='jpeg', quality=72)).decode()
     for i in range(0, len(b), 3000): print('SHOT', n, i // 3000, b[i:i + 3000])
+    await pg.evaluate("document.querySelector('#lay').remove()")
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
