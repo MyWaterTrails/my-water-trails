@@ -1,6 +1,6 @@
 // Area readings for the inspected location at time T. Each value carries how it was produced (Actual, Predicted,
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
-import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, wxGone, goneToday, dayStart } from './store.js';
+import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, wxGone, goneToday, noPredictions, dayStart } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
@@ -22,7 +22,7 @@ export function currentReading(T, p = loc()) {
   else if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
   else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: identified in details
   else if (c) primary = { ...c, src: stationLine };
-  const failed = !primary && (st ? !pr && goneToday(st) : S.currentIndexFailed || !!S.modelErr); // for the notice: a request failed, and nothing stands in
+  const failed = !primary && (st ? !pr && goneToday(st) && !noPredictions(st.id) : S.currentIndexFailed || !!S.modelErr); // for the notice: a request failed, and nothing stands in
   const loading = !!st && !pr && !goneToday(st);
   return { failed, primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };
 }

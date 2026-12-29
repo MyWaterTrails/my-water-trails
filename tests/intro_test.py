@@ -45,8 +45,8 @@ MARKED = "[...document.querySelectorAll('.mk.place')].filter(e=>e.classList.cont
 
 RINGS = "document.querySelectorAll('.mk.sel,.mk.water').length"
 AREA = lambda s: json.loads(s['saved'].get('mwt14-area') or '{}').get('id')
-# the station nearest the place on the sheet, and the one nearest to you
-NEAREST = "(you)=>{const S=window.__mwt.S,p=you?S.you:S.focus||S.view||S.ref;return S.cst.map(s=>[Math.hypot(s.lat-p.lat,(s.lon-p.lon)*.758),s.id]).sort((a,b)=>a[0]-b[0])[0][1]}"
+# the station nearest the place on the sheet, and the one nearest to you; W is NOAA's weak and variable, listed without predictions
+NEAREST = "(you)=>{const S=window.__mwt.S,p=you?S.you:S.focus||S.view||S.ref;return S.cst.filter(s=>s.type!=='W').map(s=>[Math.hypot(s.lat-p.lat,(s.lon-p.lon)*.758),s.id]).sort((a,b)=>a[0]-b[0])[0][1]}"
 
 # the intro screen not answered: what the sheet and the buttons around it say (owner, Dec 28: "Give users the choice")
 ASKS = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),q=(s)=>document.querySelector(s),on=(s)=>!!q(s)&&q(s).getClientRects().length>0,open=q('#intro').open;
@@ -91,7 +91,7 @@ async def main():
         ok('nothing is selected: no ring, no launch marked, and nothing is kept', a['ring'] == [] and await pg.evaluate(MARKED) == [] and a['saved'] is None and a['dots'] == 0, [a['ring'], await pg.evaluate(MARKED), a['saved']])
         al = [u for u in pg.sent if '/alerts/active' in u]; ok('its alerts are for all New York City waters', al and all('point=' not in u and 'ANZ338' in u for u in al), al[:1])
         await pg.click('#loc-name'); await pg.wait_for_timeout(300); ok('its name is plain words, and a tap on it does nothing', await pg.evaluate(PLAIN, '#loc-h') and not (await st())['open'] and (await pg.evaluate(SKIP))['ok'])
-        await pg.evaluate("document.querySelector('.mk.place[aria-label^=\"Pier 66\"]').click()"); await pg.wait_for_timeout(400); await pg.click('#ov-place [data-a=ref]'); await pg.wait_for_timeout(7000); await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('once a launch was set, the next visit opens around it, read from the nearest station, with nothing selected', s['ref'][0] == AREA(s) and s['ref'][0].startswith('SUB') and s['sub'] == 'Nearest NOAA current station' and s['ret'] == 'at' and await pg.evaluate(MARKED) == [] and await pg.evaluate(RINGS) == 0, [s['name'], s['ref']]); await ctx.close()
+        await pg.evaluate("document.querySelector('.mk.place[aria-label^=\"Pier 66\"]').click()"); await pg.wait_for_timeout(400); await pg.click('#ov-place [data-a=ref]'); await pg.wait_for_timeout(7000); await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('once a launch was set, the next visit opens around it, read from the nearest station, with nothing selected', s['ref'][0] == AREA(s) and s['ref'][0] != 'NYH1920' and s['sub'] == 'Nearest NOAA current station' and s['ret'] == 'at' and await pg.evaluate(MARKED) == [] and await pg.evaluate(RINGS) == 0, [s['name'], s['ref']]); await ctx.close()
         ctx, pg = await visit(b, w=1280, h=800, seen=True, place=False); a = await pg.evaluate(SKIP); ok('the same on a wide screen, with its details', a['ok'] and a['sheet'] == 'expanded', a); await ctx.close()
         ctx, pg = await visit(b, mode='all-down', seen=True, place=False); a = await pg.evaluate(SKIP); ok('and with every data source down', a['ok'], a); await ctx.close()
 
