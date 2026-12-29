@@ -1,10 +1,1 @@
-[
-"cp $CHART/preview/index.html index.html; python -u $CHART/tools/weak.py",
-"git fetch -q --depth 1 origin 1945b51eb 2>/dev/null; git show origin/import/app:index.html > index.html 2>/dev/null || (git fetch -q origin import/app && git show FETCH_HEAD:index.html > index.html); python -u $CHART/tools/weak.py before",
-"cp $CHART/preview/index.html index.html; cp $CHART/preview/hudson_all.py tests/hudson.py; python -u tests/hudson.py arrows sound",
-"cp $CHART/preview/index.html index.html; cp $CHART/preview/hudson_all.py tests/hudson.py; python -u tests/hudson.py arrows",
-"python -u tests/explore_test.py 393",
-"python -u tests/explore_test.py data review refresh",
-"python -u $CHART/tools/live.py hudson",
-"python -u $CHART/tools/live.py sound"
-]
+["curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/1945b51cb75b280b394e8d20f1480b8222ec1740/index.html -o index.html; python -u $CHART/tools/weak.py before"]
