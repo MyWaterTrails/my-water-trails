@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 96b4547d4ef3a315706daf9dd6d007caedb686c1, run: 'cp ../look/tests/back_today.py tests/; python -u tests/back_today.py'}
-          - {ref: 093928394937c388f5acafbbb4215b7433ec3520, run: 'cp ../look/tests/back_today.py tests/; python -u tests/back_today.py'}
+          - {ref: change/date-after-midnight, run: 'python -u ../look/tests/type_pictures.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -29,4 +28,8 @@ jobs:
       - working-directory: app
         run: |
           export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests
-          git log -1 --format=%h; ${{ matrix.run }}
+          git log -1 --format=%h
+          # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
+          set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
+          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^P|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
