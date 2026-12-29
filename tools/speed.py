@@ -6,7 +6,7 @@ subprocess.run('git fetch -q --depth 1 origin import/app && git show FETCH_HEAD:
 V8 = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles'
 FILES = {'before': ('before.html', urllib.request.urlopen(urllib.request.Request(V8, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90).read()), 'after': ('index.html', pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes())}
 IDLE = "()=>new Promise(r=>{const m=window.__mwt.getMap(),t=performance.now(),go=()=>{if(window.__mwt.chartStatus()==='ok'&&m.loaded()&&m.areTilesLoaded()&&!m.isMoving())r(Math.round(performance.now()-t));else if(performance.now()-t>60000)r(60000);else setTimeout(go,30)};setTimeout(go,60)})"
-MOVES = {'harbor': (-74.02, 40.69, 12.5), 'George Washington Bridge': (-73.955, 40.85, 13), 'Tappan Zee': (-73.885, 41.07, 13), 'West Point': (-73.955, 41.39, 13.5), 'whole harbor': (-74.0, 40.7, 10.3)}
+MOVES = {'harbor': (-74.02, 40.69, 12.5), 'George Washington Bridge': (-73.955, 40.85, 13), 'Tappan Zee': (-73.885, 41.07, 13), 'West Point': (-73.955, 41.39, 13.5), 'Stamford': (-73.538, 41.012, 13), 'Greenwich': (-73.612, 40.992, 12.8), 'whole Sound': (-73.575, 40.955, 10.3), 'whole harbor': (-74.0, 40.7, 10.3)}
 async def main():
     R = {}
     async with async_playwright() as p:

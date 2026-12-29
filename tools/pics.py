@@ -5,6 +5,7 @@ KEEP = pathlib.Path('tests/out/keep'); KEEP.mkdir(parents=True, exist_ok=True)
 subprocess.run('git fetch -q --depth 1 origin import/app && git show FETCH_HEAD:index.html > before.html; [ -f "$CHART/preview/index.html" ] && cp "$CHART/preview/index.html" index.html; true', shell=True, check=True)
 new, V8 = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes(), 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles'
 P = {'edge': (-73.899, 40.955, 13.2), 'tappan': (-73.885, 41.066, 12.4), 'haverstraw': (-73.945, 41.21, 12.0), 'bear': (-73.982, 41.318, 13.6), 'westpoint': (-73.955, 41.393, 13.4), 'newburgh': (-73.994, 41.508, 12.8), 'river': (-73.95, 41.25, 10.2)}
+if sys.argv[-1] == 'sound': P = {'greenwich': (-73.612, 40.992, 12.8), 'stamford': (-73.538, 41.012, 13.0), 'oyster': (-73.515, 40.898, 12.4), 'hempstead': (-73.665, 40.845, 12.6), 'rye': (-73.69, 40.945, 12.8), 'river': (-73.575, 40.955, 10.2)}
 old = urllib.request.urlopen(urllib.request.Request(V8, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90).read()
 async def chart(route):
     data = old if 'v8' in route.request.url else new; a, z = route.request.headers['range'].split('=')[1].split('-'); a = int(a); z = min(int(z), len(data) - 1)
