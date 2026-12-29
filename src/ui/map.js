@@ -750,7 +750,7 @@ export function setPadding(bottom) {
 /** The harbors of western Long Island Sound, by NOAA's chart: the street map leaves most of them without a name. [name, west, south, east,
  *  north], the small ones first. */
 const HARBORS = [['Greenwich Harbor', -73.63, 41.01, -73.622, 41.019], ['Cos Cob Harbor', -73.602, 41.017, -73.589, 41.029], ['Mianus River', -73.6, 41.029, -73.588, 41.043], ['Greenwich Cove', -73.589, 41.003, -73.566, 41.035],
-  ['Stamford Harbor', -73.557, 41.015, -73.529, 41.049], ['Westcott Cove', -73.523, 41.03, -73.506, 41.043], ['Cove Harbor', -73.508, 41.036, -73.489, 41.049], ['Port Chester Harbor', -73.665, 40.976, -73.656, 40.989],
+  ['Stamford Harbor', -73.557, 41.015, -73.529, 41.049], ['Westcott Cove', -73.523, 41.026, -73.506, 41.043], ['Cove Harbor', -73.508, 41.036, -73.489, 41.049], ['Port Chester Harbor', -73.665, 40.976, -73.656, 40.989],
   ['Milton Harbor', -73.704, 40.944, -73.691, 40.959], ['Mamaroneck Harbor', -73.738, 40.932, -73.704, 40.95], ['Captain Harbor', -73.65, 40.988, -73.583, 41.018], ['Mill Neck Creek', -73.575, 40.888, -73.549, 40.906],
   ['Oyster Bay Harbor', -73.55, 40.866, -73.497, 40.888], ['Cold Spring Harbor', -73.496, 40.858, -73.461, 40.902], ['Oyster Bay', -73.522, 40.888, -73.478, 40.922], ['Lloyd Harbor', -73.485, 40.906, -73.431, 40.924],
   ['Huntington Harbor', -73.445, 40.89, -73.42, 40.907], ['Huntington Bay', -73.44, 40.907, -73.4, 40.945], ['Hempstead Harbor', -73.695, 40.801, -73.644, 40.872], ['Manhasset Bay', -73.74, 40.8, -73.699, 40.849]];
@@ -784,6 +784,7 @@ export function waterNames(pt) {
     }
   }
   if (!(out.small && out.small.d <= 0.2)) { const h = HARBORS.find(([, w, s, e, n]) => pt.lon > w && pt.lon < e && pt.lat > s && pt.lat < n); if (h) out.small = { name: h[0], d: 0 }; }
+  if (!out.large && pt.lon > -73.75 && pt.lon < -73.425 && pt.lat > 40.87 && pt.lat < 41.05) out.large = { name: 'Long Island Sound', d: 0 }; // between the harbors
   if (hudson && hudson.d <= 0.5) { out.river = hudson; if (out.small && side(out.small.name)) out.small = null; if (out.large && side(out.large.name)) out.large = null; } else if (!out.river) out.river = hudson;
   return out;
 }
