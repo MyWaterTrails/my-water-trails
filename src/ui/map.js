@@ -214,19 +214,20 @@ function tapWater(at) {
   const wet = waterMask(W, H, openWater()); if (!wet || !anyStreet()) return here; // no street map to say where the shore is
   // only what is drawn on top of the water, as either map draws it: piers, docks, buildings. A riverside park reaches far out under the Hudson
   const ls = map.getStyle().layers || [], over = ls.map((l) => l['source-layer'] === 'water' && l.type === 'fill' && !l.id.startsWith('hc-')).lastIndexOf(true), land = new Set(landIds());
-  const top = ls.filter((l, i) => (land.has(l.id) && i > over) || /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id);
+  const top = ls.filter((l, i) => (land.has(l.id) && i > over && !l.id.startsWith('hc-')) || /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id);
   const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).some((f) => f.properties.class !== 'bridge' && f.properties.brunnel !== 'bridge')); // a boat passes under a bridge
   const q = map.project(at); if (open(q.x, q.y)) return here;
   const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
   const far = Math.min(TAP_M[1], Math.max(TAP_M[0], TAP_PX * mpp)) / mpp;
-  let edge = null, end = far; // the first water met, kept unless there is some with room around it just beyond
+  const room = (x, y, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([i, j]) => open(x + i, y + j));
+  let best = null, had = 0, end = far; // the first water met, kept unless there is some with more room around it just beyond
   for (let r = 2; r <= end; r += 2) for (let k = 0, n = Math.max(12, Math.round(r)); k < n; k++) {
     const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a);
     if (x < left + 6 || y < 6 || x > W - 6 || y > low - 6 || !open(x, y)) continue;
-    const roomy = [[5, 0], [-5, 0], [0, 5], [0, -5]].every(([i, j]) => open(x + i, y + j)), g = map.unproject([x, y]), pt = { lat: g.lat, lon: g.lng };
-    if (roomy) return pt; if (!edge) { edge = pt; end = Math.min(far, r + 10); }
+    const k5 = room(x, y, 5), k2 = k5 || room(x, y, 2), g = map.unproject([x, y]), pt = { lat: g.lat, lon: g.lng };
+    if (k5) return pt; if (!best) end = Math.min(far, r + 10); if (!best || (k2 && had < 2)) { best = pt; had = k2 ? 2 : 1; }
   }
-  return edge;
+  return best;
 }
 /** Whether any of the street map came at all: with none of it, every spot would look like land. */
 const anyStreet = () => { try { return ['water', 'transportation', 'landcover', 'landuse'].some((l) => map.querySourceFeatures('openmaptiles', { sourceLayer: l }).length); } catch (e) { return false; } };
