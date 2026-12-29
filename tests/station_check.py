@@ -14,11 +14,12 @@ API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'
 MODEL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json'
 SETTLED = "(()=>{const m=window.__mwt.getMap();return !!m && m.loaded() && m.areTilesLoaded()})()"
 AT = """(t)=>{const M=window.__mwt;if(t==null){M.set({t:null,day:0,exact:false});return}let day=0;for(let d=0;d<8;d++)if(t>=M.dayStart(d)&&t<M.dayStart(d+1)){day=d;break}M.set({day,t,exact:false})}"""
-# each arrow as drawn: its label, speed, direction, and how far (metres) it sits from the NOAA position it belongs to
+# each arrow as drawn: its label, speed, direction, and how far (metres) it sits from the NOAA position it belongs to. The whole name first: zoomed out, an
+# arrow moved off the shore can be nearer to a neighbour with the same first word (Throgs Neck Bridge and Throgs Neck, Dec 28)
 READ = """()=>{const M=window.__mwt,m=M.getMap(),box=m.getContainer().getBoundingClientRect(),mpp=40075016.686*Math.cos(40.72*Math.PI/180)/(512*2**m.getZoom());
   const st=(M.S.cst||[]).map(s=>({s,p:m.project([s.lon,s.lat])}));
   return [...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>{const a=e.querySelector('.arw'),l=e.querySelector('.lbl'),r=e.getBoundingClientRect(),x=r.left+r.width/2-box.left,y=r.top+r.height/2-box.top,label=e.getAttribute('aria-label')||'';
-    if(!a)return null;let c=st.filter(o=>label.startsWith(o.s.name.split(',')[0].slice(0,6)));if(!c.length)c=st;
+    if(!a)return null;const own=label.split(':')[0];let c=st.filter(o=>o.s.name.split(',')[0]===own);if(!c.length)c=st.filter(o=>label.startsWith(o.s.name.split(',')[0].slice(0,6)));if(!c.length)c=st;
     const o=c.sort((p,q)=>Math.hypot(p.p.x-x,p.p.y-y)-Math.hypot(q.p.x-x,q.p.y-y))[0];if(!o)return null;
     return {id:o.s.id,label,dir:+a.dataset.dir,turn:+(/rotate.([-0-9.]+)deg/.exec(a.style.transform)||[0,NaN])[1],shape:a.dataset.shape,text:l?l.textContent:'',on:x>0&&y>0&&x<box.width&&y<box.height,movedM:Math.round(Math.hypot(o.p.x-x,o.p.y-y)*mpp)}}).filter(Boolean)}"""
 turn = lambda a, b: abs((a - b + 180) % 360 - 180)
@@ -128,7 +129,13 @@ async def main():
                 if 'didn’t load' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
                 try: await pg.wait_for_function(f'!({FAILED})().length', timeout=75000)
                 except Exception: print('  still not answered:', await pg.evaluate(FAILED))
-            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)
+            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}')
+            # an answer is drawn a moment after it comes, longer on a slow machine: read once the number of arrows has stood still for 6 seconds
+            count, still = -1, 0
+            for _ in range(20):
+                await pg.wait_for_timeout(1500); c = len(await pg.evaluate(READ)); still = still + 1 if c == count else 0; count = c
+                if still >= 4 and not await pg.evaluate("Object.values(window.__mwt.S.dload).includes('loading')"): break
+            print(f'ARROWS {k}: {count}')
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):
