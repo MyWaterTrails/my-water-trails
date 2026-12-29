@@ -7,7 +7,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); bad = 0
         ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York')
-        await ctx.add_init_script("try{for(const k of ['mwt14-intro','mwt14-intro-seen'])localStorage.setItem(k,'true')}catch(e){}")
+        await ctx.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")
         pg = await ctx.new_page(); n = [0, 0]; now = [0]
         def asked(r):
             if 'datagetter' in r.url: n[0] += 1
