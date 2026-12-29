@@ -194,6 +194,20 @@ function pmtChart(m, before, top) {
 /* ENC vector test: query NOAA ENC Direct (harbor scale band) for the visible area and draw it with MapLibre.
    This measures clarity, not production speed: a real build would pre-cut these features into PMTiles. */
 
+/** The chart brings its own copy of the street map in quiet colors, so the Standard one underneath was drawn a second time and never seen.
+ *  While the chart shows, its layers are put away, but not the water and the ground beside it: arrow placement looks those up. */
+const ASKED = (l) => l.type !== 'symbol' && (/^(water|waterway|building|aeroway|landcover)$/.test(l['source-layer'] || '') || (l['source-layer'] === 'transportation' && l.type === 'fill'));
+let away = [];
+function streetOnce(m, chart) {
+  if (!chart) { for (const id of away) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible'); away = []; return; }
+  if (away.length) return;
+  for (const l of m.getStyle().layers) {
+    if (l.id.startsWith('hc-')) break; // the chart's own copy starts here
+    if (l.source !== 'openmaptiles' || ASKED(l) || (l.layout || {}).visibility === 'none') continue;
+    m.setLayoutProperty(l.id, 'visibility', 'none'); away.push(l.id);
+  }
+}
+
 /** Build the chart layers once (below the app's own overlays, which start at `top`), then show or hide them. */
 export async function showChart(m, on, top) {
   if (on && !built) built = (async () => {
@@ -212,5 +226,6 @@ export async function showChart(m, on, top) {
     ids = []; stripes = []; built = null; throw e; });
   if (built) await built;
   for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  streetOnce(m, on && ids.length > 0);
   return ids.length;
 }

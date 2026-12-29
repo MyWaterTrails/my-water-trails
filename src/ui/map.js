@@ -112,7 +112,8 @@ export function initMap(status, fails = 0) {
     renderMap(); loadVisible();
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
-  map.on('move', () => { probeMemo = null; declutter(); });
+  // a plain drag moves every marker alike, so who covers whom only has to be worked out again when the zoom or the turn changes
+  let view = ''; map.on('move', () => { probeMemo = null; const v = map.getZoom() + '|' + map.getBearing() + '|' + map.getPitch(); if (v !== view) { view = v; declutter(); } });
   // while the zoom changes arrows close in on each other: speeds that would overlap are put away as it happens
   map.on('zoom', () => { sizeYou(); const n = performance.now(); if (n - zoomT > 80) { zoomT = n; layoutSpeeds(true); } });
   let recheck = 0;
