@@ -34,18 +34,24 @@ async def unanswered(b, **k):
     """Explore with the intro screen not answered: a first visit by a link to Settings, which it does not cover, then the Explore button."""
     ctx, pg = await visit(b, url='#settings', **k); await pg.evaluate("location.hash='#explore'"); await pg.wait_for_timeout(1500); return ctx, pg
 
+# the place's name on the sheet is words only: nothing in it to tap or to reach with the keyboard, and no arrow (owner, Dec 28)
+PLAIN = "(q)=>{const h=document.querySelector(q);return h.tagName==='H1'&&h.getClientRects().length>0&&!h.querySelector('button,a,svg,[role],[tabindex],[aria-haspopup]')&&!h.closest('button,a')}"
+async def find(pg):
+    """The search, from the intro screen's own button: with a place chosen there is no other way to it for now."""
+    await pg.goto(F.BASE + '?intro#explore'); await pg.reload(); await pg.wait_for_timeout(1500); await pg.click('[data-a=enter]'); await pg.wait_for_timeout(300)
+
 # launches and landings marked or named on the map as if they were picked (owner, Dec 28: "Do not mark a land based marker unless selected by the user")
 MARKED = "[...document.querySelectorAll('.mk.place')].filter(e=>e.classList.contains('ref')||/reference/.test(e.getAttribute('aria-label'))||(!e.querySelector('.lbl').hidden&&window.__mwt.getMap().getZoom()<14.5)).map(e=>e.getAttribute('aria-label'))"
 
 # the intro screen not answered: what the sheet and the buttons around it say (owner, Dec 28: "Give users the choice")
 ASKS = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),q=(s)=>document.querySelector(s),on=(s)=>!!q(s)&&q(s).getClientRects().length>0,open=q('#intro').open;
-  return {ok:!open&&S.ref.id==='harbor'&&!S.focus&&!S.view&&on('#loc-ask')&&!on('#loc-open')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings')&&!on('#c-ret')&&!on('#s-more')&&S.sheet==='partial',
+  return {ok:!open&&S.ref.id==='harbor'&&!S.focus&&!S.view&&on('#loc-ask')&&!on('#loc-name')&&on('#ask-loc')&&on('#ask-enter')&&!on('#readings')&&!on('#c-ret')&&!on('#s-more')&&S.sheet==='partial',
     open,ref:S.ref.id,sheet:S.sheet,zoom:m.getZoom(),title:q('#loc-ask').textContent,sub:q('#loc-sub').textContent,buttons:[...document.querySelectorAll('#asks button')].map(e=>e.innerText.trim()),ret:on('#c-ret'),more:on('#s-more'),pier4:document.body.innerText.includes('Pier 4 Beach'),saved:localStorage.getItem('mwt14-ref'),pins:document.querySelectorAll('.mk.place').length,refs:document.querySelectorAll('.mk.place.ref').length,arrows:document.querySelectorAll('.mk.cur').length}}"""
 
 
 # after Skip: NOAA's current station at Brooklyn Bridge, on the water (owner, Dec 28: "choose a station not a land based location as default")
 SKIP = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),c=m.getCenter(),q=(s)=>document.querySelector(s),on=(s)=>!!q(s)&&q(s).getClientRects().length>0,r=[...document.querySelectorAll('.mk.cur.sel')];
-  return {ok:!q('#intro').open&&S.ref.id==='NYH1920'&&!S.focus&&!S.view&&q('#loc-name').textContent==='Brooklyn Bridge'&&q('#loc-sub').textContent==='NOAA current station NYH1920'&&on('#loc-open')&&!on('#asks')&&!on('#loc-ask')&&on('#readings')&&on('#c-ret')&&q('#c-ret').dataset.state==='at'&&Math.abs(m.getZoom()-13.6)<.01&&Math.hypot(c.lat-40.706,c.lng+73.9977)<.02,
+  return {ok:!q('#intro').open&&S.ref.id==='NYH1920'&&!S.focus&&!S.view&&q('#loc-name').textContent==='Brooklyn Bridge'&&q('#loc-sub').textContent==='NOAA current station NYH1920'&&on('#loc-name')&&!on('#asks')&&!on('#loc-ask')&&on('#readings')&&on('#c-ret')&&q('#c-ret').dataset.state==='at'&&Math.abs(m.getZoom()-13.6)<.01&&Math.hypot(c.lat-40.706,c.lng+73.9977)<.02,
     name:q('#loc-name').textContent,sub:q('#loc-sub').textContent,sheet:S.sheet,zoom:m.getZoom(),values:[...document.querySelectorAll('#readings .v')].map(e=>e.textContent),ring:r.map(e=>e.getAttribute('aria-label')),saved:localStorage.getItem('mwt14-ref'),you:S.you,dots:document.querySelectorAll('.mk.you').length}}"""
 
 async def main():
@@ -79,8 +85,16 @@ async def main():
         ok('a later visit with no place chosen opens at Brooklyn Bridge, with its readings and no question', a['ok'] and a['sheet'] == 'partial' and all(any(c.isdigit() for c in v) for v in a['values']), a)
         ok('its arrow has the ring, no launch is marked, and nothing is kept', len(a['ring']) == 1 and 'Brooklyn Bridge' in a['ring'][0] and await pg.evaluate(MARKED) == [] and a['saved'] is None and a['dots'] == 0, [a['ring'], await pg.evaluate(MARKED), a['saved']])
         al = [u for u in pg.sent if '/alerts/active' in u]; ok('its alerts are for all New York City waters', al and all('point=' not in u and 'ANZ338' in u for u in al), al[:1])
-        await pg.click('#loc-open'); await pg.wait_for_timeout(300); s = await st(); ok('tapping the name opens the search, with no place marked', s['open'] and s['step'] == 'search' and await pg.evaluate("document.querySelectorAll('#in-list [aria-current]').length") == 0)
-        await pg.click('[data-place=pier-66-kayak-dock]'); await pg.wait_for_timeout(1500); await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('once a place is chosen, the next visit opens there instead', s['name'] == 'Pier 66 kayak dock' and s['saved']['mwt14-ref'] == '"pier-66-kayak-dock"', s['name']); await ctx.close()
+        await pg.click('#loc-name'); await pg.wait_for_timeout(300); ok('its name is plain words, and a tap on it does nothing', await pg.evaluate(PLAIN, '#loc-h') and not (await st())['open'] and (await pg.evaluate(SKIP))['ok'])
+        # A slowed test browser now and then comes back from a reload with its whole storage empty, a marker the app never touches included. That says
+        # nothing about the app, so the visit is done again; the marker still there and the place gone is a fault.
+        for turn in range(6):
+            if turn: await ctx.close(); ctx, pg = await visit(b, seen=True, place=False)
+            await pg.evaluate("document.querySelector('.mk.place[aria-label^=\"Pier 66\"]').click()"); await pg.wait_for_timeout(400); await pg.click('#ov-place [data-a=ref]'); await pg.wait_for_timeout(7000); await pg.evaluate("localStorage.setItem('test-marker','1')")
+            await pg.reload(); await pg.wait_for_timeout(2500); s = await st()
+            if await pg.evaluate("localStorage.getItem('test-marker')"): break
+            print('the test browser lost its whole storage, once more')
+        ok('once a place is chosen, the next visit opens there instead', s['name'] == 'Pier 66 kayak dock' and s['saved']['mwt14-ref'] == '"pier-66-kayak-dock"', s['name']); await ctx.close()
         ctx, pg = await visit(b, w=1280, h=800, seen=True, place=False); a = await pg.evaluate(SKIP); ok('the same on a wide screen, with its details', a['ok'] and a['sheet'] == 'expanded', a); await ctx.close()
         ctx, pg = await visit(b, mode='all-down', seen=True, place=False); a = await pg.evaluate(SKIP); ok('and with every data source down', a['ok'], a); await ctx.close()
 
@@ -110,35 +124,40 @@ async def main():
         al = [u for u in pg.sent if '/alerts/active' in u][-3:]; ok('and the alerts are now about that launch', any('point=' in u for u in al), al)
 
         # ---------- a place you enter ----------
-        ok('the place name says that it can be changed', await pg.get_by_role('button', name='Pier 4 Beach, choose another place', exact=True).count() == 1)
-        await pg.click('#loc-open'); await pg.wait_for_timeout(300); s = await st()
-        ok('tapping the place name opens the search, ready to type', s['open'] and s['step'] == 'search' and s['focus'] == 'in-q', s['focus'])
+        ok('the place name is a heading in plain words, with nothing to open', await pg.evaluate(PLAIN, '#loc-h') and await pg.get_by_role('heading', name='Pier 4 Beach', exact=True).count() == 1 and await pg.get_by_role('button', name='choose another place').count() == 0)
+        await pg.click('#loc-name'); await pg.wait_for_timeout(300); ok('a tap on it does nothing', not (await st())['open'])
+        await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800); ok('and the same on the full sheet', await pg.evaluate(PLAIN, '#exp h1') and await pg.inner_text('#exp h1') == 'Pier 4 Beach' and await pg.evaluate("!document.querySelector('#x-place')")); await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(500)
+        order = []
+        await pg.evaluate("document.querySelector('#grab').focus()")
+        for _ in range(8): await pg.keyboard.press('Tab'); order.append(await pg.evaluate("document.activeElement.id||document.activeElement.dataset.go||document.activeElement.className"))
+        ok('the keyboard goes past the name to the date, the slider and the readings', 't-date' in order and 't-range' in order and 'current' in order and 'loc-h' not in order, order)
+        await find(pg); s = await st()
+        ok('the search opens ready to type', s['open'] and s['step'] == 'search' and s['focus'] == 'in-q', s['focus'])
         ok('the starting place is marked in the list', await pg.evaluate("document.querySelector('#in-list [aria-current=true] b').textContent") == 'Pier 4 Beach')
-        await pg.click('[data-a=back]'); ok('Back leaves it as it was', not (await st())['open'] and (await st())['name'] == 'Pier 4 Beach')
-        await pg.click('#loc-open'); await pg.keyboard.type('Hud'); await pg.wait_for_timeout(150)
+        await pg.click('[data-a=back]'); ok('Back goes to the question, and the place stays', (await st())['step'] == 'ask' and (await st())['name'] == 'Pier 4 Beach')
+        await pg.click('[data-a=enter]'); await pg.keyboard.type('Hud'); await pg.wait_for_timeout(150)
         rows = await pg.evaluate("[...document.querySelectorAll('#in-list b')].map(e=>e.textContent)"); ok('typing Hud lists the Hudson River and its places', rows[0] == 'Hudson River' and 'Pier 96 kayak dock' in rows and len(rows) == 11, len(rows))
         await pg.click('[data-place=pier-96-kayak-dock]'); await pg.wait_for_timeout(2500); s = await st()
-        ok('the map and the sheet open there', s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · Manhattan' and s['ret'] == 'at' and abs(s['at'][0] - s['ref'][1]) < .02 and abs(s['zoom'] - 13.6) < .01, f"{s['name']} · {s['sub']} · zoom {s['zoom']}"); ok('and mark the launch you picked, only that one', len(await pg.evaluate(MARKED)) == 1 and 'Pier 96' in (await pg.evaluate(MARKED))[0], await pg.evaluate(MARKED))
+        ok('the map and the sheet open there', s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · Manhattan' and s['ret'] == 'at' and abs(s['at'][0] - s['ref'][1]) < .02 and abs(s['zoom'] - 13.6) < .01, f"{s['name']} · {s['sub']} · zoom {s['zoom']}"); ok('a screen reader is on the name of the place, as a heading', s['focus'] == 'loc-h', s['focus']); ok('and mark the launch you picked, only that one', len(await pg.evaluate(MARKED)) == 1 and 'Pier 96' in (await pg.evaluate(MARKED))[0], await pg.evaluate(MARKED))
         ok('with its own readings', await pg.evaluate("[...document.querySelectorAll('#readings .v')].every(e=>/\\d/.test(e.textContent))"))
-        await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('next time the app opens there, with no question', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['saved']['mwt14-ref'] == '"pier-96-kayak-dock"')
-        await pg.click('#loc-open'); await pg.keyboard.type('jamaica'); await pg.click('[data-water]'); await pg.wait_for_timeout(2500); s = await st()
+        await pg.goto(F.BASE + '#explore'); await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); ok('next time the app opens there, with no question', not s['open'] and s['name'] == 'Pier 96 kayak dock' and s['saved']['mwt14-ref'] == '"pier-96-kayak-dock"')
+        await find(pg); await pg.keyboard.type('jamaica'); await pg.click('[data-water]'); await pg.wait_for_timeout(2500); s = await st()
         ok('a waterway opens on the waterway and names the launch it reads', s['name'] == 'Jamaica Bay & Rockaway Inlet' and s['sub'].startswith('Near ') and s['zoom'] == 12, f"{s['name']} · {s['sub']}")
         ok('no launch is marked when you choose a whole waterway', await pg.evaluate(MARKED) == [], await pg.evaluate(MARKED))
         await pg.evaluate("(n)=>document.querySelector(`.mk.place[aria-label^=\"${n}\"]`).click()", s['sub'][5:]); await pg.wait_for_timeout(300); t = await pg.inner_text('#ov-place'); ok('and the launch it reads can still be set as yours', 'Set as launch' in t and 'reference' not in t and 'straight line' not in t and 'Distance from' not in t, ' '.join(t.split())[:120]); await pg.click('#ov-place .x')
         await pg.evaluate("location.hash='#notifications'"); await pg.wait_for_timeout(400); t = await pg.inner_text('#screen'); ok('notices are measured from that launch, by name', 'miles of ' + s['sub'][5:] in t); await pg.evaluate("location.hash='#explore'")
-        await pg.reload(); await pg.wait_for_timeout(2500); ok('and it is there next time', (await st())['name'] == 'Jamaica Bay & Rockaway Inlet' and await pg.evaluate(MARKED) == [])
+        await pg.goto(F.BASE + '#explore'); await pg.reload(); await pg.wait_for_timeout(2500); ok('and it is there next time', (await st())['name'] == 'Jamaica Bay & Rockaway Inlet' and await pg.evaluate(MARKED) == [])
         KEEP = "(()=>{const S=window.__mwt.S,m=window.__mwt.getMap(),c=m.getCenter();return JSON.stringify([S.ref.id,S.ref.name,S.t,S.day,S.sheet,document.querySelector('#loc-name').textContent,document.querySelector('#t-label').textContent,document.querySelector('#readings').innerText,c.lat.toFixed(4),c.lng.toFixed(4),m.getZoom()])})()"
         await pg.evaluate("(()=>{const M=window.__mwt,d=new Date();d.setDate(d.getDate()+1);d.setHours(14,45,0,0);M.set({day:1,t:d.getTime(),exact:false})})()"); await pg.wait_for_timeout(1500); was = await pg.evaluate(KEEP); lost = []
         for x in ('#nav [data-tab=route]', '#nav [data-tab=trip]', '#nav [data-tab=settings]', '#c-bell'):
             await pg.click(x); await pg.wait_for_timeout(500); away = await pg.evaluate('location.hash'); await pg.click('#n-back' if x == '#c-bell' else '#nav [data-tab=explore]'); await pg.wait_for_timeout(700); now = await pg.evaluate(KEEP)
             if now != was or away == '#explore': lost.append([away, was, now])
         ok('the chosen place, day, time and map stay after Route, Trip, Settings and Notifications', not lost, lost or was[:120]); await pg.evaluate("window.__mwt.set({day:0,t:null})")
-        await pg.click('#loc-open'); await pg.keyboard.type('zzz <b>x'); await pg.wait_for_timeout(100); none = await pg.inner_text('#in-list'); ok('nothing found says so, in the words typed', 'No match for “zzz <b>x”' in none, none[:60])
+        await find(pg); await pg.keyboard.type('zzz <b>x'); await pg.wait_for_timeout(100); none = await pg.inner_text('#in-list'); ok('nothing found says so, in the words typed', 'No match for “zzz <b>x”' in none, none[:60])
         await pg.click('[data-a=clear]'); ok('Clear empties the field', await pg.input_value('#in-q') == '' and await pg.evaluate("document.querySelectorAll('#in-list button').length") == 91)
         await pg.keyboard.type('mcneil'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500); ok('Enter takes the only result', (await st())['name'].startswith('McNeil'))
-        await pg.click('#loc-open'); await pg.keyboard.type('pier'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); ok('but never guesses between several', (await st())['open'])
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200); ok('Escape closes the search', not (await st())['open'])
-        await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800); await pg.click('#x-place'); await pg.wait_for_timeout(200); ok('the name on the full sheet opens it too', (await st())['open']); await ctx.close()
+        await find(pg); await pg.keyboard.type('pier'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); ok('but never guesses between several', (await st())['open'])
+        await ctx.close()
 
         # ---------- your location ----------
         ctx, pg = await visit(b, NEAR); st = lambda: pg.evaluate(STATE); await pg.click('[data-a=locate]'); await pg.wait_for_timeout(3500); s = await st()
@@ -192,7 +211,7 @@ async def main():
             ctx, pg, st = await asked(**k); await pg.click('#ask-loc'); await pg.wait_for_timeout(1500); s = await st(); ok(f'on the sheet, {name}: "{title}", read out', s['open'] and s['note'] == title and s['focus'] == 'in-note', s['note'])
             await pg.click('[data-a=skip]'); await pg.wait_for_timeout(2000); a = await pg.evaluate(SKIP); ok(f'on the sheet, {name}: Skip opens Brooklyn Bridge, and marks no launch', a['ok'] and await pg.evaluate(MARKED) == [], a); await ctx.close()
         ctx, pg, st = await asked(phone=[['ok', 40.76903, -73.99054, 900]]); await pg.click('#ask-loc'); await pg.click('#ask-enter'); await pg.keyboard.type('mcneil'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(7500); s = await st(); ok('a place entered while it looks wins, and nothing moves later', s['name'].startswith('McNeil') and s['you'] is None and not s['open'], s['name']); await ctx.close()
-        ctx, pg, st = await asked(mode='all-down'); a = await pg.evaluate(ASKS); ok('with every data source down it still asks', a['ok'], a); await pg.wait_for_timeout(9000); n = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"); ok('and the notice names no reading, since none is on screen', n == 'Current stations didn’t load. Trying again.', n); await ctx.close()
+        ctx, pg, st = await asked(mode='all-down'); a = await pg.evaluate(ASKS); ok('with every data source down it still asks', a['ok'], a); await pg.wait_for_timeout(9000); n = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"); ok('and the notice names no reading, since none is on screen', n == 'Weather alerts, Coast Guard notices and current stations didn’t load. Trying again.', n); await ctx.close()
 
         # ---------- it fits, and can be read and tapped ----------
         for w, h in ((320, 568), (360, 640), (393, 852), (844, 390), (820, 1180), (1280, 800)):

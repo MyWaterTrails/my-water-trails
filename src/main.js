@@ -1,9 +1,9 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
-import { CHART_THUMB } from './ui/thumbs.js';
-import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { TYPE_PICTURES } from './ui/thumbs.js';
+import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { spotName, refOfPlace, isPicked, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
@@ -20,12 +20,11 @@ window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeByI
 
 // ---------- actions ----------
 const actions = {
-  returnToRef() { set({ focus: null, view: null, place: null, measure: null }); flyTo(S.ref, mapPad()); },
+  returnToRef() { set({ focus: null, view: null, unseen: false, place: null, measure: null }); flyTo(S.ref, mapPad()); },
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
-    let day = 0; for (let d = 0; d <= DAYS_TIDE; d++) if (t >= dayStart(d) && t < dayStart(d + 1)) { day = d; break; }
     let ev = false; for (const a of Object.values(S.cev)) { const e = a.find((x) => x.t === t); if (e) { ev = e.ty; break; } }
-    set({ day, t, exact: ev, sheet: S.sheet === 'expanded' && innerWidth < 900 ? 'partial' : S.sheet });
+    set({ day: dayOf(t), t, exact: ev, sheet: S.sheet === 'expanded' && innerWidth < 900 ? 'partial' : S.sheet });
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
   expandTo(k) { if (k === 'wind' || k === 'weather') set({ atmoTab: k, weatherView: 'charts' }); else set({ tideView: 'charts' }); set({ sheet: 'expanded' }); setTimeout(() => { renderExpanded(true); scrollToSection(k); }, 60); },
@@ -215,15 +214,9 @@ const LAYERS = [
   ['Places & access', 'launch', 'Launch & Landing', 'Places to start or finish a paddle.'],
   ['Places & access', 'landing', 'Shore Stops', 'Places to pause along the way. Street access varies.'],
 ];
-// Map type thumbnails (approved, Dec 21, adapted from the v2.5 review design). Satellite and Nautical Chart show a
-// real tile of the harbor; if it can't load, the label still works.
-const TILE_SAT = 'https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox=-8240523.15,4967795.34,-8238077.16,4970241.33&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image';
-const TILE_CHART = CHART_THUMB; // the hybrid chart (MWT-039), not NOAA's chart images
-const BASE_OPTS = [
-  ['standard', 'Standard', '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" fill="#2A6C8C"/><path d="M0 0h58l-10 22 14 8-6 34H0z" fill="#E7ECE6"/><path d="M48 22h22v5H47zM46 34h24v5H45zM44 46h26v5H43z" fill="#E7ECE6"/><path d="M8 0v64M0 20h52M30 0l-6 64" stroke="#fff" stroke-width="2"/><path d="M62 0h34v20H70z" fill="#CFE3C4"/></svg>'],
-  ['satellite', 'Satellite', `<img src="${TILE_SAT}" alt="" loading="lazy" onerror="this.remove()">`],
-  ['chart', 'Nautical Chart', `<img src="${TILE_CHART}" alt="" loading="lazy" onerror="this.remove()">`],
-];
+// Map type pictures: fixed pictures that come with the page, so nothing is asked for when Layers opens (owner, Dec 29). All three
+// show the same place and crop, taken from the app's own maps with tests/type_pictures.py.
+const BASE_OPTS = [['standard', 'Standard'], ['satellite', 'Satellite'], ['chart', 'Nautical Chart']].map(([k, n]) => [k, n, `<img src="${TYPE_PICTURES[k]}" alt="">`]);
 // Layer rows carry the same mark the map draws for that layer (decision, Dec 19)
 function layerIcon(k) {
   if (k === 'currents') return arrowG;
@@ -356,7 +349,8 @@ function openDate(page) {
   dlg.querySelector('.mprev').onclick = () => openDate(page - 1);
   dlg.querySelector('.mnext').onclick = () => openDate(page + 1);
   dlg.querySelector('#cal-today').onclick = () => { dlg.close(); set({ day: 0, t: null, exact: false }); };
-  dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: +b.dataset.d, t: null, exact: false }); }));
+  dlg.querySelectorAll('[data-d]').forEach((b) => { b.at = noon(+b.dataset.d); }); // the date itself: the calendar can stay open past midnight
+  dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: dayOf(b.at), t: null, exact: false }); }));
   if (!dlg.open) dlg.showModal();
   (dlg.querySelector('[aria-pressed=true]') || dlg.querySelector('.calnav b'))?.focus?.({ focusVisible: false });
 }
@@ -414,30 +408,32 @@ onMap('data', (o) => openStation(o));
  *  sheet follows only once the map is zoomed in, and asks again when it is zoomed out. */
 onMap('view', (pt) => {
   if (S.focus || S.place || S.station) return;
-  if (hasPlace() ? nm(pt, S.ref) <= 0.3 : getMap().getZoom() < FOLLOW_ZOOM) { if (S.view) set({ view: null }); return; }
-  if (S.view && nm(pt, S.view) < 0.1) return; // the same water still: nothing to ask for again
-  set({ view: { kind: 'view', id: 'v' + pt.lat.toFixed(4) + pt.lon.toFixed(4), ...nameWater(pt), lat: pt.lat, lon: pt.lon } });
+  if (hasPlace() ? nm(pt, S.ref) <= 0.3 : getMap().getZoom() < FOLLOW_ZOOM) { if (S.view || S.unseen) set({ view: null, unseen: false }); return; }
+  if (S.view && nm(pt, S.view) < 0.1) { if (S.unseen) set({ unseen: false }); return; } // the same water still: nothing to ask for again
+  set({ unseen: false, view: { kind: 'view', id: 'v' + pt.lat.toFixed(4) + pt.lon.toFixed(4), ...nameWater(pt), lat: pt.lat, lon: pt.lon } });
 });
-/** The water's own name, and the nearest launch or landing within 1 nmi, without the kind of dock or ramp it is. */
+const nearWater = (pt) => PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
+/** No water in the middle of the map to read, or not yet. The sheet keeps its place, and says so once that place is not on the map you see:
+ *  its readings must never pass for the water in front of you (Alpine, Dec 28). */
+onMap('noView', () => { if (S.focus || S.place || S.station || asking()) return; const unseen = !inSight(loc()); if (unseen !== S.unseen) set({ unseen }); });
+/** The water's own name, the same whether you moved the map there or tapped it, in this order: a small named cove or inlet within
+ *  0.2 nmi; the waterway of a launch or landing within 0.6 nmi; a river whose middle runs within 0.4 nmi; a larger bay on the map within
+ *  2.5 nmi; a cove or inlet within 1.5 nmi; a river within 1 nmi; else "Open water". */
+function waterName(pt, near) {
+  const wn = waterNames(pt);
+  return wn.small && wn.small.d <= 0.2 ? wn.small.name : near && near.d <= 0.6 ? near.x.waterway.split(',')[0] : wn.river && wn.river.d <= 0.4 ? wn.river.name : wn.large ? wn.large.name : wn.small && wn.small.d <= 1.5 ? wn.small.name : wn.river ? wn.river.name : 'Open water';
+}
+/** For the water in the middle of the map: its name, and the nearest launch or landing within 1 nmi, without the kind of dock or ramp it is. */
 function nameWater(pt) {
-  const near = PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0], wn = waterNames(pt);
-  const name = wn.small && wn.small.d <= 0.2 ? wn.small.name : near && near.d <= 0.6 ? near.x.waterway.split(',')[0] : wn.river && wn.river.d <= 0.4 ? wn.river.name : wn.large ? wn.large.name : wn.small && wn.small.d <= 1.5 ? wn.small.name : wn.river ? wn.river.name : 'Open water';
+  const near = nearWater(pt), name = waterName(pt, near);
   return { name, sub: near && near.d <= 1 ? 'Near ' + near.x.name.replace(/ (public access|rowing|kayak|canoe)?\s*(dock|launch|boat ramp|boat launch|boat landing)$/i, '') : coordLabel(pt.lat, pt.lon) };
 }
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
-  // Named by place, not by station (decision, Dec 18), in this order: a launch or landing within 0.3 nmi ("Off
-  // Valentino Pier"); a small named cove or inlet within 0.2 nmi; the waterway of a launch or landing within 0.6 nmi;
-  // a larger bay on the map within 2.5 nmi; a cove or inlet within 1.5 nmi; else "Open water". Coordinates always
-  // sit on the second line.
-  const near = PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
-  const wn = waterNames(pt);
-  const name = near && near.d <= 0.3 ? 'Off ' + near.x.name
-    : wn.small && wn.small.d <= 0.2 ? wn.small.name
-    : near && near.d <= 0.6 ? near.x.waterway.split(',')[0]
-    : wn.large ? wn.large.name
-    : wn.small && wn.small.d <= 1.5 ? wn.small.name
-    : 'Open water';
+  if (!pt) return; // well inland: nothing is selected, and the sheet stays as it was
+  // Named by place, not by station (decision, Dec 18): a launch or landing within 0.3 nmi ("Off Valentino Pier"), else the water's own
+  // name. The coordinates always sit on the second line.
+  const near = nearWater(pt), name = near && near.d <= 0.3 ? 'Off ' + near.x.name : waterName(pt, near);
   set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon, model: pt.model || null }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
 });
 onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transform', `rotate(${-b} 16 16)`); });
@@ -446,7 +442,7 @@ onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transfor
 let lastKey = '';
 function loadForLoc() {
   if (asking()) { lastKey = ''; return; } // nothing is asked for a place nobody chose
-  const p = loc(), key = `${p.lat},${p.lon},${S.day},${!!S.cst},${!!S.tst}`;
+  const p = loc(), key = `${p.lat},${p.lon},${dayStart()},${!!S.cst},${!!S.tst}`;
   if (key === lastKey) return; lastKey = key;
   ensureWx(p); ensureWaves(p);
   const st = primaryStation(p); if (st) ensureCurrent(st, dayStart());
@@ -460,9 +456,11 @@ function renderNet() {
   const tiles = asking() ? [] : [['Current', cr.failed], ['Wind', !far && wr.failed], ['Tide Height', tideReading(T).failed], ['Weather', !far && wr.failed]].filter((x) => x[1]).map((x) => x[0]); // while the sheet asks where, no reading is on screen
   const here = failedInView(), noList = S.currentIndexFailed && !S.cst && S.layers.currents, old = far || asking() ? null : wxOldSince(loc());
   const lists = [...(noList ? ['stations'] : []), ...(old ? ['old forecast'] : [])], keys = [...tiles, ...lists, ...here.map((s) => s.id)];
-  let m = missingText(tiles, here.map((s) => shortName(s.name)), noList, old && timeLabel(old));
+  // weather alerts and Coast Guard notices are not on the map, so nothing there would say that they are missing (owner, Dec 28)
+  const al = alertsOut(), cg = S.cg === false ? 'none' : S.cg?.missing ? 'part' : null, warn = [...(al ? ['alerts ' + al] : []), ...(cg ? ['cg ' + cg] : [])]; keys.unshift(...warn);
+  let m = missingText(tiles, here.map((s) => shortName(s.name)), noList, old && timeLabel(old), { alerts: al, since: al === 'late' ? timeLabel(S.alertsAt) : null, cg });
   if (n.offline) m = t ? `No connection. Showing data loaded at ${t}.` : 'No connection. Conditions load when you reconnect.';
-  const show = net.show([...(n.offline ? ['offline'] : []), ...tiles, ...lists, ...(S.cst || []).filter(goneToday).map((s) => s.id)], n.offline ? ['offline'] : keys);
+  const show = net.show([...(n.offline ? ['offline'] : []), ...warn, ...tiles, ...lists, ...(S.cst || []).filter(goneToday).map((s) => s.id)], n.offline ? ['offline'] : keys);
   const el = $('#net'), html = show ? `<i aria-hidden="true"></i><span>${esc(m)}</span><button class="tx" aria-label="Close this notice">${I.close}</button>` : '';
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } // only when it changes: it is read out, and the button must stay under the finger
   el.hidden = !show;
@@ -475,7 +473,7 @@ $('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, ()
 onMap('moved', () => { const was = $('#net').hidden; renderNet(); if ($('#net').hidden !== was) emit(); });
 
 // ---------- render loop ----------
-let lastSheet = null, lastAsk = null;
+let lastSheet = null, lastAsk = null, lastSeen = '';
 on(() => {
   document.body.dataset.sheet = S.sheet;
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
@@ -484,7 +482,9 @@ on(() => {
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
-  renderDock(); renderNet(); renderExpanded(); renderMap(); applyBase();
+  // a new date, or a forecast that failed, changes the full sheet even when the place and its data are the same
+  const seen = dayStart(0) + '|' + wxGone(loc()), anew = seen !== lastSeen; lastSeen = seen;
+  renderDock(); renderNet(); renderExpanded(anew); renderMap(); applyBase();
   const ret = $('#c-ret'), away = isAway();
   ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
