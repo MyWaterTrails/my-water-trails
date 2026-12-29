@@ -19,12 +19,15 @@ function wet(r, c) {
 const rc = (p) => [Math.floor((p.lat - s) / dy), Math.floor((p.lon - w) / dx)], mid = (r, c) => ({ lat: s + (r + 0.5) * dy, lon: w + (c + 0.5) * dx });
 const inside = (p) => { const [r, c] = rc(p); return r >= 0 && c >= 0 && r < ny && c < nx; };
 const REACH = 6; // cells: a launch, a pier or NOAA's rounded position is at most this far from its water, about 500 m
+
 /** The water cells a point belongs to: the nearest one, and any other that is as near to within one cell. */
 function shore(p) {
   const [r, c] = rc(p), near = [];
   for (let i = -REACH; i <= REACH; i++) for (let j = -REACH; j <= REACH; j++) if (wet(r + i, c + j)) near.push({ r: r + i, c: c + j, d: nm(p, mid(r + i, c + j)) });
   const d0 = Math.min(...near.map((x) => x.d)); return near.filter((x) => x.d <= d0 + CELL * 0.75);
 }
+const shores = new Map(); // stations and harbor model cells are asked for again and again, and never move
+function shoreOf(p) { const k = p.lat + ',' + p.lon; let s = shores.get(k); if (!s) { if (shores.size > 5000) shores.clear(); shores.set(k, s = shore(p)); } return s; }
 /** How far it is over water from p to other points, in nautical miles, up to maxNm: gives a function that answers a number, or null when the
  *  water does not lead there. Outside the picture's area, and from a point well inland, the straight line counts. */
 let last = null;
@@ -45,7 +48,7 @@ export function overWater(p, maxNm) {
   const to = (q) => {
     const straight = nm(p, q); if (straight > maxNm) return null;
     if (!own.length || !inside(q)) return straight;
-    let best = null; for (const x of shore(q)) { const k = from.get(x.r * nx + x.c); if (k !== undefined) { const d = (k / 5) * CELL + x.d; if (best === null || d < best) best = d; } }
+    let best = null; for (const x of shoreOf(q)) { const k = from.get(x.r * nx + x.c); if (k !== undefined) { const d = (k / 5) * CELL + x.d; if (best === null || d < best) best = d; } }
     return best === null || best > maxNm ? null : Math.max(best, straight);
   };
   last = { lat: p.lat, lon: p.lon, max: maxNm, to }; return to;

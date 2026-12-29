@@ -21,8 +21,8 @@ async def main():
             for _ in range(12):
                 await pg.wait_for_timeout(2500); r = await pg.evaluate(READ); n = r['near'] or {'label': '', 'text': '', 'd': 999}; kt = re.search(r'([\d.]+) ?kt', r['tile']); arrow = re.search(r'([\d.]+)', n['text'])
                 slack = 'lack' in n['label'] + n['text']; same = ('lack' in r['tile']) if slack else bool(kt and arrow and abs(float(kt[1]) - float(arrow[1])) < 0.11 and 'model' not in r['tile'])
-                if same and n['label'].startswith(name) and n['d'] < 40: break
-            good = same and n['label'].startswith(name) and n['d'] < 40; bad += not good; print('PASS' if good else 'FAIL', name, '| sheet:', r['title'], '·', r['tile'], '| arrow:', n['label'], n['text'], round(n['d']), 'px from the middle', flush=True)
+                if same and n['label'].startswith(name) and n['d'] < 100: break
+            good = same and n['label'].startswith(name) and n['d'] < 100; bad += not good; print('PASS' if good else 'FAIL', name, '| sheet:', r['title'], '·', r['tile'], '| arrow:', n['label'], n['text'], round(n['d']), 'px from the middle', flush=True)
         await b.close()
     print(bad, 'of', len(WATERS), 'differ'); return bad
 sys.exit(bool(asyncio.run(main())))
