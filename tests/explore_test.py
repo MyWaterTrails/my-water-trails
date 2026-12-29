@@ -630,9 +630,15 @@ async def data_states(p):
     await pg.evaluate("[...document.querySelectorAll('.mk.data')].find(e=>e.getAttribute('aria-label').includes('The Battery')).click()"); await pg.wait_for_timeout(900)
     rows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('The Battery shows water level, wind, air and water temperature', rows == ['Water level', 'Wind', 'Air temp', 'Water temp'], str(rows))
-    # buttons side by side are one component: the same width, the same height, on one line (owner, Dec 29)
-    sb = await pg.evaluate("[...document.querySelectorAll('#ov-place .acts button')].map(e=>{const r=e.getBoundingClientRect();return [e.innerText.trim(),r.width,r.height,r.top]})")
-    ok('station card: Tide Height here and Show conditions side by side, the same width and height', [x[0] for x in sb] == ['Tide Height here', 'Show conditions'] and all(abs(sb[0][i] - sb[1][i]) < 1 for i in (1, 2, 3)) and sb[0][2] >= 44, str(sb))
+    # a station card is like a place card (owner, Dec 29): one button across the card, and no distance from the picked place,
+    # since nobody plans a trip to a station. The sheet it opens has the tide height with everything else.
+    sb = await pg.evaluate("(()=>{const o=document.querySelector('#ov-place'),a=o.querySelector('.acts').getBoundingClientRect();return {b:[...o.querySelectorAll('.acts button')].map(e=>{const r=e.getBoundingClientRect();return [e.innerText.trim(),Math.abs(r.width-a.width)<1,r.height]}),meta:o.querySelector('.meta').innerText}})()")
+    ok('station card: Show conditions alone, across the card, at least 44 px tall', sb['b'] == [['Show conditions', True, sb['b'][0][2]]] and sb['b'][0][2] >= 44, str(sb))
+    ok('station card: says what the station measures, and no distance from the picked place', sb['meta'] == 'NOAA data station 8518750 · Water level · Weather', sb['meta'])
+    await pg.click('#ov-place [data-a=cond]'); await pg.wait_for_timeout(900)
+    ok('Show conditions on a station opens the sheet there, with its tide height', await pg.evaluate("document.querySelector('#loc-name').textContent") == 'The Battery' and 'Tide Height' in await pg.inner_text('#readings'), await pg.inner_text('#loc-name'))
+    await pg.evaluate("window.__mwt.set({focus:null})"); await pg.wait_for_timeout(500)
+    await pg.evaluate("[...document.querySelectorAll('.mk.data')].find(e=>e.getAttribute('aria-label').includes('The Battery')).click()"); await pg.wait_for_timeout(900)
     wtxt = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs td')].map(e=>e.textContent).join(' | ')")
     ok('station wind reads in knots from NOAA english units', '12 kt from WSW · G16' in wtxt, wtxt)
     ok('readings are labeled Actual', 'Actual · Point' in await pg.text_content('#ov-place'))

@@ -4,7 +4,7 @@ import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
-import { spotName, refOfPlace, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
+import { spotName, refOfPlace, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
@@ -14,7 +14,7 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection, glossaryHTML } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), pick: (id) => openRef(refOfPlace(placeById[id])), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
@@ -281,19 +281,16 @@ function renderStation() {
     if (r.air) rows.push(['Air temp', `${Math.round(r.air.f)}°F`, at(r.air.t)]);
     if (r.water) rows.push(['Water temp', `${Math.round(r.water.f)}°F`, at(r.water.t)]);
   }
-  const isTide = (S.tst || []).some((t) => t.id === o.id);
   const kinds = [o.wl && 'Water level', (o.wl || o.met) && 'Weather', o.cur && 'Real-time current meter'].filter(Boolean).join(' · ');
   ov.innerHTML = `<div class="ovh"><h2>${esc(shortName(o.name))}</h2><button class="x" aria-label="Close ${esc(shortName(o.name))}">${I.close}</button></div>
-    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}${isChosen(S.ref) ? ` · ${fmtDist(nm(S.ref, o))} from ${esc(spotName(S.ref))}` : ''}</p>
+    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}</p>
     ${!r ? '<p class="sub">Loading the latest readings…</p>' : r.error ? '<p class="sub">The latest readings could not be loaded.</p>' : rows.length ? `<table class="obs"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="t">${c}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No reading in the last 3 hours.</p>'}
     <p class="sub" style="margin:8px 0 10px">Actual · Point · NOAA CO-OPS measurements, preliminary and not quality controlled. A missing value is not zero.</p>
-    <div class="acts">${isTide ? '<button class="btn" data-a="tide">Tide Height here</button>' : ''}<button class="btn" data-a="cond">Show conditions</button></div>`;
+    <div class="acts"><button class="btn" data-a="cond">Show conditions</button></div>`;
   ov.hidden = false;
   ov.querySelector('.x').onclick = closePlace;
-  ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
-    const sub = `NOAA data station ${o.id}`;
-    closePlace(); set({ focus: { kind: b.dataset.a === 'tide' ? 'tide' : 'water', id: o.id, name: shortName(o.name), sub, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
-  }));
+  // one button, as on a place card (owner, Dec 29): the sheet it opens has the tide height with everything else
+  ov.querySelector('[data-a=cond]').onclick = () => { closePlace(); set({ focus: { kind: 'water', id: o.id, name: shortName(o.name), sub: `NOAA data station ${o.id}`, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); };
 }
 
 // ---------- place overlay ----------
