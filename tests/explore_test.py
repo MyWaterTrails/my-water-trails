@@ -297,6 +297,20 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl))
     await ev("document.getElementById('dlg').close()"); await pg.wait_for_timeout(200)
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
+    # the location card stacks its text, and closes when the sheet expands (decision, Dec 28)
+    await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
+    for pid in ('dyckman-street-beach', 'pier-2-kayak-dock'):
+        await ev("window.__mwt.openPlace && window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(500)
+        cd = await ev("""(()=>{const o=document.querySelector('#ov-place'); if(o.hidden) return {open:false}; const k=[...o.children].map(e=>e.getBoundingClientRect()).filter(r=>r.height);
+          return {open:true, n:k.length, stacked:k.every((r,i)=>!i||r.top>=k[i-1].top+4), fits:o.scrollWidth<=o.clientWidth+1}})()""")
+        if cd.get('open'): break
+    ok(f'{tag} location card: text stacked top to bottom, nothing cut off at the side', cd.get('open') and cd['n'] >= 4 and cd['stacked'] and cd['fits'], str(cd))
+    # no verification line and no source name or link on any place card (owner, Dec 29)
+    vl = await ev("""(()=>{const o=document.querySelector('#ov-place'),ids=window.__mwt.placeIds(),bad=[];for(const id of ids){window.__mwt.openPlace(id);if(o.querySelector('.vstat')||/verified/i.test(o.innerText)||o.querySelector('a[href^=http]'))bad.push(id)}return {n:ids.length,bad}})()""")
+    ok(f'{tag} place cards: no verification line and no outside link on any of them', vl['n'] >= 80 and not vl['bad'], str(vl)[:300])
+    await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(400)
+    await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
+    if w < 900: ok(f'{tag} location card closes when the sheet expands', await ev("document.querySelector('#ov-place').hidden") is True)
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
@@ -308,6 +322,10 @@ async def checks(p, w, h, dpr):
     fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
       const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
       return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
+    nx = await ev("""(()=>{const now=Date.now(), tr=[...document.querySelectorAll('#g-tidal .evlist tbody tr')], row=tr.findIndex(r=>r.classList.contains('dayrow'));
+      const ev=tr.map((r,i)=>({i,t:+(r.querySelector('[data-event]')||{dataset:{}}).dataset.event,tide:r.classList.contains('tide')})).filter(e=>e.t), up=ev.filter(e=>e.t>now), day=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York'});
+      return {cur:up.filter(e=>!e.tide).length, tide:up.filter(e=>e.tide).length, sorted:ev.every((e,k)=>!k||e.t>=ev[k-1].t), split:ev.every(e=>(day(e.t)!==day(now)&&e.t>now)===(row>=0&&e.i>row))}})()""")
+    ok(f'{tag} tidal list today always has the next two current events and the next two tides, later ones under Tomorrow (decision, Dec 28)', nx['cur'] >= 2 and nx['tide'] >= 2 and nx['sorted'] and nx['split'], str(nx))
     al = await ev("(()=>{const r=document.querySelector('#g-tidal .evlist tr.nowrow td');return r?getComputedStyle(r).textAlign:'none'})()")
     ok(f'{tag} Now row in the tidal list is left aligned', al in ('left', 'start'), al)
     ok(f'{tag} tidal list today starts at the last current event before now', fl['first'] is not None and fl['pastCur'] == 1 and fl['earliestPast'] == fl['first'], str(fl))
@@ -325,6 +343,13 @@ async def checks(p, w, h, dpr):
     await pg.click('[data-group=weather][data-mode=list]'); await pg.wait_for_timeout(400)
     rowsW = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(e=>e.textContent)")
     ok(f'{tag} weather list rows incl. gust and rain amount', 'Gust (kt)' in rowsW and 'Rain (in)' in rowsW, str(rowsW))
+    tr = await ev("""(()=>{const S=window.__mwt.S, g=Object.values(S.wx||{}).map(w=>w&&w.g).filter(g=>g&&g.qpf), h=Math.floor(Date.now()/36e5)*36e5; const old=g.map(x=>x.qpf);
+      g.forEach(x=>{x.qpf=new Map(x.qpf); x.qpf.set(h,0); x.qpf.set(h+36e5,0.002); x.qpf.set(h+72e5,0.01); x.qpf.set(h+108e5,null);}); window.__tr=()=>g.forEach((x,i)=>{x.qpf=old[i]}); return g.length})()""")
+    await setS("{weatherView:'charts'}"); await pg.wait_for_timeout(400); await setS("{weatherView:'list'}"); await pg.wait_for_timeout(500)
+    tc = await ev("(()=>{const r=[...document.querySelectorAll('#g-weather tr')].find(r=>/^Rain \\(in\\)/.test(r.innerText)); if(!r) return null; const td=[...r.querySelectorAll('td')]; return {t:td.slice(0,6).map(x=>x.innerText.trim()), a:td.slice(0,6).map(x=>x.firstElementChild&&x.firstElementChild.getAttribute('aria-label')), fits:td.slice(0,6).every(x=>x.scrollWidth<=x.clientWidth+1)}})()")
+    await ev("window.__tr&&window.__tr()")
+    k = tc['t'].index('<0.01') if tc and '<0.01' in tc['t'] else 0
+    ok(f'{tag} weather list: a trace reads less than 0.01, a true zero stays 0 (decision, Dec 28)', k > 0 and tc['a'][k] == 'Less than 0.01 in' and tc['t'][k - 1] == '0' and tc['fits'] and '0.00' not in tc['t'], f'{tr} {tc}')
     ok(f'{tag} weather list: Feels like under Air temp, Rain chance renamed, group rules', rowsW.index('Feels like (°F)') == rowsW.index('Air temp (°F)') + 1 and 'Rain chance' in rowsW and 'Rain (%)' not in rowsW and await ev("document.querySelectorAll('#g-weather .across tr.grp').length") == 2, str(rowsW))
     hd = await ev("[...document.querySelectorAll('#g-weather .across thead th')].slice(1,3).map(e=>e.textContent)")
     hr0 = await ev("(()=>{const H=3600e3,h=Math.floor(Date.now()/H)*H-H;return new Date(h).toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric'}).replace(' ',' ')})()")
@@ -352,7 +377,7 @@ async def checks(p, w, h, dpr):
     hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
     ok(f'{tag} hourly weather runs to 12 AM (feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
     wxl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
-    ok(f'{tag} weather summary: natural language, en dash range, never "mostly partly"', not re.search(r'Now|Later|mostly partly', wxl) and bool(re.search(r'\d+(–\d+)?°F (and|with) ', wxl)), wxl)
+    ok(f'{tag} weather line says only what changes, with its time, or is not there (Copy Matrix wx.summary; decision, Dec 28)', wxl == '' or (bool(re.fullmatch(r'([A-Z][^.]* (around|by) \d{1,2}\s[AP]M(, back around \d{1,2}\s[AP]M)?\.\s?){1,2}', wxl)) and 'range' not in wxl), wxl)
     hdr = await ev("(document.querySelector('#g-weather section').innerText||'')")
     ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun
