@@ -199,9 +199,7 @@ function weatherHTML(p, w) {
     const sub = [esc(tx?.text || 'Description not available'), hl, fl != null && S.day === 0 ? `Feels like ${Math.round(fl)}°` : ''].filter(Boolean).join(' · ');
     // today leads with the temperature now; other days with the day's high and low, as a forecast has no single "now"
     panel = `<div class="readout wxhead">${S.day === 0 && tt != null ? keyHTML(`${Math.round(tt)}`, `°F ${ic}`, sub) : keyHTML(hl || '—', ic, [esc(tx?.text || 'Description not available'), 'midday'].join(' · '))}</div>
-      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); const isNow = S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR, pp = valueAt(g.pop, h);
-        // chance shows under the icon only from 20%, the lowest chance NWS puts into words; the List keeps every figure
-        return `<div class="${isNow ? 'now' : ''}"><span class="t">${isNow ? 'Now' : hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="p">${pp != null && pp >= 20 ? Math.round(pp) + '%' : ''}</span><span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span></div>`; }).join('')}</div>${wxSummary(w)}`;
+      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
     const rn = rainNow(loc(), w), src = rn ? rn.src : rainSrc(w, null);
     const key = rainKey(w);
@@ -467,7 +465,7 @@ const periodLabel = (n) => { const x = String(n).trim(), k = x.slice(0, 3).toLow
 function swellHTML(p, wv, mz, ov) {
   const key = p.id || p.lat + ',' + p.lon;
   if (swellTabFor !== key) { swellTab = 'here'; swellTabFor = key; swellSel = null; }
-  const head = () => `<div class="ghead swh"><div class="gh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2><button class="iconbtn" data-info="swell" aria-label="About Swell and Wave Energy">${I.info}</button></div></div>
+  const head = () => `<div class="ghead swh"><div class="gh"><h2>Swell &amp; Wave Energy</h2><button class="iconbtn" data-info="swell" aria-label="About Swell and Wave Energy">${I.info}</button></div></div>
     <div class="seg wide swtabs" role="tablist" aria-label="Where the forecast is for"><button role="tab" data-swtab="here" aria-selected="${swellTab === 'here'}">Here</button><button role="tab" data-swtab="out" aria-selected="${swellTab === 'out'}">Outside the harbor</button></div>`;
   return swellTab === 'out' ? gridSwellHTML(p, ov, head, 'out') : gridSwellHTML(p, wv, head, 'here', mz);
 }

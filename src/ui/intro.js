@@ -93,7 +93,7 @@ function show(s) {
   if (s === 'ask') {
     dlg.innerHTML = `<div class="in-ask"><div class="in-art">${art()}</div><p class="in-brand">${WAVES}My Water Trails</p>
       <div class="in-body"><h1 id="in-t" tabindex="-1">Where are you <br>paddling?</h1><p class="in-sub">See the current, wind and tide there.</p>
-      <div id="in-loc"></div><p class="vh" role="status" id="in-live"></p><button class="in-field" data-a="enter">${I.explore}<span>Enter a launch or waterway</span></button>
+      <div id="in-loc"></div><p class="vh" role="status" id="in-live"></p><button class="in-field" data-a="enter">${I.search}<span>Enter a launch or waterway</span></button>
       <p class="in-priv">We don’t save or share your exact location.</p></div><button class="in-skip" data-a="skip">Skip to the map</button></div>`;
     draw(); $('#in-t').focus({ preventScroll: true });
   } else {

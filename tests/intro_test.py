@@ -91,7 +91,15 @@ async def main():
         ok('nothing is selected: no ring, no launch marked, and nothing is kept', a['ring'] == [] and await pg.evaluate(MARKED) == [] and a['saved'] is None and a['dots'] == 0, [a['ring'], await pg.evaluate(MARKED), a['saved']])
         al = [u for u in pg.sent if '/alerts/active' in u]; ok('its alerts are for all New York City waters', al and all('point=' not in u and 'ANZ338' in u for u in al), al[:1])
         await pg.click('#loc-name'); await pg.wait_for_timeout(300); ok('its name is plain words, and a tap on it does nothing', await pg.evaluate(PLAIN, '#loc-h') and not (await st())['open'] and (await pg.evaluate(SKIP))['ok'])
-        await pg.evaluate("document.querySelector('.mk.place[aria-label^=\"Pier 66\"]').click()"); await pg.wait_for_timeout(400); await pg.click('#ov-place [data-a=ref]'); await pg.wait_for_timeout(7000); await pg.reload(); await pg.wait_for_timeout(2500); s = await st(); a = await pg.evaluate(SKIP); ok('once a launch was set, the next visit still opens at Brooklyn Bridge, with nothing selected', a['ok'] and a['ring'] == [] and await pg.evaluate(MARKED) == [] and NOTHING(s), [s['name'], s['ref']]); await ctx.close()
+        # A slowed test browser now and then comes back from a reload with its whole storage empty, a marker the app never touches included. That says
+        # nothing about the app, so the visit is done again; the marker still there and the intro screen back is a fault.
+        for turn in range(6):
+            if turn: await ctx.close(); ctx, pg = await visit(b, seen=True, place=False)
+            await pg.evaluate("document.querySelector('.mk.place[aria-label^=\"Pier 66\"]').click()"); await pg.wait_for_timeout(400); await pg.click('#ov-place [data-a=ref]'); await pg.wait_for_timeout(7000); await pg.evaluate("localStorage.setItem('test-marker','1')")
+            await pg.reload(); await pg.wait_for_timeout(2500); s = await st()
+            if await pg.evaluate("localStorage.getItem('test-marker')"): break
+            print('the test browser lost its whole storage, once more')
+        a = await pg.evaluate(SKIP); ok('once a launch was set, the next visit still opens at Brooklyn Bridge, with nothing selected', a['ok'] and a['ring'] == [] and await pg.evaluate(MARKED) == [] and NOTHING(s), [s['name'], s['ref']]); await ctx.close()
         ctx, pg = await visit(b, w=1280, h=800, seen=True, place=False); a = await pg.evaluate(SKIP); ok('the same on a wide screen, with its details', a['ok'] and a['sheet'] == 'expanded', a); await ctx.close()
         ctx, pg = await visit(b, mode='all-down', seen=True, place=False); a = await pg.evaluate(SKIP); ok('and with every data source down', a['ok'], a); await ctx.close()
 
