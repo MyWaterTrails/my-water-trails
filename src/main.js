@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
@@ -7,7 +7,7 @@ import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chart
 import { spotName, refOfPlace, isPicked, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
-import { isMarineAlert, nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
+import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
 import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
 import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
@@ -57,8 +57,11 @@ let noticesShown;
  *  ends, the list becomes late). */
 function noticesKey() {
   const p = noticesPlace(), { near, unplaced, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
-  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, alertsGap() && agoText(Date.now() - (S.alertsAt || Date.now())), S.alertsAt && checkedAt(S.alertsAt).label, alertsNow().map((a) => a.id), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, ...[screenAlerts(), bellAlerts()].flatMap((x) => [x.gap && agoText(Date.now() - (x.at || Date.now())), x.at && checkedAt(x.at).label, Array.isArray(x.list) ? x.list.map((a) => a.id) : String(x.list), String(x.far), x.spot]), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
 }
+/** The weather alerts of the open screen: those for the water in view, or the bell's. */
+const bellAlerts = () => ({ list: Array.isArray(S.alerts) ? alertsNow() : S.alerts, at: S.alertsAt, gap: alertsGap() });
+const screenAlerts = () => (location.hash === '#notifications-marine' ? waterAlerts(loc()) : bellAlerts());
 /** Marine notices follow the place open in Explore; the bell's screen stays with the default location. */
 const noticesPlace = () => (location.hash === '#notifications-marine' ? loc() : bellPlace());
 function renderNotices(always = true) {
@@ -176,23 +179,31 @@ const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New
 const alertsNote = (title, text) => `<div class="notice"><h3>${title}</h3><p>${text}</p><div class="nacts"><button class="retry" data-retry="nws" data-f="nws-retry">Try again</button><a class="textlink" href="${NWS_ALERTS_URL}" target="_blank" rel="noopener noreferrer" data-f="nws-online">NWS alerts online</a></div></div>`;
 /** Said above the alerts when the app cannot promise the list is whole or current. "No active alerts" is said only after a check
  *  that had every answer. */
-function alertsGapHTML(marineOnly, count) {
-  const gap = alertsGap(), what = marineOnly ? 'Marine alerts' : 'Some NWS alerts';
+function alertsGapHTML(marineOnly, count, { gap, at }) {
+  const what = marineOnly ? 'Marine alerts' : 'Some NWS alerts';
   if (!gap) return '';
-  const old = gap === 'late' ? `They were last checked ${agoText(Date.now() - S.alertsAt)} ago. ` : '';
+  const old = gap === 'late' ? `They were last checked ${agoText(Date.now() - at)} ago. ` : '';
   if (gap === 'late' && count) return alertsNote('These alerts may be out of date', `${old}New alerts may be missing.`);
   return alertsNote(`${count ? 'Some alerts' : what} could not be checked`, `${old}There may be active alerts that we can't show. Check with NWS before you go.`);
 }
+/** Which water the marine alerts are for. */
+const ZONES = { ANZ338: 'New York Harbor', ANZ335: 'western Long Island Sound', ANZ355: 'the ocean from Sandy Hook to Fire Island' };
+function waterLine({ far, spot }) {
+  const name = esc(spotName(loc()));
+  if (far?.length) return `NWS has no marine zone within ${NEAR_MI} miles of ${name}. These are for the nearest ${far.length > 1 ? 'ones' : 'one'}, ${far.map((z) => ZONES[z] || z).join(' and ')}.`;
+  return spot ? `NWS marine alerts for the water at ${name}` : `NWS marine alerts for water within ${NEAR_MI} miles of ${name}`;
+}
 function notificationsHTML(marineOnly = false) {
-  const all = alertsNow(), gap = S.alerts && alertsGap(), al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
+  // Marine notices are about the water in view, the same list the Marine Activity count is from; the bell's screen is about the place picked
+  const all = alertsNow(), src = marineOnly ? waterAlerts(loc()) : bellAlerts(), { list, at, gap } = src, al = list || [], others = all.filter((a) => !al.some((b) => b.id === a.id)).length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine alerts</h3><p>NWS has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>NWS has no active alerts for this area right now.</p></div>';
   return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
-    ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', S.alerts === false || !!gap)}
-    ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length) : ''}
-    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${bellPlace() !== HARBOR ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}</p>
+    ${secHead('Weather alerts', list === false ? 'Not loaded' : at ? checkedAt(at).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', list === false || !!gap)}
+    ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length, src) : ''}
+    <p class="sub">${marineOnly && loc() !== HARBOR ? waterLine(src) : `${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${bellPlace() !== HARBOR ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}`}</p>
     ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
-    ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length) : ''}
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
+    ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length, src) : ''}
+    ${list === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : list == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
     ${coastGuardHTML(noticesPlace())}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
@@ -391,7 +402,7 @@ function marineInfo() {
     <p class="sub"><b>Vessels reported:</b> unique vessels reporting by AIS in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it.</p>
     <p class="sub"><b>Coverage and delays:</b> AIS reaches the app with a delay of a few minutes, and coverage varies by waterway. Many small craft, including kayaks, do not carry AIS, and some vessels transmit only now and then.</p>
     <p class="sub"><b>Ferries:</b> counted from AIS reports. Published ferry schedules are planned service, not observed vessels, and are never counted as traffic.</p>
-    <p class="sub"><b>Notices nearby:</b> NWS marine alerts for the harbor and US Coast Guard notices within ${NEAR_MI} miles of this place, in a straight line: safety zones, buoys and lights, and bridges. The Marine notices list it opens shows the same ones, says when each source was last checked, and holds the rest of the region.</p>
+    <p class="sub"><b>Notices nearby:</b> NWS marine alerts for water within ${NEAR_MI} miles of this place, or for the nearest NWS marine zone where none is that close, and US Coast Guard notices within ${NEAR_MI} miles, in a straight line: safety zones, buoys and lights, and bridges. The Marine notices list it opens shows the same ones, says when each source was last checked, and holds the rest of the region.</p>
     <p class="sub">No reports does not mean no vessels. Counts are not a safety rating, and the app never predicts where vessels will be.</p>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); dlg.showModal();
 }
