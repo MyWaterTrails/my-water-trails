@@ -15,9 +15,9 @@ TAPS = [
 ]
 # what the street map draws topmost at a point, of its water and everything that stands on it (bridges aside)
 TOP = """window.__top=(()=>{const m=window.__mwt.getMap(),ls=m.getStyle().layers.filter(l=>!l.id.startsWith('hc-')&&l.type==='fill'),w=ls.filter(l=>l['source-layer']==='water').map(l=>l.id),d=ls.filter(l=>['building','aeroway','landcover','transportation'].includes(l['source-layer'])).map(l=>l.id);
-  return (x,y)=>{const f=m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');return !!f[0]&&w.includes(f[0].layer.id)}})();true"""
+  return (x,y)=>{const f=m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');return !!f[0]&&w.includes(f[0].layer.id)}})();window.__what=(x,y)=>window.__mwt.getMap().queryRenderedFeatures([x,y]).filter(q=>q.layer.type==='fill').map(q=>q.layer.id+' '+(q.properties.class||'')+' '+(q.properties.brunnel||'')).slice(0,6);true"""
 NOW = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),f=S.focus,t=(q)=>document.querySelector(q).textContent,r=document.querySelector('.mk.water'),b=r&&r.getBoundingClientRect(),q=f&&m.project([f.lon,f.lat]);
-  return {f:f&&{kind:f.kind,lat:f.lat,lon:f.lon},name:t('#loc-name'),sub:t('#loc-sub'),px:q&&[q.x,q.y],wet:q&&window.__top(q.x,q.y),ring:b&&[b.left+b.width/2,b.top+b.height/2],top:document.querySelector('#sheet').getBoundingClientRect().top}}"""
+  return {f:f&&{kind:f.kind,lat:f.lat,lon:f.lon},name:t('#loc-name'),sub:t('#loc-sub'),px:q&&[q.x,q.y],wet:q&&window.__top(q.x,q.y),what:q&&window.__what(q.x,q.y),ring:b&&[b.left+b.width/2,b.top+b.height/2],top:document.querySelector('#sheet').getBoundingClientRect().top}}"""
 bad = []
 def ok(what, good, more=''): print('ok  ' if good else 'BAD ', what, '|', more, flush=True); bad.append(what) if not good else None
 def metres(a, b, c, d): return math.hypot((a - c) * 111120, (b - d) * 111120 * math.cos(math.radians(a)))
@@ -46,7 +46,7 @@ async def main():
             else:
                 if want == 'move': ok(f'{what}, zoom {z}: goes to the water, no farther than {far:.0f} m', 1 < d <= far * 1.03, more)
                 if 'pier' in what: ok(f'{what}, zoom {z}: to the water beside the pier, not off its end', d < 45, more)
-                ok(f'{what}, zoom {z}: that is on the water, as the map draws it', s['wet'], more)
+                ok(f'{what}, zoom {z}: that is on the water, as the map draws it', s['wet'], more if s['wet'] else [more, s['what']])
                 ok(f'{what}, zoom {z}: in sight above the sheet', 0 < s['px'][0] < 393 and 0 < s['px'][1] < s['top'], s['px'])
             ok(f'{what}, zoom {z}: the ring is on the spot the sheet is about', s['ring'] and math.hypot(s['ring'][0] - s['px'][0], s['ring'][1] - s['px'][1]) < 2 and f"{f['lat']:.4f}" in s['sub'], [s['ring'], s['px']])
         # something selected stays selected when the next tap is well inland
