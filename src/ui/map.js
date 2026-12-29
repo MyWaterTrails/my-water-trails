@@ -212,7 +212,9 @@ function tapped(at, t0 = Date.now()) {
 function tapWater(at) {
   const here = { lat: at.lat, lon: at.lng }, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   const wet = waterMask(W, H, openWater()); if (!wet || !anyStreet()) return here; // no street map to say where the shore is
-  const top = [...landIds(), ...(map.getStyle().layers || []).filter((l) => /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id)]; // piers and docks, as either map draws them
+  // only what is drawn on top of the water, as either map draws it: piers, docks, buildings. A riverside park reaches far out under the Hudson
+  const ls = map.getStyle().layers || [], over = ls.map((l) => l['source-layer'] === 'water' && l.type === 'fill' && !l.id.startsWith('hc-')).lastIndexOf(true), land = new Set(landIds());
+  const top = ls.filter((l, i) => (land.has(l.id) && i > over) || /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id);
   const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).some((f) => f.properties.class !== 'bridge' && f.properties.brunnel !== 'bridge')); // a boat passes under a bridge
   const q = map.project(at); if (open(q.x, q.y)) return here;
   const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
