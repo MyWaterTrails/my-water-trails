@@ -1,0 +1,1406 @@
+{
+"current": [
+{
+"id": "ACT2466",
+"name": "Rocky Point, 2 miles WNW of",
+"type": "S",
+"lat": 41.05917,
+"lon": -72.03
+},
+{
+"id": "ACT2471",
+"name": "Goff Point, 0.4 mile northwest of",
+"type": "S",
+"lat": 41.02483,
+"lon": -72.0625
+},
+{
+"id": "ACT2456",
+"name": "Eastern Plain Pt., 3.9 miles ENE of",
+"type": "S",
+"lat": 41.1175,
+"lon": -71.99667
+},
+{
+"id": "ACT2406",
+"name": "Montauk Point, 1 mile northeast of",
+"type": "S",
+"lat": 41.08333,
+"lon": -71.85
+},
+{
+"id": "ACT2426",
+"name": "Shagwong Reef & Cerberus Shoal, between",
+"type": "S",
+"lat": 41.13167,
+"lon": -71.925
+},
+{
+"id": "ACT2401",
+"name": "Montauk Point, 1.2 miles east of",
+"type": "S",
+"lat": 41.075,
+"lon": -71.83
+},
+{
+"id": "ACT2451",
+"name": "Gardiners Island, 3 miles northeast of",
+"type": "S",
+"lat": 41.13167,
+"lon": -72.03333
+},
+{
+"id": "ACT2476",
+"name": "Acabonack Hbr. ent., 0.6 mile ESE of",
+"type": "S",
+"lat": 41.02167,
+"lon": -72.12333
+},
+{
+"id": "ACT2421",
+"name": "Cerberus Shoal, 1.5 miles east of",
+"type": "S",
+"lat": 41.17417,
+"lon": -71.9195
+},
+{
+"id": "ACT2396",
+"name": "Montauk Point, 5.4 miles NNE of",
+"type": "S",
+"lat": 41.15917,
+"lon": -71.82467
+},
+{
+"id": "ACT2481",
+"name": "Hog Creek Point, north of",
+"type": "S",
+"lat": 41.06833,
+"lon": -72.16167
+},
+{
+"id": "ACT2441",
+"name": "Cerberus Shoal and Fishers I., between",
+"type": "S",
+"lat": 41.21667,
+"lon": -71.96667
+},
+{
+"id": "ACT2416",
+"name": "East Pt., 4.1 miles S of Fishers Island",
+"type": "S",
+"lat": 41.22333,
+"lon": -71.925
+},
+{
+"id": "ACT2496",
+"name": "Gardiners Pt. Ruins, 1.1 miles N of",
+"type": "S",
+"lat": 41.15833,
+"lon": -72.14717
+},
+{
+"id": "ACT2501",
+"name": "Gardiners Point & Plum Island, between",
+"type": "S",
+"lat": 41.1555,
+"lon": -72.15867
+},
+{
+"id": "ACT2376",
+"name": "Southwest Ledge, 2.0 miles west of",
+"type": "S",
+"lat": 41.11333,
+"lon": -71.71667
+},
+{
+"id": "ACT2611",
+"name": "Little Gull Island, 1.1 miles ENE of",
+"type": "S",
+"lat": 41.21833,
+"lon": -72.085
+},
+{
+"id": "ACT2371",
+"name": "Southwest Ledge",
+"type": "S",
+"lat": 41.11667,
+"lon": -71.7
+},
+{
+"id": "LIS1010",
+"name": "Great Gull Island, SW of",
+"type": "H",
+"lat": 41.19444,
+"lon": -72.13363
+},
+{
+"id": "LIS1001",
+"name": "The Race",
+"type": "H",
+"lat": 41.22818,
+"lon": -72.06252
+},
+{
+"id": "ACT2491",
+"name": "Orient Point, 2.4 miles SSE of",
+"type": "S",
+"lat": 41.125,
+"lon": -72.205
+},
+{
+"id": "ACT2386",
+"name": "Watch Hill Point, 5.2 miles SSE of",
+"type": "S",
+"lat": 41.22,
+"lon": -71.81667
+},
+{
+"id": "ACT2486",
+"name": "Ram Island, 2.2 miles east of",
+"type": "S",
+"lat": 41.07833,
+"lon": -72.23
+},
+{
+"id": "ACT2436",
+"name": "Mt. Prospect, 0.6 mile SSE of",
+"type": "S",
+"lat": 41.24583,
+"lon": -71.99667
+},
+{
+"id": "ACT2606",
+"name": "Little Gull Island, 1.4 n.mi. NNE of",
+"type": "S",
+"lat": 41.2255,
+"lon": -72.092
+},
+{
+"id": "ACT2616",
+"name": "Little Gull Island, 0.8 mile NNW of",
+"type": "S",
+"lat": 41.21833,
+"lon": -72.1155
+},
+{
+"id": "ACT2596",
+"name": "Race Point, 0.4 mile southwest of",
+"type": "S",
+"lat": 41.245,
+"lon": -72.04333
+},
+{
+"id": "LIS1012",
+"name": "Plum Gut",
+"type": "H",
+"lat": 41.15917,
+"lon": -72.2075
+},
+{
+"id": "ACT2366",
+"name": "Lewis Point, 6.0 miles WNW of",
+"type": "S",
+"lat": 41.19333,
+"lon": -71.73667
+},
+{
+"id": "ACT2526",
+"name": "Cedar Point, 0.2 mile west of",
+"type": "S",
+"lat": 41.03967,
+"lon": -72.26783
+},
+{
+"id": "ACT2506",
+"name": "Ram Island, 1.4 miles NNE of",
+"type": "S",
+"lat": 41.09667,
+"lon": -72.26333
+},
+{
+"id": "ACT2701",
+"name": "Plum Island, 0.8 mile NNW of",
+"type": "S",
+"lat": 41.19833,
+"lon": -72.19833
+},
+{
+"id": "ACT2391",
+"name": "Watch Hill Point, 5.3 n.mi. SE of",
+"type": "S",
+"lat": 41.24417,
+"lon": -71.77383
+},
+{
+"id": "LIS1011",
+"name": "Plum Island, 3nm. North of, Buoy PI",
+"type": "H",
+"lat": 41.22245,
+"lon": -72.17709
+},
+{
+"id": "ACT2666",
+"name": "Goshen Point, 1.9 miles SSE of",
+"type": "S",
+"lat": 41.26667,
+"lon": -72.105
+},
+{
+"id": "ACT2721",
+"name": "Orient Point, 1 mile WNW of",
+"type": "S",
+"lat": 41.16667,
+"lon": -72.25167
+},
+{
+"id": "ACT2586",
+"name": "Clay Point, 1.3 miles NNE of",
+"type": "S",
+"lat": 41.298,
+"lon": -71.9755
+},
+{
+"id": "ACT2591",
+"name": "North Hill Point, 1.1 miles NNW of",
+"type": "S",
+"lat": 41.29283,
+"lon": -72.028
+},
+{
+"id": "LIS1002",
+"name": "Wicopesset island, NE of",
+"type": "H",
+"lat": 41.29841,
+"lon": -71.90096
+},
+{
+"id": "ACT2556",
+"name": "Napatree Point, 0.7 mile southwest of",
+"type": "S",
+"lat": 41.29867,
+"lon": -71.9
+},
+{
+"id": "ACT2571",
+"name": "Ram Island Reef, south of",
+"type": "S",
+"lat": 41.30167,
+"lon": -71.975
+},
+{
+"id": "ACT2671",
+"name": "Bartlett Reef, 0.2 mile south of",
+"type": "S",
+"lat": 41.26667,
+"lon": -72.13333
+},
+{
+"id": "ACT2321",
+"name": "Lewis Pt., 1.5 miles west of",
+"type": "S",
+"lat": 41.15,
+"lon": -71.63333
+},
+{
+"id": "ACT2316",
+"name": "Lewis Pt., 1.0 mile southwest of",
+"type": "S",
+"lat": 41.13667,
+"lon": -71.62167
+},
+{
+"id": "ACT2691",
+"name": "Black Point and Plum Island, between",
+"type": "S",
+"lat": 41.23333,
+"lon": -72.205
+},
+{
+"id": "ACT2511",
+"name": "Long Beach Pt., 0.7 mile southwest of",
+"type": "S",
+"lat": 41.10417,
+"lon": -72.30667
+},
+{
+"id": "LIS1003",
+"name": "Thames River Approach",
+"type": "H",
+"lat": 41.29387,
+"lon": -72.07842
+},
+{
+"id": "ACT2531",
+"name": "North Haven Peninsula, north of",
+"type": "S",
+"lat": 41.04117,
+"lon": -72.32083
+},
+{
+"id": "ACT2381",
+"name": "Watch Hill Point, 2.2 miles east of",
+"type": "S",
+"lat": 41.30267,
+"lon": -71.81
+},
+{
+"id": "ACT2361",
+"name": "Quonochontaug Beach, 3.8 miles S of",
+"type": "S",
+"lat": 41.2725,
+"lon": -71.71667
+},
+{
+"id": "ACT2676",
+"name": "Twotree Island Channel",
+"type": "S",
+"lat": 41.29833,
+"lon": -72.14167
+},
+{
+"id": "LIS1004",
+"name": "New London Harbor entrance",
+"type": "H",
+"lat": 41.31875,
+"lon": -72.08173
+},
+{
+"id": "ACT2561",
+"name": "Little Narragansett Bay entrance",
+"type": "S",
+"lat": 41.33333,
+"lon": -71.88333
+},
+{
+"id": "ACT2686",
+"name": "Black Point, 0.8 mile south of",
+"type": "S",
+"lat": 41.27333,
+"lon": -72.20833
+},
+{
+"id": "ACT2331",
+"name": "Great Salt Pond ent., 1 mile NW of",
+"type": "S",
+"lat": 41.2,
+"lon": -71.6
+},
+{
+"id": "ACT2711",
+"name": "Hatchett Point, 1.6 n.mi. S of",
+"type": "S",
+"lat": 41.25667,
+"lon": -72.25617
+},
+{
+"id": "ACT2536",
+"name": "Paradise Point, 0.4 mile east of",
+"type": "S",
+"lat": 41.048,
+"lon": -72.37617
+},
+{
+"id": "ACT2326",
+"name": "Great Salt Pond entrance",
+"type": "S",
+"lat": 41.1995,
+"lon": -71.59167
+},
+{
+"id": "ACT2776",
+"name": "Mulford Point, 3.1 miles northwest of",
+"type": "S",
+"lat": 41.2,
+"lon": -72.31833
+},
+{
+"id": "ACT2781",
+"name": "Rocky Point, 0.3 mile north of",
+"type": "S",
+"lat": 41.14383,
+"lon": -72.357
+},
+{
+"id": "ACT2541",
+"name": "Little Peconic Bay entrance",
+"type": "S",
+"lat": 41.02633,
+"lon": -72.38467
+},
+{
+"id": "LIS1005",
+"name": "Fort Trumbull State Park",
+"type": "H",
+"lat": 41.34544,
+"lon": -72.08629
+},
+{
+"id": "ACT2521",
+"name": "Jennings Point, 0.2 mile NNW of",
+"type": "S",
+"lat": 41.07467,
+"lon": -72.3825
+},
+{
+"id": "ACT2356",
+"name": "Quonochontaug Beach, 1.1 miles S of",
+"type": "S",
+"lat": 41.31333,
+"lon": -71.71367
+},
+{
+"id": "ACT2681",
+"name": "Niantic (Railroad Bridge)",
+"type": "S",
+"lat": 41.32667,
+"lon": -72.17667
+},
+{
+"id": "LIS1006",
+"name": "New London State Pier",
+"type": "H",
+"lat": 41.35728,
+"lon": -72.08673
+},
+{
+"id": "ACT2311",
+"name": "Old Harbor Pt., 0.5 mile southeast of",
+"type": "S",
+"lat": 41.15,
+"lon": -71.53333
+},
+{
+"id": "ACT2716",
+"name": "Hatchett Point, 1.1 miles WSW of",
+"type": "S",
+"lat": 41.2725,
+"lon": -72.282
+},
+{
+"id": "ACT2726",
+"name": "Saybrook Breakwater, 1.5 miles SE of",
+"type": "S",
+"lat": 41.24633,
+"lon": -72.3175
+},
+{
+"id": "LIS1016",
+"name": "Cornfield Point, 4 miles south of, Buoy CF",
+"type": "H",
+"lat": 41.18945,
+"lon": -72.3696
+},
+{
+"id": "ACT2786",
+"name": "Cornfield Point, 2.8 n.mi. SE of",
+"type": "S",
+"lat": 41.2325,
+"lon": -72.33883
+},
+{
+"id": "LIS1007",
+"name": "U.S. Coast Guard Academy",
+"type": "H",
+"lat": 41.37373,
+"lon": -72.0895
+},
+{
+"id": "ACT2346",
+"name": "Sandy Point, 4.1 miles northwest of",
+"type": "S",
+"lat": 41.29333,
+"lon": -71.63333
+},
+{
+"id": "ACT2301",
+"name": "Sandy Pt., 1.5 miles north of",
+"type": "S",
+"lat": 41.25,
+"lon": -71.56667
+},
+{
+"id": "LIS1013",
+"name": "Saybrook Breakwater Light",
+"type": "H",
+"lat": 41.2582,
+"lon": -72.34207
+},
+{
+"id": "ACT2306",
+"name": "Clay Head, 1.2 miles ENE of",
+"type": "S",
+"lat": 41.2225,
+"lon": -71.53083
+},
+{
+"id": "nl0101",
+"name": "Groton, Thames River, Pier 6",
+"type": "H",
+"lat": 41.39175,
+"lon": -72.0923
+},
+{
+"id": "ACT2296",
+"name": "Sandy Point, 2.1 miles NNE of",
+"type": "S",
+"lat": 41.26417,
+"lon": -71.56667
+},
+{
+"id": "LIS1008",
+"name": "Smith Cove",
+"type": "H",
+"lat": 41.39658,
+"lon": -72.09592
+},
+{
+"id": "ACT2841",
+"name": "Horton Point, 1.4 miles NNW of",
+"type": "S",
+"lat": 41.105,
+"lon": -72.45667
+},
+{
+"id": "LIS1015",
+"name": "Saybrook Channel",
+"type": "H",
+"lat": 41.2833,
+"lon": -72.34757
+},
+{
+"id": "ACT2546",
+"name": "Robins Island, 0.5 mile south of",
+"type": "S",
+"lat": 40.94967,
+"lon": -72.453
+},
+{
+"id": "ACT2796",
+"name": "Cornfield Point, 1.1 miles south of",
+"type": "S",
+"lat": 41.24417,
+"lon": -72.39
+},
+{
+"id": "ACT2821",
+"name": "Six Mile Reef, 2 miles east of",
+"type": "S",
+"lat": 41.1805,
+"lon": -72.44833
+},
+{
+"id": "ACT2801",
+"name": "Cornfield Point, 1.9 n.mi. SW of",
+"type": "S",
+"lat": 41.24133,
+"lon": -72.42167
+},
+{
+"id": "LIS1014",
+"name": "I-95 Bridge",
+"type": "H",
+"lat": 41.3182,
+"lon": -72.34583
+},
+{
+"id": "ACT2291",
+"name": "4 miles north of",
+"type": "S",
+"lat": 41.3,
+"lon": -71.53333
+},
+{
+"id": "ACT2341",
+"name": "Green Hill Point, 1.1 miles south of",
+"type": "S",
+"lat": 41.34833,
+"lon": -71.59617
+},
+{
+"id": "LIS1017",
+"name": "Six Mile Reef, 2 miles south of, Buoy TE",
+"type": "H",
+"lat": 41.1345,
+"lon": -72.48927
+},
+{
+"id": "LIS1009",
+"name": "Allyn Point",
+"type": "H",
+"lat": 41.44296,
+"lon": -72.0856
+},
+{
+"id": "LIS1018",
+"name": "Six mile Reef, 1 mile south of",
+"type": "H",
+"lat": 41.16835,
+"lon": -72.4994
+},
+{
+"id": "ACT2806",
+"name": "Kelsey Point, 2.1 miles southeast of",
+"type": "S",
+"lat": 41.235,
+"lon": -72.4655
+},
+{
+"id": "ACT2816",
+"name": "Six Mile Reef, 1.5 miles north of",
+"type": "S",
+"lat": 41.21117,
+"lon": -72.48117
+},
+{
+"id": "ACT3536",
+"name": "Shinnecock Inlet",
+"type": "S",
+"lat": 40.843299865722656,
+"lon": -72.47830200195312
+},
+{
+"id": "ACT2281",
+"name": "2.4 miles southwest of",
+"type": "S",
+"lat": 41.33117,
+"lon": -71.51083
+},
+{
+"id": "ACT3531",
+"name": "Ponquogue bridge, Shinnecock Bay",
+"type": "S",
+"lat": 40.845001220703125,
+"lon": -72.50170135498047
+},
+{
+"id": "ACT2811",
+"name": "Kelsey Point, 1 mile south of",
+"type": "S",
+"lat": 41.23333,
+"lon": -72.5
+},
+{
+"id": "ACT2856",
+"name": "Duck Pond Point, 3.2 n.mi. NW of",
+"type": "S",
+"lat": 41.07883,
+"lon": -72.56517
+},
+{
+"id": "ACT2861",
+"name": "Mattituck Inlet, 1 mile northwest of",
+"type": "S",
+"lat": 41.028,
+"lon": -72.57033
+},
+{
+"id": "ACT2266",
+"name": "Harbor of Refuge, south entrance",
+"type": "S",
+"lat": 41.358,
+"lon": -71.49583
+},
+{
+"id": "LIS1019",
+"name": "Six Mile Reef, 1 mile west of",
+"type": "H",
+"lat": 41.17973,
+"lon": -72.55177
+},
+{
+"id": "ACT2276",
+"name": "Pond entrance - Point Judith",
+"type": "S",
+"lat": 41.38333,
+"lon": -71.51667
+},
+{
+"id": "ACT2851",
+"name": "Hammonasset Point, 5 miles south of",
+"type": "S",
+"lat": 41.16333,
+"lon": -72.5695
+},
+{
+"id": "ACT2661",
+"name": "Lower Coal Dock",
+"type": "W",
+"lat": 41.51467,
+"lon": -72.07867
+},
+{
+"id": "ACT2746",
+"name": "Eustasia Island, 0.6 mile ESE of",
+"type": "S",
+"lat": 41.38833,
+"lon": -72.40383
+},
+{
+"id": "ACT2846",
+"name": "Hammonasset Point, 1.2 miles SW of",
+"type": "S",
+"lat": 41.237,
+"lon": -72.56667
+},
+{
+"id": "LIS1020",
+"name": "Roanoke Point, 2 miles NE of",
+"type": "H",
+"lat": 41.00697,
+"lon": -72.66322
+},
+{
+"id": "ACT2751",
+"name": "Eddy Rock Shoal, west of",
+"type": "S",
+"lat": 41.44283,
+"lon": -72.463
+},
+{
+"id": "ACT2876",
+"name": "Roanoke Point, 5.6 miles north of",
+"type": "S",
+"lat": 41.07283,
+"lon": -72.70883
+},
+{
+"id": "ACT2886",
+"name": "Roanoke Point, 2.3 miles NNW of",
+"type": "S",
+"lat": 41.01533,
+"lon": -72.71617
+},
+{
+"id": "ACT2871",
+"name": "Sachem Head  6.2 miles south of",
+"type": "S",
+"lat": 41.1455,
+"lon": -72.705
+},
+{
+"id": "ACT2201",
+"name": "Beavertail Point, 0.8 mile northwest of",
+"type": "S",
+"lat": 41.45833,
+"lon": -71.41167
+},
+{
+"id": "ACT2096",
+"name": "Brenton Point, 1.4 n.mi. southwest of",
+"type": "S",
+"lat": 41.43167,
+"lon": -71.37667
+},
+{
+"id": "ACT2866",
+"name": "Sachem Head, 1 mile SSE of",
+"type": "S",
+"lat": 41.2275,
+"lon": -72.705
+},
+{
+"id": "ACT2101",
+"name": "Castle Hill, west of, East Passage",
+"type": "S",
+"lat": 41.45667,
+"lon": -71.37833
+},
+{
+"id": "ACT2111",
+"name": "Mackerel Cove",
+"type": "W",
+"lat": 41.475,
+"lon": -71.38
+},
+{
+"id": "ACT2211",
+"name": "Dutch Island and Beaver Head, between",
+"type": "S",
+"lat": 41.49667,
+"lon": -71.40333
+},
+{
+"id": "ACT2216",
+"name": "Dutch Island, west of",
+"type": "S",
+"lat": 41.505,
+"lon": -71.41
+},
+{
+"id": "ACT2106",
+"name": "Bull Point, east of",
+"type": "S",
+"lat": 41.48,
+"lon": -71.35
+},
+{
+"id": "ACT2756",
+"name": "Higganum Creek, 0.5 mile ESE of",
+"type": "S",
+"lat": 41.50033,
+"lon": -72.54367
+},
+{
+"id": "ACT2116",
+"name": "Newport Harbor, S and E of Goat Island",
+"type": "W",
+"lat": 41.48333,
+"lon": -71.33333
+},
+{
+"id": "ACT2131",
+"name": "Rose Island, west of",
+"type": "S",
+"lat": 41.49667,
+"lon": -71.35
+},
+{
+"id": "ACT2126",
+"name": "Rose Island, northwest of",
+"type": "S",
+"lat": 41.50667,
+"lon": -71.35167
+},
+{
+"id": "ACT2226",
+"name": "Wickford Harbor",
+"type": "W",
+"lat": 41.56667,
+"lon": -71.43333
+},
+{
+"id": "ACT2901",
+"name": "Herod Point, 6.5 miles north of",
+"type": "S",
+"lat": 41.0775,
+"lon": -72.83
+},
+{
+"id": "ACT2121",
+"name": "Rose Island, northeast of",
+"type": "S",
+"lat": 41.50333,
+"lon": -71.33167
+},
+{
+"id": "ACT2906",
+"name": "Herod Point, 2.8 miles north of",
+"type": "S",
+"lat": 41.01617,
+"lon": -72.83217
+},
+{
+"id": "LIS1021",
+"name": "Branford Reef, 5.0 miles south of",
+"type": "H",
+"lat": 41.14443,
+"lon": -72.82798
+},
+{
+"id": "ACT2141",
+"name": "Gould Island, west of",
+"type": "S",
+"lat": 41.53167,
+"lon": -71.35833
+},
+{
+"id": "ACT2136",
+"name": "Gould Island, southeast of",
+"type": "S",
+"lat": 41.525,
+"lon": -71.33667
+},
+{
+"id": "ACT2891",
+"name": "Branford Reef, 1.5 miles southwest of",
+"type": "S",
+"lat": 41.2095,
+"lon": -72.8305
+},
+{
+"id": "nb0301",
+"name": "Quonset Point",
+"type": "H",
+"lat": 41.5834,
+"lon": -71.3957
+},
+{
+"id": "ACT2151",
+"name": "Conanicut Point, ENE of",
+"type": "S",
+"lat": 41.575,
+"lon": -71.34167
+},
+{
+"id": "ACT2071",
+"name": "Black Point, SW of, Sakonnet River",
+"type": "S",
+"lat": 41.50667,
+"lon": -71.22
+},
+{
+"id": "ACT2146",
+"name": "Dyer Island-Carrs Point (between)",
+"type": "S",
+"lat": 41.575,
+"lon": -71.29667
+},
+{
+"id": "ACT2156",
+"name": "Dyer Island, west of",
+"type": "S",
+"lat": 41.58667,
+"lon": -71.30833
+},
+{
+"id": "ACT2761",
+"name": "Wilcox Island Park, east of",
+"type": "S",
+"lat": 41.57217,
+"lon": -72.648
+}
+],
+"tide": [
+{
+"id": "8510560",
+"name": "Montauk, Fort Pond Bay",
+"type": "R",
+"lat": 41.0483333,
+"lon": -71.9594444
+},
+{
+"id": "8510448",
+"name": "Lake Montauk",
+"type": "R",
+"lat": 41.0733,
+"lon": -71.935
+},
+{
+"id": "8510502",
+"name": "Montauk Harbor entrance",
+"type": "S",
+"lat": 41.075,
+"lon": -71.9367
+},
+{
+"id": "8511171",
+"name": "Threemile Harbor entrance, Gardiners Bay",
+"type": "S",
+"lat": 41.035,
+"lon": -72.19
+},
+{
+"id": "8510884",
+"name": "Little Gull Island",
+"type": "S",
+"lat": 41.2067,
+"lon": -72.1017
+},
+{
+"id": "8510719",
+"name": "Silver Eel Pond, Fishers Island, N.Y.",
+"type": "R",
+"lat": 41.2567,
+"lon": -72.03
+},
+{
+"id": "8511236",
+"name": "Plum Gut Harbor, Plum Island",
+"type": "R",
+"lat": 41.1717,
+"lon": -72.205
+},
+{
+"id": "8511629",
+"name": "Sag Harbor",
+"type": "R",
+"lat": 41.0033,
+"lon": -72.2967
+},
+{
+"id": "8458694",
+"name": "Watch Hill Point",
+"type": "S",
+"lat": 41.305,
+"lon": -71.86
+},
+{
+"id": "8511671",
+"name": "Orient",
+"type": "R",
+"lat": 41.1367,
+"lon": -72.3067
+},
+{
+"id": "8511779",
+"name": "Noyack Bay",
+"type": "S",
+"lat": 40.995,
+"lon": -72.3317
+},
+{
+"id": "8459681",
+"name": "Southwest Point, Block Island",
+"type": "R",
+"lat": 41.1633,
+"lon": -71.61
+},
+{
+"id": "8460751",
+"name": "WEST MYSTIC, MYSTIC RIVER",
+"type": "R",
+"lat": 41.343299865722656,
+"lon": -71.9749984741211
+},
+{
+"id": "8511907",
+"name": "Greenport",
+"type": "R",
+"lat": 41.101,
+"lon": -72.36116666666666
+},
+{
+"id": "8458022",
+"name": "Weekapaug Point, Block Island Sound",
+"type": "R",
+"lat": 41.3283,
+"lon": -71.7617
+},
+{
+"id": "8459338",
+"name": "Block Island (Old Harbor)",
+"type": "R",
+"lat": 41.1733,
+"lon": -71.5567
+},
+{
+"id": "8461925",
+"name": "Niantic, Niantic River",
+"type": "S",
+"lat": 41.325,
+"lon": -72.1867
+},
+{
+"id": "8512053",
+"name": "Hashamomuck Beach",
+"type": "S",
+"lat": 41.095,
+"lon": -72.3983
+},
+{
+"id": "8512114",
+"name": "Southold",
+"type": "S",
+"lat": 41.06,
+"lon": -72.4133
+},
+{
+"id": "8461490",
+"name": "NEW LONDON, State Pier",
+"type": "R",
+"lat": 41.371667,
+"lon": -72.095556
+},
+{
+"id": "8455189",
+"name": "Westerly, Pawcatuck River",
+"type": "S",
+"lat": 41.3817,
+"lon": -71.8317
+},
+{
+"id": "8462723",
+"name": "Saybrook Jetty",
+"type": "S",
+"lat": 41.2633,
+"lon": -72.3433
+},
+{
+"id": "8462752",
+"name": "Saybrook Point",
+"type": "S",
+"lat": 41.2833,
+"lon": -72.35
+},
+{
+"id": "8512328",
+"name": "New Suffolk",
+"type": "S",
+"lat": 40.9917,
+"lon": -72.4717
+},
+{
+"id": "8461467",
+"name": "Yale boathouse",
+"type": "S",
+"lat": 41.43,
+"lon": -72.0933
+},
+{
+"id": "8462764",
+"name": "Lyme, highway bridge",
+"type": "S",
+"lat": 41.3217,
+"lon": -72.35
+},
+{
+"id": "8512354",
+"name": "Shinnecock Inlet (ocean)",
+"type": "R",
+"lat": 40.8367,
+"lon": -72.48
+},
+{
+"id": "8462925",
+"name": "Essex",
+"type": "S",
+"lat": 41.3483,
+"lon": -72.385
+},
+{
+"id": "8512451",
+"name": "Ponquoque Point",
+"type": "R",
+"lat": 40.85,
+"lon": -72.5033
+},
+{
+"id": "8463409",
+"name": "Westbrook, Duck Island Roads",
+"type": "S",
+"lat": 41.2733,
+"lon": -72.475
+},
+{
+"id": "8512668",
+"name": "Mattituck Inlet",
+"type": "R",
+"lat": 41.01499938964844,
+"lon": -72.56169891357422
+},
+{
+"id": "8455083",
+"name": "Point Judith, Harbor of Refuge",
+"type": "R",
+"lat": 41.3633,
+"lon": -71.49
+},
+{
+"id": "8512735",
+"name": "South Jamesport",
+"type": "R",
+"lat": 40.935,
+"lon": -72.5817
+},
+{
+"id": "8463701",
+"name": "Clinton Harbor",
+"type": "R",
+"lat": 41.2683,
+"lon": -72.5317
+},
+{
+"id": "8461392",
+"name": "Norwich",
+"type": "S",
+"lat": 41.5233,
+"lon": -72.0783
+},
+{
+"id": "8512671",
+"name": "Shinnecock Bay entrance",
+"type": "S",
+"lat": 40.82,
+"lon": -72.5617
+},
+{
+"id": "8512987",
+"name": "Northville",
+"type": "R",
+"lat": 40.9817,
+"lon": -72.645
+},
+{
+"id": "8463155",
+"name": "Hadlyme",
+"type": "S",
+"lat": 41.42,
+"lon": -72.4283
+},
+{
+"id": "8512769",
+"name": "Shinnecock Yacht Club, Penniman Creek",
+"type": "R",
+"lat": 40.81855555555556,
+"lon": -72.58661111111111
+},
+{
+"id": "8464041",
+"name": "Madison",
+"type": "S",
+"lat": 41.27,
+"lon": -72.59
+},
+{
+"id": "8454658",
+"name": "Narragansett Pier",
+"type": "S",
+"lat": 41.4217,
+"lon": -71.455
+},
+{
+"id": "8463348",
+"name": "Tylerville",
+"type": "S",
+"lat": 41.4517,
+"lon": -72.465
+},
+{
+"id": "8454341",
+"name": "Watson Pier, Boston Neck",
+"type": "S",
+"lat": 41.46,
+"lon": -71.4283
+},
+{
+"id": "8464445",
+"name": "Guilford Harbor",
+"type": "S",
+"lat": 41.2717,
+"lon": -72.6667
+},
+{
+"id": "8453999",
+"name": "Beavertail Point",
+"type": "S",
+"lat": 41.4517,
+"lon": -71.4017
+},
+{
+"id": "8464687",
+"name": "Sachem Head",
+"type": "S",
+"lat": 41.245,
+"lon": -72.7083
+},
+{
+"id": "8463582",
+"name": "Haddam",
+"type": "S",
+"lat": 41.4817,
+"lon": -72.5067
+},
+{
+"id": "8453201",
+"name": "Castle Hill",
+"type": "S",
+"lat": 41.4633,
+"lon": -71.3617
+},
+{
+"id": "8453742",
+"name": "West Jamestown, Dutch Island Harbor",
+"type": "R",
+"lat": 41.4967,
+"lon": -71.3867
+},
+{
+"id": "8463836",
+"name": "Higganum Creek",
+"type": "S",
+"lat": 41.5033,
+"lon": -72.5533
+},
+{
+"id": "8513388",
+"name": "Moriches Coast Guard Station",
+"type": "R",
+"lat": 40.7867,
+"lon": -72.75
+},
+{
+"id": "8454538",
+"name": "Wickford",
+"type": "R",
+"lat": 41.5717,
+"lon": -71.445
+},
+{
+"id": "8513398",
+"name": "Moriches Inlet",
+"type": "R",
+"lat": 40.76441666666667,
+"lon": -72.75597222222223
+},
+{
+"id": "8452660",
+"name": "NEWPORT",
+"type": "R",
+"lat": 41.5043333,
+"lon": -71.3261389
+},
+{
+"id": "8463827",
+"name": "Maromas",
+"type": "S",
+"lat": 41.5417,
+"lon": -72.5517
+},
+{
+"id": "8454049",
+"name": "Quonset Point",
+"type": "R",
+"lat": 41.58679962158203,
+"lon": -71.41100311279297
+},
+{
+"id": "8465233",
+"name": "Branford, Branford River",
+"type": "S",
+"lat": 41.2617,
+"lon": -72.8183
+},
+{
+"id": "8453465",
+"name": "Conanicut Point",
+"type": "S",
+"lat": 41.5733,
+"lon": -71.3717
+},
+{
+"id": "8451351",
+"name": "Sachuest, Flint Point",
+"type": "S",
+"lat": 41.4867,
+"lon": -71.2383
+},
+{
+"id": "8452555",
+"name": "Prudence Island, (south end)",
+"type": "S",
+"lat": 41.58,
+"lon": -71.3217
+},
+{
+"id": "8464336",
+"name": "Middletown",
+"type": "S",
+"lat": 41.56,
+"lon": -72.645
+},
+{
+"id": "8451301",
+"name": "The Glen",
+"type": "S",
+"lat": 41.5583,
+"lon": -71.2367
+},
+{
+"id": "8513825",
+"name": "Smith Point Bridge, Narrow Bay",
+"type": "R",
+"lat": 40.7383,
+"lon": -72.8683
+}
+]
+}

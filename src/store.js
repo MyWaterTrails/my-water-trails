@@ -57,7 +57,7 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, tfail: {}, wxfail: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, waterE: null, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg2', null),
@@ -455,7 +455,7 @@ export async function loadOnce() {
     loadHarborModel(),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
     loadWindObs(),
-    noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
+    noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w || false; }).catch(() => { S.water = false; }),
     loadAlerts(),
     loadCoastGuard(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
@@ -555,7 +555,20 @@ setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }
 /** Current stations on the same water as p, nearest first: never one across land, such as a Hudson station for the Harlem River (MWT-042).
  *  One that NOAA lists as weak and variable counts too: where it is the nearest, there is no prediction, and a farther one never stands in. */
 export const stationsNear = (p) => sameWater(S.cst, p);
-export const nearestTide = (p) => (S.tst || []).map((s) => ({ s, d: nm(p, s) })).sort((a, b) => a.d - b.d)[0] || null;
+const TIDE_NM = 15; // farther than this a tide station says nothing about the water in view, so none is given (Dec 29: at Montauk the app showed one 57 miles off)
+export const nearestTide = (p) => (S.tst || []).map((s) => ({ s, d: nm(p, s) })).filter((x) => x.d <= TIDE_NM).sort((a, b) => a.d - b.d)[0] || null;
+/** Whether New York's own measurements are about this water: The Battery's wind and temperatures, and the wave buoy off the harbor. Within 55 nautical
+ *  miles of The Battery is all the water the app covered before Montauk. Beyond it they are left out, never shown as if they were local. */
+export const nyWater = (p) => nm(p, BATTERY) <= 55;
+const BATTERY = { lat: 40.7006, lon: -74.0142 };
+const MONTAUK = { lat: 41.0483, lon: -71.9594 }; let waterEAt = 0;
+/** Water temperature, measured: New York's in New York, Montauk's own station near Montauk, asked for once someone looks there. false: none near. */
+export function waterTempFor(p) {
+  if (nyWater(p)) return S.water;
+  if (nm(p, MONTAUK) > TIDE_NM) return false;
+  if (Date.now() - waterEAt > 10 * 60e3) { waterEAt = Date.now(); noaa.waterTemp(['8510560']).then((w) => { S.waterE = w || false; }).catch(() => { S.waterE = false; }).then(emit); }
+  return S.waterE;
+}
 /** The station whose events drive the Slack chip and tidal charts for the current location, and its distance: the nearest on the same water,
  *  as the arrow on the map beside it (owner, Dec 29: "Launches pull data from the nearest data station or defined area"). */
 export function stationFor(p = loc()) {

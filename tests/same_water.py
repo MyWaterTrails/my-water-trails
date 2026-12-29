@@ -25,4 +25,4 @@ async def main():
             good = same and n['label'].startswith(name) and n['d'] < 100; bad += not good; print('PASS' if good else 'FAIL', name, '| sheet:', r['title'], '·', r['tile'], '| arrow:', n['label'], n['text'], round(n['d']), 'px from the middle', flush=True)
         await b.close()
     print(bad, 'of', len(WATERS), 'differ'); return bad
-sys.exit(bool(asyncio.run(main())))
+if __name__ == '__main__': sys.exit(bool(asyncio.run(main())))
