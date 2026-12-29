@@ -17,6 +17,9 @@ jobs:
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install --with-deps chromium
       - run: |
-          git fetch --depth 1 origin eca2263bbd9cf50030129866aa3121e0f3b78136 && git show eca2263bbd9cf50030129866aa3121e0f3b78136:index.html > before.html
-          git fetch --depth 1 origin d826718024985a9513a6cb1dfe62661a02056ae2 && git show d826718024985a9513a6cb1dfe62661a02056ae2:index.html > after.html
-          python tests/land_pictures.py before.html after.html
+          curl --fail --location --retry 3 --max-time 120 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' -o "$RUNNER_TEMP/chart.pmtiles"
+          echo "MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles" >> "$GITHUB_ENV"
+      - run: |
+          cp index.html after.html; git fetch --depth 1 origin eca2263bbd9cf50030129866aa3121e0f3b78136 && git show eca2263bbd9cf50030129866aa3121e0f3b78136:index.html > before.html
+          python -u tests/land_taps.py standard > std.log 2>&1 & python -u tests/land_taps.py chart > chart.log 2>&1 & python -u tests/land_pictures.py before.html after.html > pic.log 2>&1 & wait
+          grep -v PICTURE std.log; echo =====; grep -v PICTURE chart.log; cat pic.log
