@@ -21,7 +21,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
-  <div class="locrow"><div class="nm"><h1><button class="placebtn" id="loc-open" aria-haspopup="dialog"><span id="loc-name"></span>${I.down}</button><span id="loc-ask" hidden>Where are you paddling?</span></h1><p id="loc-sub"></p></div></div>
+  <div class="locrow"><div class="nm"><h1 id="loc-h" tabindex="-1"><span id="loc-name"></span><span id="loc-ask" hidden>Where are you paddling?</span></h1><p id="loc-sub"></p></div></div>
   <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output><span id="t-place"></span><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
@@ -35,7 +35,6 @@ export function initDock(actions) {
   $('#ask-loc').onclick = () => actions.locate(askBusy); $('#ask-enter').onclick = () => actions.choosePlace();
   $('#t-now').onclick = () => { stopPlay(); set({ t: null, exact: false, day: 0 }); };
   $('#t-date').onclick = () => actions.openDate();
-  $('#loc-open').onclick = () => actions.choosePlace();
   $('#play').onclick = () => (playTimer ? stopPlay() : startPlay());
   for (const b of d.querySelectorAll('[data-go]')) b.onclick = () => actions.expandTo(b.dataset.go);
   const range = $('#t-range');
@@ -84,8 +83,8 @@ function askBusy(on) {
 export function renderDock() {
   const p = loc(), T = viewT(), ask = asking();
   // no place chosen: the question and two ways to answer, in the room the name and the readings have (owner, Dec 28)
-  $('#loc-open').hidden = ask; $('#loc-ask').hidden = !ask; $('#readings').hidden = ask; $('#asks').hidden = !ask;
-  $('#loc-name').textContent = p.name; $('#loc-open').setAttribute('aria-label', `${p.name}, choose another place`); $('#t-place').textContent = ask ? '' : p.name; $('#loc-sub').textContent = ask ? 'Choose a place to see its current, wind and tide.' : subOf(p);
+  $('#loc-name').hidden = ask; $('#loc-ask').hidden = !ask; $('#readings').hidden = ask; $('#asks').hidden = !ask;
+  $('#loc-name').textContent = p.name; $('#t-place').textContent = ask ? '' : p.name; $('#loc-sub').textContent = ask ? 'Choose a place to see its current, wind and tide.' : subOf(p);
   // time row: live time label, date button, Now
   const now = S.t == null && S.day === 0, ex = S.exact && EV_NAME[S.exact];
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);

@@ -126,7 +126,7 @@ export function initMap(status, fails = 0) {
   map.on('moveend', () => { handlers.moved && handlers.moved(); viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
   map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
-  map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
+  map.on('click', (e) => { if (!e.originalEvent.__mk) tapped(e.lngLat); }); map.on('movestart', () => clearTimeout(tapT));
 }
 
 /** Load the shown day's predictions for current stations in view, nearest the center first, 30 at a time. `more` goes on with
@@ -199,6 +199,35 @@ function middleWater() {
   }
   return null;
 }
+/** What a tap means (owner, Dec 28: Downtown Brooklyn read "Upper New York Bay"). On open water it is that very spot, under a bridge too. On land or a
+ *  pier by the shore it is the nearest open water you can see, within a finger's width of the tap (TAP_PX) but never less than 150 m or more
+ *  than 500 m away. Farther inland, or on a park's lake, it is no water at all: null. A tap made before the street map is there waits for it. */
+const TAP_PX = 24, TAP_M = [150, 500], TAP_WAIT = 8000;
+let tapT = 0;
+function tapped(at, t0 = Date.now()) {
+  clearTimeout(tapT);
+  if ((!streetDrawn() || stale) && Date.now() - t0 < TAP_WAIT) { tapT = setTimeout(() => tapped(at, t0), 150); return; }
+  handlers.water && handlers.water(tapWater(at));
+}
+function tapWater(at) {
+  const here = { lat: at.lat, lon: at.lng }, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+  const wet = waterMask(W, H, openWater()); if (!wet || !anyStreet()) return here; // no street map to say where the shore is
+  const top = [...landIds(), ...(map.getStyle().layers || []).filter((l) => /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id)]; // piers and docks, as either map draws them
+  const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).length);
+  const q = map.project(at); if (open(q.x, q.y)) return here;
+  const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
+  const far = Math.min(TAP_M[1], Math.max(TAP_M[0], TAP_PX * mpp)) / mpp;
+  let edge = null, end = far; // the first water met, kept unless there is some with room around it just beyond
+  for (let r = 2; r <= end; r += 2) for (let k = 0, n = Math.max(12, Math.round(r)); k < n; k++) {
+    const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a);
+    if (x < left + 6 || y < 6 || x > W - 6 || y > low - 6 || !open(x, y)) continue;
+    const roomy = [[5, 0], [-5, 0], [0, 5], [0, -5]].every(([i, j]) => open(x + i, y + j)), g = map.unproject([x, y]), pt = { lat: g.lat, lon: g.lng };
+    if (roomy) return pt; if (!edge) { edge = pt; end = Math.min(far, r + 10); }
+  }
+  return edge;
+}
+/** Whether any of the street map came at all: with none of it, every spot would look like land. */
+const anyStreet = () => { try { return ['water', 'transportation', 'landcover', 'landuse'].some((l) => map.querySourceFeatures('openmaptiles', { sourceLayer: l }).length); } catch (e) { return false; } };
 function drawNow() { due = streetDrawn() ? 0 : 1; // arrows near the shore are still to come
   clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
 

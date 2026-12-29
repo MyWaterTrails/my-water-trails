@@ -431,6 +431,7 @@ function nameWater(pt) {
 }
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
+  if (!pt) return; // well inland: nothing is selected, and the sheet stays as it was
   // Named by place, not by station (decision, Dec 18): a launch or landing within 0.3 nmi ("Off Valentino Pier"), else the water's own
   // name. The coordinates always sit on the second line.
   const near = nearWater(pt), name = near && near.d <= 0.3 ? 'Off ' + near.x.name : waterName(pt, near);

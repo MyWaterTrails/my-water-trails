@@ -2,7 +2,7 @@ name: Current arrow and chart depth pictures (live map)
 
 on:
   pull_request:
-    paths: ['tests/live.py', 'tests/sheet_follows.py', 'src/main.js', 'src/ui/dock.js', 'tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', 'src/store.js', 'src/day.js', 'src/reading.js', 'src/ui/map.js', 'src/data/noaa.js', 'src/data/model.js', '.github/workflows/arrow-pictures.yml']
+    paths: ['tests/live.py', 'tests/sheet_follows.py', 'tests/land_taps.py', 'src/main.js', 'src/ui/dock.js', 'tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', 'src/store.js', 'src/day.js', 'src/reading.js', 'src/ui/map.js', 'src/data/noaa.js', 'src/data/model.js', '.github/workflows/arrow-pictures.yml']
   workflow_dispatch:
     inputs:
       only:
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["intro_live", "arrow_places", "arrow_land standard 0/4", "arrow_land standard 1/4", "arrow_land standard 2/4", "arrow_land standard 3/4", "arrow_land chart 0/4", "arrow_land chart 1/4", "arrow_land chart 2/4", "arrow_land chart 3/4", "arrow_land slow", "start_view", "sheet_follows standard", "sheet_follows chart", "chart_depth_places", "chart_no_depth", "chart_no_depth shapes", "badge_zooms phone", "badge_zooms desktop", "station_check", "day_arrows", "noaa_direction_test"]') }}
+        check: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["intro_live", "arrow_places", "arrow_land standard 0/4", "arrow_land standard 1/4", "arrow_land standard 2/4", "arrow_land standard 3/4", "arrow_land chart 0/4", "arrow_land chart 1/4", "arrow_land chart 2/4", "arrow_land chart 3/4", "arrow_land slow", "start_view", "sheet_follows standard", "sheet_follows chart", "land_taps standard", "land_taps chart", "chart_depth_places", "chart_no_depth", "chart_no_depth shapes", "badge_zooms phone", "badge_zooms desktop", "station_check", "day_arrows", "noaa_direction_test"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
