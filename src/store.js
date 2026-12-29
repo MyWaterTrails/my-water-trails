@@ -51,7 +51,6 @@ export const S = {
   layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers4', {}) },
   base: ['standard', 'satellite', 'chart'].includes(lsGet('mwt14-base', 'standard')) ? lsGet('mwt14-base', 'standard') : 'standard', // map selection in Layers (approved, Dec 21)
   place: null, // open place overlay
-  measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
   cgone: {}, // current stations that failed after a retry, with the day that failed (harbor model stands in on that day)
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
@@ -68,7 +67,7 @@ export function setRef(ref) {
   const first = asking();
   // until now the bell's list was the one for all the app's waters: keep it for the water in view, so its count does not blink
   if (bellPlace() === HARBOR && Array.isArray(S.alerts)) S.near.app = { list: S.alerts, at: S.alertsAt, missed: S.alertsMissed, tried: alertsTried };
-  set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  set({ ref, focus: null, view: null, unseen: false, place: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
 const subs = new Set();

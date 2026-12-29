@@ -1,6 +1,6 @@
 // MapLibre map: OpenFreeMap basemap restyled to the MWT marine palette, current arrows (Option C), Slack markers,
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
-// (harbor model vectors, a symbol layer) and the straight-line measurement.
+// (harbor model vectors, a symbol layer).
 import { S, emit, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, needsCurrent, awaiting, goneToday, noPredictions, loadState, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
@@ -165,8 +165,6 @@ export function initMap(status, fails = 0) {
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
-    map.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'measure', type: 'line', source: 'measure', paint: { 'line-color': '#B8F35D', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
     addBases();
     renderMap(); loadVisible();
   });
@@ -363,7 +361,7 @@ export function renderMap() {
     upsert(markers.data, o.id, [o.lon, o.lat], () => mk('data', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M6.5 6.5a7.8 7.8 0 0 0 0 11M17.5 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', `NOAA data station ${o.name}: ${kinds}. Latest readings`, () => handlers.data && handlers.data(o)));
   }
   drop(markers.data, keepD);
-  // places: by layer, plus the reference always
+  // places: by layer, plus the picked place always
   const keepP = new Set();
   for (const p of PLACES) {
     const isRef = isPicked(S.ref, p);
@@ -374,14 +372,12 @@ export function renderMap() {
     const el = m.getElement();
     el.classList.toggle('ref', isRef);
     el.querySelector('.lbl').hidden = !isRef && !(S.place && S.place.id === p.id) && map.getZoom() < 14.5;
-    el.setAttribute('aria-label', `${p.name}, ${typeName}${isRef ? ', your reference launch' : ''}`);
+    // the picked place is marked for a screen reader the way the first screen's list marks it, with no words of its own
+    el.setAttribute('aria-label', `${p.name}, ${typeName}`); isRef ? el.setAttribute('aria-current', 'true') : el.removeAttribute('aria-current');
   }
   drop(markers.place, keepP);
   // tapped water point
   syncWaterRing(); syncYou();
-  // measurement
-  const ms = map.getSource('measure');
-  if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
   refreshModelValues();
   // a new selection or place gets its speed at once. While you scrub or play, the same arrows keep theirs, and a speed that
   // would come to cover something moves to another side or is put away; new ones appear when the slider rests

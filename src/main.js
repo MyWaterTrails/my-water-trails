@@ -4,7 +4,7 @@ import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
-import { spotName, refOfPlace, isPicked, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
+import { spotName, refOfPlace, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
@@ -14,13 +14,13 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection, glossaryHTML } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
-import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
+import { $, $$, esc, timeLabel, dateLong, nm, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
+window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), pick: (id) => openRef(refOfPlace(placeById[id])), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
-  returnToRef() { set({ focus: null, view: null, unseen: false, place: null, measure: null }); flyTo(S.ref, mapPad()); },
+  returnToRef() { set({ focus: null, view: null, unseen: false, place: null }); flyTo(S.ref, mapPad()); },
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
     let ev = false; for (const a of Object.values(S.cev)) { const e = a.find((x) => x.t === t); if (e) { ev = e.ty; break; } }
@@ -86,7 +86,7 @@ function renderNotices(always = true) {
 let noticesFrom = null, routed = false;
 function noticesFocus(h) {
   const open = /^notifications(-marine)?$/.test(h), from = noticesFrom;
-  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#ov-measure', '#sheet'].forEach((s) => { $(s).inert = open; });
+  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#sheet'].forEach((s) => { $(s).inert = open; });
   noticesFrom = open ? from || h : null;
   if (routed && open) $('#screen h1').focus({ preventScroll: true });
   if (routed && !open && from && h === 'explore') { const e = from === 'notifications-marine' && $('#m-notices'); (e && e.offsetParent ? e : $('#c-bell')).focus({ preventScroll: true }); }
@@ -257,8 +257,7 @@ function renderLayers() {
     <div class="lcat">Map type</div><div class="bases" role="group" aria-label="Map type">${BASE_OPTS.map(([k, n, th]) => `<button data-base="${k}" aria-pressed="${S.base === k}"><span class="th">${th}</span><span class="bn">${n}</span></button>`).join('')}</div>${S.base === 'chart' && !chartMissing() ? '<p class="note" id="l-chart">Depths in feet at low water (MLLW)</p>' : ''}
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
-    <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
-    ${isChosen(S.ref) ? '<p class="note">Your reference launch always shows.</p>' : ''}`;
+    <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>`;
   const ov = $('#ov-layers');
   ov.querySelector('.x').onclick = () => toggleLayers(false);
   ov.querySelectorAll('[data-layer]').forEach((b) => (b.onclick = () => set({ layers: { ...S.layers, [b.dataset.layer]: !S.layers[b.dataset.layer] } })));
@@ -282,19 +281,16 @@ function renderStation() {
     if (r.air) rows.push(['Air temp', `${Math.round(r.air.f)}°F`, at(r.air.t)]);
     if (r.water) rows.push(['Water temp', `${Math.round(r.water.f)}°F`, at(r.water.t)]);
   }
-  const isTide = (S.tst || []).some((t) => t.id === o.id);
   const kinds = [o.wl && 'Water level', (o.wl || o.met) && 'Weather', o.cur && 'Real-time current meter'].filter(Boolean).join(' · ');
   ov.innerHTML = `<div class="ovh"><h2>${esc(shortName(o.name))}</h2><button class="x" aria-label="Close ${esc(shortName(o.name))}">${I.close}</button></div>
-    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}${isChosen(S.ref) ? ` · ${fmtDist(nm(S.ref, o))} from ${esc(spotName(S.ref))}` : ''}</p>
+    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds}</p>
     ${!r ? '<p class="sub">Loading the latest readings…</p>' : r.error ? '<p class="sub">The latest readings could not be loaded.</p>' : rows.length ? `<table class="obs"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="t">${c}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No reading in the last 3 hours.</p>'}
     <p class="sub" style="margin:8px 0 10px">Actual · Point · NOAA CO-OPS measurements, preliminary and not quality controlled. A missing value is not zero.</p>
-    <div class="acts">${isTide ? '<button class="btn" data-a="tide">Tide Height here</button>' : ''}<button class="btn" data-a="cond">View conditions here</button></div>`;
+    <div class="acts"><button class="btn" data-a="cond">Show conditions</button></div>`;
   ov.hidden = false;
   ov.querySelector('.x').onclick = closePlace;
-  ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
-    const sub = `NOAA data station ${o.id}`;
-    closePlace(); set({ focus: { kind: b.dataset.a === 'tide' ? 'tide' : 'water', id: o.id, name: shortName(o.name), sub, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
-  }));
+  // one button, as on a place card (owner, Dec 29): the sheet it opens has the tide height with everything else
+  ov.querySelector('[data-a=cond]').onclick = () => { closePlace(); set({ focus: { kind: 'water', id: o.id, name: shortName(o.name), sub: `NOAA data station ${o.id}`, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); };
 }
 
 // ---------- place overlay ----------
@@ -304,24 +300,21 @@ function verifyLine(p) {
   const v = VERIFY[p.id];
   return v && /changed|unavailable/i.test(v.status || '') ? `<div class="cond"><b>Changed or unavailable:</b> access may no longer be as described.</div>` : '';
 }
+// One card for everyone, whatever was picked on the first screen (owner, Dec 29): the kind of place, its water and borough,
+// and one button. Nothing here sets a launch or measures from one; Route and Trip get their own flow, designed end to end.
 function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');
-  const tn = placeTypeName(p), isRef = isPicked(S.ref, p), here = S.ref.id === p.id, d = nm(S.ref, p); // here: the readings on the sheet are this launch's
+  const tn = placeTypeName(p);
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.officialName || p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
-    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : here || !isChosen(S.ref) ? '' : ` · ${fmtDist(d)} straight line from ${esc(spotName(S.ref))}`}</p>
+    <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}</p>
     ${verifyLine(p)}
     ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
     ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
-    <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${here || !isChosen(S.ref) ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
+    <div class="acts"><button class="btn" data-a="cond">Show conditions</button></div>`;
   ov.hidden = false; set({ place: p }); lowerForCard();
   ov.querySelector('.x').onclick = closePlace;
-  ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
-    const a = b.dataset.a;
-    if (a === 'ref') { const first = !isChosen(S.ref); closePlace(); setRef(refOfPlace(p)); loadForLoc(); if (first) openAt(S.ref); }
-    if (a === 'cond') { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); }
-    if (a === 'measure') { closePlace(); set({ measure: { to: p } }); showMeasure(p); }
-  }));
+  ov.querySelector('[data-a=cond]').onclick = () => { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); };
   ov.querySelector('.x').focus();
 }
 // On a phone the sheet lowers to its smallest size while a place or station card is open, so the two never overlap,
@@ -333,11 +326,6 @@ function closePlace() {
   $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null });
   if (back && S.sheet === 'map') set({ sheet: back });
   viewSoon();
-}
-function showMeasure(p) {
-  const ov = $('#ov-measure'), d = nm(S.ref, p);
-  ov.innerHTML = `<div class="ovh"><h2>${fmtDist(d)}</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(spotName(S.ref))} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
-  ov.hidden = false; ov.querySelector('.x').onclick = () => { ov.hidden = true; set({ measure: null }); };
 }
 
 // ---------- date dialog: month by month, 12 months ahead (decision, Dec 18). NOAA publishes tide and current
@@ -368,7 +356,7 @@ function openDate(page) {
 // ⓘ on each Explore section (decision, Dec 19): what the numbers are and where they come from; terms in the Glossary.
 const SECTION_INFO = {
   tidal: ['About Tidal Conditions', [
-    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Max Flood and Max Ebb are the strongest predicted flows of the day.',
+    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Max Flood and Max Ebb are the strongest predicted flow of each flood and each ebb.',
     'Predictions come from the tide cycle alone. Wind, river flow and rain can shift the timing and speed on the day.',
     'Between stations, arrows show the NOAA harbor model. Near a station the two can differ in timing.',
     'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
@@ -517,7 +505,7 @@ initSheet((state, vis) => { setPadding(vis); setTimeout(() => getMap() && getMap
 initMap((msg) => { const s = $('#map-status'); s.hidden = !msg; if (msg) s.innerHTML = `<strong>Map unavailable</strong>${esc(msg)}`; });
 route();
 place(S.sheet, false);
-const openRef = (ref) => { closePlace(); toggleLayers(false); $('#ov-measure').hidden = true; setRef(ref); openAt(ref); loadForLoc(); };
+const openRef = (ref) => { closePlace(); toggleLayers(false); setRef(ref); openAt(ref); loadForLoc(); };
 initIntro({ choose: openRef, skip: () => openRef(SKIPPED) });
 openIntro();
 loadStations(); loadOnce();

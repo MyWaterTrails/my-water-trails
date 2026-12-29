@@ -22,7 +22,7 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .ctrl .count{position:absolute;right:-2px;top:-2px;min-width:16px;height:16px;border-radius:8px;background:#153D38;color:#fff;font-size:11px;line-height:16px;font-weight:700}
 #c-compass svg{width:30px;height:30px}
 .ctrl.ret[data-state=at]{color:#8EA1A8;cursor:default;opacity:.75}.ctrl.ret[data-state=at]::before{background:#F7F7F2}
-/* the lines at the top of the map only: the location, layers and distance cards are .ov.top and stack their text */
+/* the lines at the top of the map only: the location and layers cards are .ov.top and stack their text */
 .top:not(.ov){position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 14px);max-width:calc(100% - 80px);z-index:6;display:flex;align-items:center;min-height:36px;padding-left:11px;color:#F3F7F8;font-size:12px;line-height:1.3}
 #net{gap:7px;border-radius:18px;background:#153D38;box-shadow:0 2px 8px #132c3d40}
 #net span{padding:7px 0}
@@ -216,7 +216,10 @@ body[data-sheet=expanded] #nav{display:none}
 .cond{font-size:12px;line-height:1.45;background:#FFF4DC;color:#5C3B00;border-radius:8px;padding:7px 9px;margin:6px 0}
 [data-theme=dark] .cond{background:#3B2F12;color:#F7E2B0}
 .desc{font-size:13px;line-height:1.5;margin:6px 0 10px}
-.acts{display:flex;flex-wrap:wrap;gap:8px}.btn{min-height:44px;padding:0 13px;border-radius:9px;border:1px solid var(--border);background:var(--canvas);color:var(--ink);font-size:13px;font-weight:600}
+/* Buttons side by side share the row equally and stand the same height; one alone spans the card. The outline is strong
+   enough that an outlined button reads as tall as a filled one (owner, Dec 29). */
+.acts{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}.acts .btn{flex:1 1 40%;min-width:0;padding:6px 10px}
+.btn{min-height:44px;padding:0 13px;border-radius:9px;border:1px solid var(--muted);background:var(--canvas);color:var(--ink);font-size:13px;font-weight:600}
 .btn.pri{background:#153D38;color:#fff;border-color:#153D38}
 [data-theme=dark] .btn.pri{background:#B8F35D;color:#153D38;border-color:#B8F35D}
 .lrow{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;border:0;border-top:1px solid var(--border);background:none;text-align:left;padding:6px 0}
