@@ -56,13 +56,14 @@ async def loaded(pg):
 async def skipped_before(b):
     """A later visit with no place chosen: the Brooklyn Bridge current station, with its own readings, no question and no launch marked."""
     ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
+    await pg.add_init_script("try{localStorage.setItem('mwt14-ref','\"pier-4-beach\"')}catch(e){}")  # a launch kept by an older version: it must not come back
     await open_app(pg, 15000, place=False)
     try: await pg.wait_for_function("!/Loading/.test(document.querySelector('#readings').innerText)", timeout=80000)
     except Exception: print('STILL LOADING after 80 s more')
     s, a = await pg.evaluate(SHEET), await pg.evaluate(ASKS); print(s); await shot(pg, 'start-later-visit')
     ok('a later visit with no place chosen opens at the Brooklyn Bridge current station', s['name'] == 'Brooklyn Bridge' and s['sub'] == 'NOAA current station NYH1920' and s['ret'] == 'at' and a['ref'] == 'NYH1920' and not a['asks'], s['sub'])
     ok('with its four readings', all(any(c.isdigit() for c in s[k]) for k in ('current', 'wind', 'tide', 'weather')), ' | '.join(s[k] for k in ('current', 'wind', 'tide', 'weather')))
-    ok('and no launch marked', await pg.evaluate("document.querySelectorAll('.mk.place.ref').length") == 0); await ctx.close()
+    ok('and nothing selected: no launch marked, no ring', await pg.evaluate("document.querySelectorAll('.mk.place.ref,.mk.sel').length") == 0); await ctx.close()
 
 async def main():
     async with async_playwright() as p:

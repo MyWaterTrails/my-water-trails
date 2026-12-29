@@ -315,7 +315,7 @@ function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.r
 export function renderMap() {
   const lk = (S.cst ? S.cst.length : 0) + '|' + dayStart(); if (map && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
-  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus || (S.view || S.ref.kind !== 'station' ? null : S.ref); // the station Skip opens at has its ring, as if tapped
+  const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus; // only what was tapped has a ring: the station the app starts from gives the readings and is not selected (owner, Dec 29)
   // current stations
   const keepC = new Set();
   if (L.currents && S.cst) for (const s of S.cst) {

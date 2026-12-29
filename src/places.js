@@ -1,6 +1,6 @@
-// Choosing where the app starts: the place search, the closest launch to a paddler, and the starting place kept on the phone.
+// Choosing where the app starts: the place search, and the station closest to a paddler.
 // No DOM and no network here, so tests/places_test.mjs can check it alone.
-import { nm } from './util.js';
+import { nm, shortName } from './util.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '');
 const words = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -43,27 +43,30 @@ export function refOfWaterway(w) {
  *  (owner, Dec 28: "Give users the choice"). The map opens on its middle, zoomed out, and the sheet asks where. It is never kept, and no
  *  reading is ever asked for or shown for it. */
 export const HARBOR = { kind: 'harbor', id: 'harbor', name: 'New York City waters', sub: '', lat: 40.70, lon: -73.965, zoom: 10 };
-/** Where Skip opens (owner, Dec 28: "choose a station not a land based location as default such as Brooklyn Bridge"): NOAA's current station
- *  on the water there, with its readings. A later visit with no place chosen opens there too (owner, Dec 28). The app picked it, not the user,
- *  so no launch is marked, it is never kept as their place, and the bell still covers all New York City waters. */
-export const SKIPPED = { kind: 'station', id: 'NYH1920', name: 'Brooklyn Bridge', sub: 'NOAA current station NYH1920', lat: 40.7060, lon: -73.9977 };
-/** Whether the user has chosen a starting place. */
-export const isChosen = (r) => r !== HARBOR && r !== SKIPPED;
+/** A NOAA current station the app starts from by itself: it gives the readings, and nothing is selected (owner, Dec 29: "The nearest station
+ *  provides data but is not selected"), so it has no ring and no launch is marked. */
+export const refOfStation = (s) => ({ kind: 'station', id: s.id, name: shortName(s.name), sub: `NOAA current station ${s.id}`, lat: s.lat, lon: s.lon });
+/** Where Skip opens (owner, Dec 28: "choose a station not a land based location as default such as Brooklyn Bridge"). Every later visit
+ *  opens there too (owner, Dec 28 and 29). The app picked it, not the user, so the bell still covers all New York City waters. */
+export const SKIPPED = refOfStation({ id: 'NYH1920', name: 'Brooklyn Bridge', lat: 40.7060, lon: -73.9977 });
+/** Whether the user has picked a launch, landing or waterway in this visit. It is never brought back on a later one (owner, Dec 29). */
+export const isChosen = (r) => r.kind === 'place' || r.kind === 'waterway';
 /** Zoomed in this far without a place chosen, the sheet follows the water in the middle of the map. */
 export const FOLLOW_ZOOM = 12;
-/** The launch the app found closest to the paddler. They chose their location, not this launch. */
-export const refNearYou = (p) => ({ ...refOfPlace(p), near: true });
-/** Whether this launch or landing is the one the user picked. The launch a whole waterway takes its readings from, and the one closest to
- *  the paddler, are not: they are never marked on the map (owner, Dec 28: "Do not mark a land based marker unless selected by the user"). */
-export const isPicked = (r, p) => r.id === p.id && r.kind !== 'waterway' && !r.near;
-/** The starting place as kept on the phone, and back. Only a name from the app's own list is ever kept, never a position. */
-export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.near ? 'near:' + r.id : r.id);
-export function refFromKey(key, places) {
-  const s = String(key || ''), p = places.find((x) => x.id === s); if (p) return refOfPlace(p);
-  const n = s.startsWith('near:') && places.find((x) => x.id === s.slice(5)); if (n) return refNearYou(n);
-  const w = s.startsWith('waterway:') && waterways(places).find((x) => x.name === s.slice(9));
-  return w ? refOfWaterway(w) : null;
+/** The station nearest a position, of those that have predictions; null while NOAA's list is not in. */
+export const nearestStation = (stations, at, has = () => true) => (stations || []).filter(has).map((s) => ({ s, d: nm(at, s) })).sort((a, b) => a.d - b.d)[0]?.s || null;
+/** Where "Use my location" opens: the nearest station, zoomed so that it and the paddler are both on the map. The map opens on the station,
+ *  never on the paddler, so nothing that is asked for holds their position. Without NOAA's list: the water of the closest launch. */
+export function refNearYou(station, you, launch) {
+  if (!station) return { kind: 'area', id: 'area', name: launch.waterway.split(',')[0], sub: 'Near you', lat: launch.lat, lon: launch.lon };
+  const fits = Math.log2((130 * 78271.5 * Math.cos((you.lat * Math.PI) / 180)) / Math.max(1, nm(you, station) * 1852));
+  return { ...refOfStation(station), sub: 'Nearest NOAA current station', zoom: Math.max(10.5, Math.min(13.6, fits)) };
 }
+/** Whether this launch or landing is the one the user picked. The launch a whole waterway takes its readings from is not: it is never
+ *  marked on the map (owner, Dec 28: "Do not mark a land based marker unless selected by the user"). */
+export const isPicked = (r, p) => r.id === p.id && r.kind === 'place';
+/** A picked place's own row in the search. */
+export const refKey = (r) => (r.kind === 'waterway' ? 'waterway:' + r.name : r.id);
 /** Where distances and "within 5 miles of" are measured from. */
 export const spotName = (r) => r.spot || r.name;
 
