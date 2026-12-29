@@ -1,1 +1,1 @@
-["python -u $CHART/tools/pics.py sound","python -u $CHART/tools/live.py sound","cp $CHART/preview/index.html index.html; cp $CHART/preview/hudson_all.py tests/hudson.py; python -u tests/hudson.py arrows","cp $CHART/preview/index.html index.html; cp $CHART/preview/hudson_all.py tests/hudson.py; python -u tests/hudson.py arrows sound"]
+["python -u $CHART/tools/weak.py","python -u $CHART/tools/live.py sound","python -u $CHART/tools/pics.py sound","cp $CHART/preview/index.html index.html; python -u tests/explore_test.py 393"]
