@@ -1,1 +1,7 @@
-["python -u $CHART/tools/weak.py","python -u $CHART/tools/live.py sound","python -u $CHART/tools/pics.py sound","cp $CHART/preview/index.html index.html; python -u tests/explore_test.py 393"]
+[
+"python -u $CHART/tools/weak.py",
+"python -u $CHART/tools/live.py sound",
+"python -u $CHART/tools/pics.py sound",
+"cp $CHART/preview/index.html index.html; python -u tests/explore_test.py 393",
+"python -u tests/arrow_land.py chart 7/8"
+]
