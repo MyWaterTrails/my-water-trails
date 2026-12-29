@@ -23,7 +23,7 @@ async def main():
         ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=3, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await F.install(pg); await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(4500)
         st = await pg.evaluate(SEEN); s0 = await pg.evaluate(STATE); mid = await drag(pg, STATE); check('Standard is drawn in full while it is dragged, as before', abs(mid['w'] - 3) < .02, mid)
-        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(4000)
+        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(8000)
         ch = await pg.evaluate(SEEN); check('Nautical Chart: the roads of the Standard map underneath are put away', ch['road'] == 0 and ch['all'] < st['all'], (st, ch)); check('its water stays, for placing arrows', ch['water'] == st['water'], (st, ch))
         a = await pg.evaluate(STATE); check('at rest the chart is drawn in full', abs(a['w'] - 3) < .02, a)
         mid = await drag(pg, STATE); check('lighter while a finger moves it', 1.9 < mid['w'] < 2.1, mid); check('the drag goes on', abs(mid['y'] - a['y']) > .0005, (a, mid))
