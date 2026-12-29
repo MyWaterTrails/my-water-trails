@@ -1,5 +1,6 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
-// first visit only. After that the app opens at the last place chosen, or with none chosen where Skip does, and tapping the place's name on the sheet opens the search again.
+// first visit only. After that the app opens at the last place chosen, or with none chosen where Skip does. The place's name on the sheet is plain text: opening the
+// search from it was taken out (owner, Dec 28) until it works as it should, in a change of its own. Until then the search opens only while the sheet asks where.
 // The app never picks a launch (owner, Dec 28: "Give users the choice"): Skip opens at a current station on the water, Brooklyn Bridge.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
 import { S, PLACES, placeCat, placeTypeName, asking, introDone } from '../store.js';
@@ -50,7 +51,7 @@ function back() { stop(); if (step === 'search' && first) show('ask'); else if (
 /** Leaving the question unanswered, with Skip, Escape or the phone's Back button: a current station on the water, not a launch. */
 function skip() { stop(); dlg.close(); act.skip(); }
 function stop() { if (finding) { const f = finding; finding = null; f.stop(); } }
-function choose(ref) { stop(); act.choose(ref); if (dlg.open) dlg.close(); $('#loc-open')?.offsetParent && $('#loc-open').focus({ preventScroll: true, focusVisible: false }); }
+function choose(ref) { stop(); act.choose(ref); if (dlg.open) dlg.close(); const h = $('#loc-h'); if (h.offsetParent) h.focus({ preventScroll: true, focusVisible: false }); } // the place's name, so a screen reader says where the app has opened
 
 async function locate() {
   if (finding) return;

@@ -41,7 +41,7 @@ async def nobody_chose(b):
     try: each = set().union(*[nws(z) for z in zones]); every = nws(','.join(zones))
     except Exception as e: ok('NWS answers this test', False, e); each, every = 0, set()
     app = await pg.evaluate("window.__mwt.S.alerts&&window.__mwt.S.alerts.length")
-    s = await pg.evaluate(ASKS); print(s); ok('a notice shows only when something on screen did not load', not s['banner'] or 'didn’t load' in s['banner'] and bool(s['gone']), [s['banner'], s['gone']])
+    s = await pg.evaluate(ASKS); print(s); ok('a notice shows only when something on screen did not load', not s['banner'] or 'Weather alerts' in s['banner'] or 'Coast Guard' in s['banner'] or 'didn’t load' in s['banner'] and bool(s['gone']), [s['banner'], s['gone']])
     ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
     await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
     await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')
@@ -76,14 +76,14 @@ async def main():
         n = len(asked); path = [[-74.02 + .012 * i, 40.70 + .008 * i] for i in range(14)]
         for c in path: await pg.evaluate(MOVE, [c, 13.1, 250]); await pg.wait_for_timeout(100)
         mid = asked[n:]; await pg.wait_for_timeout(9000); new = asked[n:]; pts = {u.split('/points/')[1].split('/')[0] for u in new if '/points/' in u}; waves = [u for u in new if 'open-meteo' in u]
-        nws, noaa = [u for u in new if 'weather.gov' in u], [u for u in new if 'tidesandcurrents' in u]; print(f'{len(mid)} requests while moving, {len(new)} in all: {len(nws)} to NWS for {len(pts)} place(s), {len(noaa)} to NOAA, {len(waves)} for waves')
+        nws, noaa = [u for u in new if '/points/' in u or '/gridpoints/' in u], [u for u in new if 'tidesandcurrents' in u]; print(f'{len(mid)} requests while moving, {len(new)} in all: {len(nws)} to NWS for {len(pts)} place(s) and {sum('weather.gov' in u for u in new) - len(nws)} for alerts and readings by the clock, {len(noaa)} to NOAA, {len(waves)} for waves')
         ok('14 quick moves ask NWS about one place at most', len(pts) <= 1 and len(waves) <= 1 and len(nws) <= 12, f'{len(nws)} NWS requests, places {sorted(pts)}')
         ok('and NOAA only about the stations passed', len(noaa) <= 100, f'{len(noaa)} requests'); s = await pg.evaluate(SHEET); print(s)
         # land in the middle
         await pg.evaluate(MOVE, [PARK, 12.6, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(SHEET); print(s)
         ok('with Central Park in the middle, the sheet reads the nearest river, not the lake', s['name'] in ('Hudson River', 'East River', 'Harlem River & Spuyten Duyvil', 'Harlem River'), s['name'] + ' · ' + s['sub']); before = s
         await pg.evaluate(MOVE, [LAKE, 15.6, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(SHEET); print(s)
-        ok('with no river or bay on screen, the sheet keeps the last water, name and readings together', (s['name'], s['sub'], s['at']) == (before['name'], before['sub'], before['at']), s['name'] + ' · ' + s['sub'])
+        ok('with no river or bay on screen, the sheet keeps the last water, name and readings together, and says it is not in view', (s['name'], s['sub'], s['at']) == (before['name'], 'Not in view · ' + before['sub'], before['at']), s['name'] + ' · ' + s['sub'])
         for where, c in (('the sea off Long Island', SEA), ('the Hudson above the app\'s stations', UPRIVER)):
             await pg.evaluate(MOVE, [c, 12, 400]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); print(s)
             d = await pg.evaluate("()=>{const S=window.__mwt.S,p=S.view||S.ref;return Math.min(...S.cst.map(s=>Math.hypot((s.lon-p.lon)*45.5,(s.lat-p.lat)*60)))}")

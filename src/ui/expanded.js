@@ -2,7 +2,7 @@
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wxGone, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -54,7 +54,6 @@ export function initExpanded(actions) {
     else if (d.event) actions.inspectEvent(+d.event);
     else if (d.place) actions.openPlace(d.place);
     else if (b.id === 'x-cal') actions.openDate();
-    else if (b.id === 'x-place') actions.choosePlace();
     else if (b.id === 'x-ret') { if (isAway()) actions.returnToRef(); }
     else if (b.id === 'm-info') actions.marineInfo();
     else if (d.info) actions.sectionInfo(d.info);
@@ -82,7 +81,7 @@ export function renderExpanded(force) {
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
   $('#exp').innerHTML = `
     <div class="exp-head">
-      <div class="locrow"><div class="nm"><h1><button class="placebtn" id="x-place" aria-haspopup="dialog" aria-label="${esc(p.name)}, choose another place"><span>${esc(p.name)}</span>${I.down}</button></h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
+      <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
       ${daysHTML()}
     </div>
     <div class="datectx"><strong>${today ? 'Today' : dateLabel(d0)}</strong> · ${tidalOnly() ? 'Tidal predictions only. Weather forecasts reach 7 days.' : 'Local time'}</div>
@@ -179,7 +178,7 @@ function weatherHTML(p, w) {
   const seg = `<div class="seg" role="group" aria-label="Weather conditions display"><button data-group="weather" data-mode="charts" aria-pressed="${S.weatherView === 'charts'}">Chart</button><button data-group="weather" data-mode="list" aria-pressed="${S.weatherView === 'list'}">List</button></div>`;
   const head = `<div class="ghead"><div class="gh"><h2>Weather Conditions</h2><button class="iconbtn" data-info="weather" aria-label="About Weather Conditions">${I.info}</button></div>${tidalOnly() ? '' : seg}</div>`;
   if (tidalOnly()) return head + `<p class="note">NWS forecasts reach 7 days. Wind, weather and precipitation for ${dateLabel(dayStart())} are not published yet.</p>`;
-  if (!w) return head + (S.net.nws === 'error' ? `<p class="note">The NWS forecast could not be loaded.</p><button class="retry" data-retry="nws">Try again</button>` : `<p class="note">Loading the NWS forecast…</p>`);
+  if (!w) return head + (wxGone(p) ? `<p class="note">The NWS forecast could not be loaded.</p><button class="retry" data-retry="nws">Try again</button>` : `<p class="note">Loading the NWS forecast…</p>`);
   const src = `<p class="note">NWS forecast grid ${esc(w.g.cell)} · Forecast · Area · updated ${timeLabel(Date.parse(w.g.updated))} · Wind is named by the direction it comes from.</p>`;
   if (S.weatherView === 'list') return head + acrossHTML(w);
   const tabs = ['wind', 'weather', 'precip'].map((k) => `<button role="tab" data-tab="${k}" aria-selected="${S.atmoTab === k}">${k === 'wind' ? 'Wind' : k === 'weather' ? 'Weather' : 'Precipitation'}</button>`).join('');
@@ -486,7 +485,7 @@ function splitLine(wv, r) {
 function marineLine(p, mz) {
   if (!mz || !mz.zone || !mz.fc) return '';
   const fc = mz.fc, issued = Date.parse(fc.updated), off = Math.round((localMidnight(issued) - dayStart(0)) / DAY);
-  const late = S.day === 0 && new Date().getHours() >= 18; // "Rest of today" is over in the evening, before NWS reissues
+  const late = S.day === 0 && parts(Date.now()).hour >= 18; // "Rest of today" is over in the evening, before NWS reissues
   const rows = (fc.periods || []).map((x) => ({ name: x.name, ...parseMarinePeriod(x.text), ...periodDay(x.name, issued) }))
     .map((r) => ({ ...r, day: r.day == null ? null : r.day + off })).filter((r) => r.day != null && r.day >= S.day && r.waves && !(late && r.day === 0 && !r.night));
   if (!rows.length) return '';

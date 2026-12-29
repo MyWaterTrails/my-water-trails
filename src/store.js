@@ -1,5 +1,6 @@
 // Application state and data loading. UI modules subscribe to 'change' and read state; nothing here touches the DOM.
 import { lsGet, lsSet, localMidnight, HOUR, nm, DAY } from './util.js';
+import { keepUp, toCome } from './day.js';
 import places from './data/places.json';
 // Short display names (src/data/displayNames.json) are In review in the App Copy Matrix: not used until approved.
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
@@ -32,10 +33,11 @@ export const S = {
   you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
+  unseen: false, // true while the sheet follows the map and its place is not on it: no water on screen, or the street map is still to come
   rainNow: {}, // rain Now by place (key: lat,lon to 3 decimals): radar reading and station report (MWT-045)
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
-  day: 0, // 0 = today, up to 14
+  day: 0, // dates from today, counted from `today` below; 0 = today
   tideView: 'charts', weatherView: 'charts', atmoTab: 'wind',
   layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers4', {}) },
   base: ['standard', 'satellite', 'chart'].includes(lsGet('mwt14-base', 'standard')) ? lsGet('mwt14-base', 'standard') : 'standard', // map selection in Layers (approved, Dec 21)
@@ -54,18 +56,25 @@ export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
 export function setRef(ref) {
   const first = asking();
-  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
 const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
-export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
+export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; keepDate(); for (const f of subs) f(S); }); }
 /** For answers that come in by the dozen, such as the current stations in view: they are shown together every fifth of a second, not one
  *  by one. NOAA answers in a tenth of a second; redrawing the whole app after each answer took five times as long (Dec 27). */
 let soon = 0;
 export function emitSoon() { if (!soon) soon = setTimeout(() => { soon = 0; emit(); }, 200); }
-export function set(patch) { Object.assign(S, patch); fit(); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
+/** The date the app counts from, as New York's midnight. It moves on only here, before anything is drawn or picked, and takes the picked date
+ *  and time along (src/day.js), so what is on screen, what a tap means and what is asked of NOAA are always about the same date. */
+let today = localMidnight(Date.now()), ahead = false;
+function keepDate() {
+  const k = keepUp({ today, day: S.day, t: S.t, exact: S.exact, ahead }, Date.now()); if (!k) return;
+  today = k.today; ahead = k.ahead; S.day = k.day; S.t = k.t; S.exact = k.exact;
+}
+export function set(patch) { Object.assign(S, patch); if ('t' in patch) ahead = toCome(S.t, Date.now()); if ('t' in patch || 'day' in patch) keepDate(); fit(); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
 /** What the sheet is about: what you tapped, else the water you are looking at, else the reference, where the map starts. */
 export const loc = () => S.focus || S.view || S.ref;
@@ -79,7 +88,9 @@ export const asking = () => loc() === HARBOR;
 /** With no place there are no detailed conditions, so the sheet has two sizes. */
 function fit() { if (S.sheet === 'expanded' && asking()) S.sheet = 'partial'; }
 fit();
-export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
+export const dayStart = (d = S.day) => localMidnight(today, d);
+/** The other way round: how many dates from today a time falls. */
+export const dayOf = (t) => Math.max(0, Math.round((localMidnight(t) - today) / DAY));
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
 // ---------- network bookkeeping ----------
@@ -223,6 +234,8 @@ export async function ensureWx(p) {
 }
 /** When the forecast shown for a place came, if a newer one could not be loaded and it is over an hour old; else null. */
 export const wxOldSince = (p) => { const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3), w = S.wx[k]; return w && S.wxfail[k] && Date.now() - w.got > HOUR ? w.got : null; };
+/** True when the forecast for a place could not be loaded and there is none to show. */
+export const wxGone = (p) => !wxFor(p) && !!S.wxfail[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || null;
 
 /** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values.
@@ -299,6 +312,9 @@ export function marineAlertsNow(now = Date.now()) {
   const list = alertsNow(now).filter(nws.isMarineAlert), gap = alertsGap(now);
   return S.alerts === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list;
 }
+/** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
+ *  they are there, or still loading. */
+export const alertsOut = (now = Date.now()) => (S.alerts === false ? 'none' : alertsGap(now));
 /** Coast Guard notices for the whole region; the screens pick those near a place. A failed check keeps the last good list,
  *  also saved on the device, and the list says when it was checked: it never turns into "no notices". */
 let cgTried = 0, cgBusy = false;
@@ -433,8 +449,8 @@ export function refreshLive() {
   if (now - windTried >= WIND_EVERY) loadWindObs();
   if (now - cgTried >= CG_EVERY) loadCoastGuard();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshIfStale(); refreshLive(); } });
-addEventListener('pageshow', (e) => { if (e.persisted) { refreshIfStale(); refreshLive(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepDate(); refreshIfStale(); refreshLive(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { keepDate(); refreshIfStale(); refreshLive(); } });
 setInterval(refreshLive, 30e3);
 setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale(); }, 10 * 60e3);
 // the radar updates every 2 minutes, so rain Now is read again every 2 minutes while the app is open (MWT-045)

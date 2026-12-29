@@ -1,11 +1,10 @@
 // Area readings for the inspected location at time T. Each value carries how it was produced (Actual, Predicted,
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
-import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, goneToday, dayStart } from './store.js';
+import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, wxGone, goneToday, noPredictions, dayStart } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
 import { nm, fmtDist, floorHour, HOUR } from './util.js';
-import { noPredictions } from './store.js';
 
 export function currentReading(T, p = loc()) {
   const st = primaryStation(p), pr = st && pred(st);
@@ -38,7 +37,7 @@ export function tideReading(T, p = loc()) {
 
 export function wxReading(T, p = loc()) {
   const w = wxFor(p);
-  if (!w) { const failed = !!S.wxfail[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)]; return { failed, loading: !failed }; }
+  if (!w) { const failed = wxGone(p); return { failed, loading: !failed }; }
   const h = floorHour(T), g = w.g;
   const text = (w.text || []).filter((x) => x.t <= h).pop() || null;
   return {
