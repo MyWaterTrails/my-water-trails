@@ -754,7 +754,8 @@ export function waterNames(pt) {
   if (!map) return out;
   const st = map.getStyle() || {}, src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
   if (!src) return out;
-  const aside = (name, d) => pt.lat > 40.95 && / (creek|brook|kill|pond|lake)$/i.test(name) && d > 0.15; // up the Hudson the street map names many creeks and ponds beside it: each names only its own water
+  // up the Hudson the street map names many creeks, ponds and side rivers: each names only its own water, not the river it runs into
+  const upriver = pt.lat > 40.95 && pt.lon < -73.8, aside = (name, d) => upriver && d > 0.15 && !/^hudson river|^tappan zee| bay$/i.test(name);
   let feats = [];
   try { feats = map.querySourceFeatures(src, { sourceLayer: 'water_name' }); } catch (e) { return out; }
   for (const f of feats) {

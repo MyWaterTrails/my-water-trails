@@ -69,10 +69,12 @@ async def names():
     bad = []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg)
-        for lat, lon, w in RIVER[::2]:
+        for lat, lon, w in RIVER[int((sys.argv + ['0'])[2])::4]:  # names 0 to names 3: four parts that can run side by side
             for side in (0, -.6, .6):
-                await pg.evaluate("c=>window.__mwt.getMap().easeTo({center:c,zoom:12.5,duration:100},{originalEvent:{}})", [lon + side * w, lat]); await pg.wait_for_timeout(1800)
-                n = await pg.evaluate("[document.querySelector('#loc-name').innerText,document.querySelector('#loc-sub').innerText]"); print(lat, side, n)
+                await pg.evaluate("c=>window.__mwt.getMap().easeTo({center:c,zoom:12.5,duration:100},{originalEvent:{}})", [lon + side * w, lat]); await pg.wait_for_timeout(1500)
+                try: await pg.wait_for_function("window.__mwt.getMap().areTilesLoaded()", timeout=9000)
+                except Exception: pass
+                await pg.wait_for_timeout(900); n = await pg.evaluate("[document.querySelector('#loc-name').innerText,document.querySelector('#loc-sub').innerText]"); print(lat, side, n)
                 if n[0] not in ('Hudson River', 'Haverstraw Bay', 'Tappan Zee', 'Peekskill Bay', 'Newburgh Bay', 'Cornwall Bay', 'Croton Bay'): bad.append((lat, side, n))
         await b.close()
     print(len(bad), 'wrong', bad); return bool(bad)
