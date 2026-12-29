@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, loadState, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { CHART_THUMB } from './ui/thumbs.js';
@@ -476,7 +476,7 @@ on(() => {
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
   loadForLoc();
-  const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
+  const st = primaryStation(); if (st && S.cev[st.id] === undefined && !loadState('c', st.id, dayStart())) ensureCurrent(st, dayStart()); // asked once: ensureCurrent asks again itself, after a wait
   renderDock(); renderNet(); renderExpanded(); renderMap(); applyBase();
   const ret = $('#c-ret'), away = isAway();
   ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
