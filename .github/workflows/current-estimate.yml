@@ -12,7 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_pictures.py before ../before.html'}
           - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_pictures.py after ../look/preview/index.html'}
     steps:
       - uses: actions/checkout@v4
