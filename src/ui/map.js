@@ -769,7 +769,7 @@ export function waterNames(pt) {
     const p = f.properties || {}, name = p['name:en'] || p['name:latin'] || p.name; if (!name || p.class !== 'river') continue;
     for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) for (let i = 1; i < line.length; i++) {
       const ax = (line[i - 1][0] - pt.lon) * kx, ay = (line[i - 1][1] - pt.lat) * ky, bx = (line[i][0] - pt.lon) * kx - ax, by = (line[i][1] - pt.lat) * ky - ay, t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1))), d = Math.hypot(ax + t * bx, ay + t * by);
-      if (d <= 1 && (!out.river || d < out.river.d)) out.river = { name, d };
+      if (d <= (/ (creek|brook)$/i.test(name) ? 0.1 : 1) && (!out.river || d < out.river.d)) out.river = { name, d }; // a creek names only its own water, not the bay it runs into
     }
   }
   return out;
