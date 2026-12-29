@@ -2,7 +2,7 @@
 NOAA and NWS. On Dec 28 the sheet kept Dyckman Street's readings while the map showed Alpine: the street map files that stretch as a lake."""
 import asyncio, sys
 sys.path.insert(0, 'tests')
-from live import open_app
+from live import open_app, serve_chart
 from playwright.async_api import async_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'standard'
 STOPS = [('Dyckman Street', -73.9400, 40.8700), ('Spuyten Duyvil', -73.9290, 40.8850), ('Riverdale', -73.9185, 40.9040), ('Yonkers', -73.9095, 40.9350), ('Alpine', -73.9070, 40.9500), ('north of Alpine', -73.9000, 40.9700), ('where the lake ends', -73.8970, 40.9850), ('Hastings', -73.8940, 40.9950), ('Tappan Zee', -73.8850, 41.0650)]
@@ -23,7 +23,9 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         async def fresh():
             ctx = await b.new_context(viewport={'width': 402, 'height': 720}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page()
-            await open_app(pg, 9000); await pg.evaluate("(b)=>window.__mwt.set({sheet:'partial',base:b})", BASE); await pg.wait_for_timeout(3000); return pg
+            if BASE == 'chart': await serve_chart(pg)
+            await open_app(pg, 9000); await pg.evaluate("(b)=>window.__mwt.set({sheet:'partial',base:b})", BASE); await pg.wait_for_timeout(4000)
+            ok(f'the map is drawn as {BASE}', await pg.evaluate("window.__mwt.S.base") == BASE and (BASE != 'chart' or await pg.evaluate("window.__mwt.chartStatus()") == 'ok')); return pg
         pg = await fresh()
         for z in (13.6, 16):
             for name, lon, lat in STOPS if z < 14 else STOPS[2:6]:
