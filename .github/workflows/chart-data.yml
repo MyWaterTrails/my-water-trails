@@ -29,18 +29,28 @@ jobs:
           path: chart
       - uses: actions/checkout@v4
         with:
-          ref: change/hudson-chart
+          ref: change/satellite-photo
           path: app
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install 'playwright>=1.55,<2' pmtiles mapbox-vector-tile
+          python -m pip install 'playwright>=1.55,<2' pillow pmtiles mapbox-vector-tile
           python -m playwright install --with-deps chromium
       - working-directory: app
+        shell: bash
+        env:
+          RUN: ${{ matrix.run }}
         run: |
           export MWT_CHART_FILE=$GITHUB_WORKSPACE/chart/mwt-enc-nyc-hudson-sound-v10.pmtiles CHART=$GITHUB_WORKSPACE/chart PYTHONPATH=$PWD/tests
-          mkdir -p tests/out/arrows; ${{ matrix.run }}
+          mkdir -p tests/out/arrows
+          # An entry that starts with "look:" only looks or measures. It ends as passed and says in the run's summary what it found, or that it
+          # could not finish. Only a real check of the app can make a run fail.
+          case "$RUN" in
+            look:*) set +e; bash -c "${RUN#look:}" 2>&1 | tee /tmp/found.txt; ok=${PIPESTATUS[0]}
+              { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; tail -40 /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+            *) bash -c "$RUN" ;;
+          esac
       - if: always()
         uses: actions/upload-artifact@v4
         with:

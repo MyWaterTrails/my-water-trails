@@ -10,3 +10,8 @@ The app's current chart, v8 (45 charts, to 40.95 N), is unchanged and stays wher
 
 
 Try-out photos in tools/sat_tiles: contains modified Copernicus Sentinel data 2024.
+
+# Even photo for Satellite (v1, test)
+
+- `mwt-even-photo-nyc-hudson-sound-v1.pmtiles`: one cloud-free Sentinel-2 photo of September 3, 2024, zoom 10 to 13, from north of Beacon to the ocean south of Sandy Hook to Bridgeport. At zoom 14 it holds only a patch over the blue-tinted square in the federal aerial photos near Stamford. Contains modified Copernicus Sentinel data 2024.
+- `tools/photo/fetch.py`, then `tools/photo/build.py <file> 72`: make it from the open copy of the photo. Used by the test build on `change/satellite-photo`.
