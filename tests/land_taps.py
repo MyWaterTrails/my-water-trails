@@ -10,7 +10,7 @@ BASE, OUT = sys.argv[1] if len(sys.argv) > 1 else 'standard', pathlib.Path('test
 TAPS = [
     ('Downtown Brooklyn, a street well inland', -73.9871, 40.6907, 13.6, 'none'), ('Downtown Brooklyn, close in', -73.9871, 40.6907, 16, 'none'), ('Downtown Brooklyn, zoomed out', -73.9871, 40.6907, 11, 'none'),
     ('Times Square', -73.9855, 40.7580, 14.4, 'none'), ('the lake in Central Park', -73.9725, 40.7760, 15.6, 'none'), ('the middle of Governors Island', -74.0158, 40.6893, 16, 'none'), ('a runway in the middle of JFK', -73.7800, 40.6430, 14.4, 'none'),
-    ('Pier 45, a pier on the Hudson', -74.0125, 40.7331, 16, 'move'), ('Pier 45, less close in', -74.0125, 40.7331, 14.4, 'move'), ('South Street, on the shore', -74.0020, 40.7053, 15.6, 'move'), ('South Street, zoomed out', -74.0020, 40.7053, 12.6, 'move'),
+    ('Pier 45, a pier on the Hudson', -74.0125, 40.7331, 16, 'move'), ('Pier 45, less close in', -74.0125, 40.7331, 14.4, 'move'), ('South Street, on the shore', -74.0027, 40.7059, 15.6, 'move'), ('South Street, zoomed out', -74.0027, 40.7059, 12.6, 'move'),
     ('Liberty Island', -74.0452, 40.6898, 15.6, 'move'), ('the bank of the Gowanus Canal', -73.9880, 40.6766, 16.4, 'move'), ('the bank of Newtown Creek', -73.9440, 40.7372, 15.6, 'move'),
     ('the Upper Bay', -74.0400, 40.6700, 13.6, 'here'), ('the East River under Brooklyn Bridge', -73.9966, 40.7060, 15.6, 'here'), ('the Hudson at Alpine, filed as a lake', -73.9123, 40.9452, 14.4, 'here'), ('Newtown Creek itself', -73.9455, 40.7383, 16.4, 'any'),
 ]

@@ -213,7 +213,7 @@ function tapWater(at) {
   const here = { lat: at.lat, lon: at.lng }, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   const wet = waterMask(W, H, openWater()); if (!wet || !anyStreet()) return here; // no street map to say where the shore is
   const top = [...landIds(), ...(map.getStyle().layers || []).filter((l) => /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id)]; // piers and docks, as either map draws them
-  const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).length);
+  const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).some((f) => f.properties.class !== 'bridge' && f.properties.brunnel !== 'bridge')); // a boat passes under a bridge
   const q = map.project(at); if (open(q.x, q.y)) return here;
   const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
   const far = Math.min(TAP_M[1], Math.max(TAP_M[0], TAP_PX * mpp)) / mpp;
