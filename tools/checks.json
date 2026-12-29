@@ -1,6 +1,3 @@
 [
-"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/bcb7a52f417b7ecf6dc8e4c96ee6e147b1ab1233/preview/index.html -o /tmp/old.html; BASE=satellite ROUNDS=3 PLACES='Stamford' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
-"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/bcb7a52f417b7ecf6dc8e4c96ee6e147b1ab1233/preview/index.html -o /tmp/old.html; BASE=satellite ROUNDS=3 PLACES='Sound, zoomed out' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
-"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/bcb7a52f417b7ecf6dc8e4c96ee6e147b1ab1233/preview/index.html -o /tmp/old.html; BASE=satellite ROUNDS=3 PLACES='harbor' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
-"MWT_PHOTO_FILE=$CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles python -u tests/satellite_test.py"
+"python -u $CHART/tools/stored.py e3c6abdf3c3293a9f8e9c827cb1e03c5bcf03442 356b01868ede81af19c122e51551b4acd6e97788 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles"
 ]
