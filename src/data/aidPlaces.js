@@ -3,7 +3,8 @@
 //
 // AID_AT: "number, latitude, longitude", where "27330 723 3962" is LLNR 27330 at 40.723 N, 73.962 W (three decimals, about 100 yards).
 // Source: NOAA's copy of the Coast Guard Light List (coast.noaa.gov, Hosted/AtoNs), read Dec 27, 2026: all 1,047 aids it has between
-// 40.41 and 40.97 N, 73.66 and 74.35 W, and the western Sound's to 73.6 W.
+// 40.41 and 40.97 N, 73.66 and 74.35 W, and the western Sound's to 73.6 W. The Hudson's from there to 41.56 N, past Newburgh and
+// Beacon, read Dec 28, 2026: 104 aids. A latitude of 1037 is 41.037 N.
 export const AID_AT = [
   '21405 969 3646|21410 959 3660|21415 947 3675|21420 909 3636|21421 888 3653|21422 923 3655|21425 935 3688|21430 925 3703|21435 882 3716|21436 885 3727',
   '21440 878 3738|21450 891 3736|21455 880 3735|21460 873 3738|21465 875 3743|21470 867 3733|21475 869 3738|21480 858 3746|21485 858 3747|21490 856 3743',
@@ -113,7 +114,22 @@ export const AID_AT = [
   '37661 733 4025|37661.1 732 4026|37661.2 731 4026|37661.3 727 4027|37661.4 728 4027|37661.5 729 4027|37661.6 729 4027|37661.7 729 4027|37663 757 4011',
   '37663.1 757 4009|37663.2 752 4013|37663.3 752 4011|37665 788 3998|37666 844 3960|37667 853 3947|37668 850 3947|37669 889 3927|37670 893 3922',
   '37675 968 3903',
+  '37676 989 3887|37677 988 3887|37690 1037 3885|37695 1071 3881|37715 1074 3874|37720 1073 3873|37725 1076 3871|37730 1075 3871|37731 1076 3869',
+  '37732 1075 3869|37735 1083 3875|37740 1081 3872|37743 1103 3876|37745 1083 3880|37746 1084 3875|37746.5 1092 3906|37747 1094 3907|37747.1 1095 3907',
+  '37747.2 1094 3909|37747.3 1095 3909|37747.4 1094 3910|37747.5 1095 3910|37748 1097 3913|37749 1097 3911|37750 1113 3877|37755 1126 3881|37758 1138 3882',
+  '37760 1138 3879|37765 1146 3888|37770 1147 3884|37775 1148 3905|37780 1164 3908|37785 1164 3922|37790 1163 3922|37795 1161 3921|37800 1176 3936',
+  '37805 1184 3933|37810 1196 3890|37815 1198 3889|37817 1203 3894|37817.1 1203 3893|37817.2 1203 3893|37817.3 1204 3893|37820 1202 3946|37825 1203 3944',
+  '37830 1203 3956|37835 1205 3956|37840 1205 3958|37845 1206 3958|37847 1218 3964|37850 1221 3955|37860 1222 3952|37865 1227 3965|37870 1227 3965',
+  '37872 1227 3966|37875 1227 3967|37877 1227 3967|37880 1227 3968|37883 1228 3968|37885 1228 3969|37890 1228 3969|37895 1241 3969|37900 1246 3963',
+  '37905 1249 3965|37910 1247 3959|37915 1246 3958|37920 1248 3956|37925 1248 3956|37926 1245 3958|37926.1 1245 3957|37926.2 1245 3955|37926.3 1245 3955',
+  '37930 1276 3960|37935 1276 3945|37945 1282 3944|37950 1281 3944|37955 1284 3939|37960 1283 3939|37963 1299 3960|37965 1310 3978|37970 1313 3981',
+  '37975 1346 3964|37980 1352 3962|37990 1382 3948|37995 1382 3948|38000 1394 3951|38005 1396 3951|38010 1398 3947|38015 1404 3960|38020 1408 3962',
+  '38025 1455 3992|38027 1507 3991|38028 1509 3991|38035 1525 4001|38050 1520 3999|38055 1539 3987|38060 1548 3979|38061 1548 3978|38062 1547 3977',
+  '38063 1547 3976|38064 1547 3975|38074 1556 3971|38074.3 1548 3978|38074.4 1554 3973',
 ].join('|');
+
+// The Hudson's numbered buoys and lights up to Newburgh, for a notice that gives only the name: "number, latitude, longitude" as above.
+export const HUDSON_AIDS = '5 968 3903|7 1037 3885|8 1083 3880|10 1113 3877|11 1126 3881|13 1138 3882|14 1138 3879|15 1146 3888|16 1147 3884|18 1164 3908|19 1164 3922|21 1176 3936|22 1184 3933|23 1202 3946|24 1203 3944|25 1221 3955|26 1222 3952|27 1276 3960|28 1299 3960|29 1310 3978|31 1313 3981|33 1346 3964|35 1352 3962|37 1394 3951|39 1396 3951|40 1398 3947|44 1404 3960|46 1408 3962|48 1455 3992|51 1525 4001|52 1539 3987';
 
 // AIDS: only for a number that is not in AID_AT, such as a new buoy. [first number, last number, latitude, longitude]: Light List
 // numbers run along the shore, so neighbours share a row, good to within two miles. A row with a pattern instead of a position is a
@@ -168,7 +184,11 @@ export const AIDS = [
   [37575, 37590, 40.747, -74.084], [37595, 37605, 40.79, -74.076], [37610, 37620, 40.818, -74.035], [37625, 37630, 40.715, -74.1215],
   [37655, 37660, 40.71, -74.033], [37661, 37661.9, 40.73, -74.026], [37663, 37663.9, 40.7544, -74.011], [37665, 37665, 40.788, -73.998],
   [37666, 37668, 40.849, -73.951], [37669, 37670, 40.891, -73.925], [37675, 37675, 40.968, -73.903],
-  [37676, 39499, /hudson|peekskill|haverstraw|tappan|rondout|catskill|albany|esopus|saugerties|wappinger|newburgh/i],
+  [37676, 37689, 40.989, -73.887], [37690, 37740, 41.075, -73.873], [37741, 37749.9, 41.095, -73.905], [37750, 37770, 41.13, -73.881],
+  [37771, 37799, 41.163, -73.921], [37800, 37809, 41.18, -73.934], [37810, 37817.9, 41.2, -73.892], [37818, 37864, 41.211, -73.953],
+  [37865, 37929, 41.24, -73.963], [37930, 37961, 41.281, -73.945], [37962, 37974, 41.307, -73.975], [37975, 37989, 41.349, -73.963],
+  [37990, 38022, 41.396, -73.953], [38023, 38026, 41.455, -73.992], [38027, 38059, 41.52, -73.995], [38060, 38074.9, 41.55, -73.975],
+  [38075, 39499, /hudson|peekskill|haverstraw|tappan|rondout|catskill|albany|esopus|saugerties|wappinger|newburgh/i],
 ];
 
 // BRIDGES: pattern, name to show, latitude, longitude (NOAA ENC, the project's own chart file).
@@ -186,7 +206,7 @@ export const BRIDGES = [
   [/pelham p/i, 'Pelham Parkway Bridge', 40.862, -73.8159], [/hutchinson river p/i, 'Hutchinson River Parkway Bridge', 40.8689, -73.8213], [/boston post/i, 'Boston Post Road Bridge', 40.888, -73.8237], [/bruckner/i, 'Bruckner Boulevard Bridge', 40.8228, -73.8841],
   [/greenpoint/i, 'Greenpoint Avenue Bridge', 40.7335, -73.941], [/spuyten duyvil (rail|rr|swing|br)/i, 'Spuyten Duyvil Railroad Bridge', 40.878, -73.925], [/pelham bay (rail|rr|br)/i, 'Pelham Bay Railroad Bridge', 40.862, -73.8155],
   [/south channel subway/i, 'South Channel Subway Bridge', 40.592, -73.815],
-  [/newburgh/i, 'Newburgh-Beacon Bridge', null, null], [/bear mountain/i, 'Bear Mountain Bridge', null, null], [/tappan|cuomo/i, 'Tappan Zee Bridge', null, null],
+  [/newburgh/i, 'Newburgh-Beacon Bridge', 41.5198, -73.9985], [/bear mountain/i, 'Bear Mountain Bridge', 41.32, -73.9833], [/tappan|cuomo/i, 'Tappan Zee Bridge', 41.071, -73.888],
 ];
 
 // WATERS: used only when a notice gives neither a position, a known number nor a known bridge. Points along the water. short:
@@ -201,7 +221,8 @@ export const WATERS = [
   [/coney island/i, true, [[40.567, -73.99]]], [/gravesend/i, true, [[40.587, -74.01]]], [/narrows/i, true, [[40.608, -74.045]]], [/rockaway/i, true, [[40.56, -73.93], [40.575, -73.88]]],
   [/jamaica bay/i, false, [[40.591, -73.861], [40.605, -73.882], [40.6, -73.803], [40.643, -73.84]]], [/upper bay/i, false, [[40.641, -74.055], [40.678, -74.035]]], [/lower bay/i, false, [[40.525, -74.02], [40.56, -74.03]]],
   [/east river/i, false, [[40.702, -74.003], [40.712, -73.975], [40.745, -73.965], [40.776, -73.941], [40.795, -73.915], [40.803, -73.87], [40.8, -73.83], [40.8, -73.79]]],
-  [/hudson/i, false, [[40.705, -74.02], [40.73, -74.017], [40.757, -74.008], [40.8, -73.98], [40.853, -73.95], [40.91, -73.91]]],
+  [/tappan|tarrytown|nyack/i, true, [[41.07, -73.89]]], [/haverstraw/i, true, [[41.18, -73.93], [41.21, -73.95]]], [/peekskill/i, true, [[41.286, -73.945]]], [/west point|constitution island/i, true, [[41.395, -73.952]]], [/newburgh/i, true, [[41.51, -73.998]]],
+  [/hudson/i, false, [[40.705, -74.02], [40.73, -74.017], [40.757, -74.008], [40.8, -73.98], [40.853, -73.95], [40.91, -73.91], [40.99, -73.893], [41.07, -73.89], [41.15, -73.895], [41.22, -73.955], [41.29, -73.96], [41.36, -73.96], [41.43, -73.975], [41.51, -73.998]]],
 ];
 // Named places outside the city's waters.
-export const ELSEWHERE = /albany|troy|selkirk|livingston ave|catskill|kingston|saugerties|poughkeepsie|newburgh|beacon|peekskill|haverstraw|tappan|shrewsbury|navesink|manasquan|shark river|barnegat|fire island|jones inlet|shinnecock|moriches|montauk|peconic|connecticut|new haven|new london|bridgeport|norwalk|stamford|port jefferson|mount sinai|race rock|block island|gardiners|huntington|oyster bay/i;
+export const ELSEWHERE = /albany|troy|selkirk|livingston ave|catskill|kingston|saugerties|poughkeepsie|shrewsbury|navesink|manasquan|shark river|barnegat|fire island|jones inlet|shinnecock|moriches|montauk|peconic|connecticut|new haven|new london|bridgeport|norwalk|stamford|port jefferson|mount sinai|race rock|block island|gardiners|huntington|oyster bay/i;

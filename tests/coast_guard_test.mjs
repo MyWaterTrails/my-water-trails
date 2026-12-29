@@ -127,6 +127,11 @@ const lost = readNotice({ ...raw('bnm:0614-26'), id: 'bnm:9999-26', place: '', a
 const g = (n, id = 'pier-4-beach') => { const r = sortNotices([n], placeById[id], T0); return ['near', 'unplaced', 'rest'].find((k) => r[k].length); };
 check('no location: always shown in its own group, never called nearby', g(lost) === 'unplaced' && !lost.sure, g(lost));
 const river = readNotice({ ...raw('bnm:0614-26'), id: 'bnm:9998-26', place: 'East River', title: 'Test Light', aids: ['Test Light'], points: [], text: 'TEST LIGHT IS REPORTED EXTINGUISHED.' });
+// up the Hudson, as far as the chart goes (Dec 28)
+const spot = (n, lat, lon) => { const r = sortNotices([n], { lat, lon }, T0); return ['near', 'unplaced', 'rest'].find((k) => r[k].length); }, hud = (id) => items.find((x) => x.id === id);
+check('up the Hudson: Newburgh-Beacon Bridge lights are near Newburgh, not near West Point or the city', spot(hud('bnm:0581-26'), 41.51, -73.995) === 'near' && spot(hud('bnm:0581-26'), 41.395, -73.95) === 'rest' && g(hud('bnm:0581-26')) === 'rest');
+const named = (n) => locate({ kind: 'aid-to-navigation', place: 'Hudson River', aids: [n], text: '' });
+check('a numbered Hudson buoy without a list number is placed by its number, one past Newburgh is outside', named('Hudson River Lighted Buoy 25').pts?.[0]?.join() === '41.221,-73.955' && named('Hudson River Lighted Buoy 87').outside, [named('Hudson River Lighted Buoy 25'), named('Hudson River Lighted Buoy 87')]);
 check('only a large water is named: own group when it passes nearby, the rest when it does not', g(river) === 'unplaced' && g(river, 'sebago-canoe-club') === 'rest', [g(river), g(river, 'sebago-canoe-club')]);
 check('a new number is placed by its neighbours, and says so when that is too rough to tell', locate({ id: 'x', kind: 'aid-to-navigation', text: 'LLNR 27331' }).rough === true && !locate({ id: 'x', kind: 'aid-to-navigation', text: 'LLNR 27330' }).rough
   && g(readNotice({ id: 'bnm:9997-26', kind: 'aid-to-navigation', title: 'New Light', aids: ['New Light'], place: 'Hudson River', text: 'NEW LIGHT LLNR 27331 IS EXTINGUISHED.' })) === 'near'

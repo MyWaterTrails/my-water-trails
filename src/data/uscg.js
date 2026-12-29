@@ -9,7 +9,7 @@
 //  - A notice belongs to a place. Those within NEAR_MI of it come first; the rest stay one tap away.
 import { getJSON, nm, miles, localMidnight, TZ, HOUR } from '../util.js';
 import { noticeLines } from './noticeText.js';
-import { AID_AT, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
+import { AID_AT, AIDS, HUDSON_AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
 // The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
 // The GitHub copy is the one that exists today; its job runs hours apart. The newer of the two is used.
@@ -38,7 +38,8 @@ const RULES = {
 const NUMBERS = /\b(\d{5}(?:\.\d+)?)\b/g;
 /** Every Light List number in a notice: "LLNR: 27330", "LLNR: 38385, 38410", "(LLNR-34630)". */
 const listNumbers = (t) => [...new Set([...t.matchAll(/LL?N+R\b[-:\s]*((?:\d{5}(?:\.\d+)?[,\s]*)+)/gi)].flatMap((m) => m[1].match(NUMBERS) || []).map(Number))];
-const EXACT = new Map(AID_AT.split('|').map((x) => { const [n, lat, lon] = x.split(' ').map(Number); return [n, [40 + lat / 1000, -(70 + lon / 1000)]]; }));
+const table = (t) => new Map(t.split('|').map((x) => { const [n, lat, lon] = x.split(' ').map(Number); return [n, [40 + lat / 1000, -(70 + lon / 1000)]]; }));
+const EXACT = table(AID_AT), ON_HUDSON = table(HUDSON_AIDS);
 /** Where one Light List number is: its own position, else its neighbours' (rough: true), 'outside' the city's waters, or null
  *  when it is not known or when the number and the notice's own words name different waters. */
 function aidAt(n, words) {
@@ -50,8 +51,9 @@ function aidAt(n, words) {
 }
 /** Positions printed as degrees and minutes, "40-36.117N 074-0.800W": for an aid off station, where it is now. */
 const printed = (t) => [...t.matchAll(/\b(\d{2})-(\d{1,2}(?:\.\d+)?)\s*N[\s,/]*0?(\d{2})-(\d{1,2}(?:\.\d+)?)\s*W\b/gi)].map((m) => [+m[1] + m[2] / 60, -(+m[3] + m[4] / 60)]);
-/** Hudson River numbered buoys: the city has only 2 and 3 (NOAA chart). Higher numbers are upriver. */
-const upriver = (names) => names.length > 0 && names.every((a) => +(/^hudson river\b.*?(\d+)[a-z]?$/i.exec(a) || [])[1] > 4);
+/** The number of a Hudson River buoy or light: they rise going up the river. 52, by Newburgh, is the last one in the app's waters. */
+const onHudson = (a) => +(/^hudson river\b.*?(\d+)[a-z]?$/i.exec(a) || [])[1];
+const upriver = (names) => names.length > 0 && names.every((a) => onHudson(a) > 52);
 
 /** Places a notice by the first of these it has: a rule read by a person, a printed position, Light List numbers, a bridge on
  *  the chart, the name of the water. {pts, outside, sure, rough}: sure is false when only a large water's name is known; rough is
@@ -69,6 +71,7 @@ export function locate(n) {
   if (n.kind === 'bridge') { const b = BRIDGES.filter(([re]) => re.test(text)), on = b.filter((x) => x[2] != null); if (b.length) return on.length ? { pts: on.map((x) => [x[2], x[3]]), sure: true } : { outside: true, sure: true }; }
   if (ELSEWHERE.test(`${n.place || ''} ${n.kind === 'bridge' ? text : ''}`)) return { outside: true, sure: true };
   if (upriver(names)) return { outside: true, sure: !nums.length };
+  if (!nums.length && names.length && names.every((a) => ON_HUDSON.has(onHudson(a)))) return { pts: names.map((a) => ON_HUDSON.get(onHudson(a))), sure: true };
   const w = WATERS.find(([re]) => re.test(n.place || '')) || WATERS.find(([re]) => re.test(text));
   if (w) return { pts: w[2], sure: w[1] && !nums.length };
   return /long island sound/i.test(n.area || '') ? { outside: true, sure: false } : { pts: null, sure: false };

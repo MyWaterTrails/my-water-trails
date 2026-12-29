@@ -26,7 +26,13 @@ async def arrows():
         await pg.evaluate("window.__mwt.getMap().jumpTo({center:[-73.95,41.27],zoom:10,padding:{top:0,bottom:0,left:0,right:0}})")
         try: await pg.wait_for_function(SETTLED, timeout=20000)
         except Exception: pass
-        await pg.wait_for_timeout(15000)
+        await pg.wait_for_timeout(15000); nodir = {}
+        def rated(s, pub, seen, t):
+            """judge(), but where NOAA publishes a speed and no direction there is nothing to hold the arrow against: it is counted by itself."""
+            if pub[1] is None:
+                a = [e for e in pub[0] if e[0] <= t][-1:]; z = [e for e in pub[0] if e[0] > t][:1]; peak = next((e for e in a + z if e[1] != 'slack'), None)
+                if peak and peak[3] is None and not any(e[1] == 'slack' and abs(e[0] - t) < 450000 for e in a + z): nodir.setdefault((s['name'], peak[1]), set()).add(bool(seen.get(s['id']))); return 'skip'
+            return judge(s, seen.get(s['id']), pub, t)
         st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
         tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
         for d in (0, 1, 2, 3, 4, 12, 45):
@@ -37,14 +43,15 @@ async def arrows():
                 await pg.evaluate(SET, [d, t]); await pg.wait_for_timeout(500); seen = {r['id']: r for r in await pg.evaluate(READ)}
                 for s, pub in zip(st, pubs):
                     if not pub: wrong.append(f"{s['name']}: NOAA did not answer this test"); continue
-                    v = judge(s, seen.get(s['id']), pub, t)
-                    if v and v != 'skip' and slow: slow -= 1; await pg.wait_for_timeout(50000); seen = {r['id']: r for r in await pg.evaluate(READ)}; v = judge(s, seen.get(s['id']), pub, t)
+                    v = rated(s, pub, seen, t)
+                    if v and v != 'skip' and slow: slow -= 1; await pg.wait_for_timeout(50000); seen = {r['id']: r for r in await pg.evaluate(READ)}; v = rated(s, pub, seen, t)
                     if v == 'skip': skipped += 1; continue
                     n += 1; m += 1; ok += v is None
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
             print(f'DAY {d}: {ok} of {m} right', flush=True)
-            if d == 0: print('\n'.join(f"  {s['id']} {s['name']} ({s['type']}, {s['depth']} ft): {[(round(e[2], 2), e[1], e[3]) for e in pub[0][:6]]}" for s, pub in zip(st, pubs) if pub))
+            if d == 1: print('\n'.join(f"  {s['id']} {s['name']} ({s['type']}, {s['depth']} ft): {[(round(e[2], 2), e[1], e[3]) for e in pub[0][:6]]}" for s, pub in zip(st, pubs) if pub))
         await pg.evaluate("window.__mwt.set({day:0,t:null})"); print('could not load:', {k: v for k, v in (await pg.evaluate("window.__mwt.S.cfail")).items() if k in [s['id'] for s in st]}); await b.close()
+    print('NOAA GIVES A SPEED BUT NO DIRECTION for', {k: ('arrow' if True in v else 'no arrow') for k, v in nodir.items()})
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {skipped} have no published basis. Page errors: {errs or "none"}'); print('\n'.join('  DIFFERS ' + w for w in wrong[:60]))
     return bool(wrong or errs or len(st) < 11 or n < 400)
 
