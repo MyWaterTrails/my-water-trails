@@ -145,10 +145,11 @@ function directionLater(s, from, n) {
   }, dirWait[n]);
 }
 /** NOAA lists the station but has no predictions for it: nothing failed to load, and there is nothing to wait for. */
-export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '');
+export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '') || (S.cst || []).some((s) => s.id === id && s.type === 'W'); // W: weak and variable, listed without predictions
+const notBefore = new Map(); // station and day -> not asked again before this time
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
-  if (pending.has(k)) return; pending.add(k);
+  if (pending.has(k) || Date.now() < (notBefore.get(k) || 0)) return; pending.add(k);
   if (S.dload[lk] !== 'ok') S.dload[lk] = 'loading';
   try {
     const known = S.cev[s.id] || [], lists = [];
@@ -177,6 +178,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n] || (noPredictions(s.id) ? 0 : 300e3); tries.set(k, n + 1);
     if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; if (Date.now() - noaaOk > 60e3) fail('noaa'); } // one station missing while NOAA answers for the others is not "NOAA could not be reached"
+    notBefore.set(k, n > 0 && noPredictions(s.id) ? Infinity : Date.now() + 7900); // every redraw comes through here: without a pause a station without an answer was asked for over and over, until NOAA stopped answering
     if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
   }
   full ? emit() : emitSoon();
@@ -415,6 +417,7 @@ export async function loadWindObs(p = S.ref) {
 }
 export function refreshAll() {
   // Keep in-flight forecast requests deduplicated across reconnects.
+  notBefore.clear();
   for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
   loadedAt = Date.now();
   loadStations(); loadOnce();
