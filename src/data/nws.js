@@ -87,7 +87,7 @@ export const alertParagraphs = (text) => String(text || '').replace(/\r/g, '').s
 }).filter(Boolean);
 /** NYC in NWS area codes: the forecast and marine zones of the launches in places.json, and the five counties, which
  *  flood warnings use. */
-const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...PLACES.filter((p) => ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'].includes(p.borough))
+export const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...PLACES.filter((p) => ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'].includes(p.borough))
   .flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)]);
 /** The short card's place line (owner, Dec 27). Only when the alert's own codes include NYC; otherwise the places NWS names. */
 export const alertPlace = (a) => (a.codes || []).some((c) => NYC_CODES.has(c)) ? 'Includes NYC area' : alertPart(a.desc, 'WHERE') || a.area || '';
@@ -117,7 +117,7 @@ export async function alerts(lat, lon, zones = []) {
   return activeAlerts([`point=${at}`, ...zones.filter((z) => /^[A-Z]{2}Z\d{3}$/.test(z)).map((z) => `zone=${z}`)]);
 }
 /** Active alerts for all New York City waters: every shore and marine zone the app's launches are in, and the five counties. Used until a
- *  place is chosen. NWS takes the whole list in one request. */
+ *  place is chosen, and for the water in view. NWS takes the whole list in one request. */
 export const alertsNYC = () => activeAlerts([`zone=${[...NYC_CODES].sort().join(',')}`]);
 async function activeAlerts(asks) {
   const got = await Promise.allSettled(asks.map((q) => getJSON(`https://api.weather.gov/alerts/active?${q}&status=actual`, NWS)));

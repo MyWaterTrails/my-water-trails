@@ -1,12 +1,12 @@
 // Application state and data loading. UI modules subscribe to 'change' and read state; nothing here touches the DOM.
-import { lsGet, lsSet, localMidnight, HOUR, nm, DAY } from './util.js';
+import { lsGet, lsSet, localMidnight, HOUR, nm, miles, DAY } from './util.js';
 import { keepUp, toCome } from './day.js';
 import places from './data/places.json';
 // Short display names (src/data/displayNames.json) are In review in the App Copy Matrix: not used until approved.
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
-import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
+import { NEAR_MI, fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
@@ -56,7 +56,8 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, tfail: {}, wxfail: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
+  near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg2', null),
 };
@@ -64,6 +65,8 @@ export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
 export function setRef(ref) {
   const first = asking();
+  // until now the bell's list was the one for all the app's waters: keep it for the water in view, so its count does not blink
+  if (bellPlace() === HARBOR && Array.isArray(S.alerts)) S.near.app = { list: S.alerts, at: S.alertsAt, missed: S.alertsMissed, tried: alertsTried };
   set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
@@ -273,6 +276,7 @@ export async function ensureMarine(p) {
   if ((k in S.mz && Date.now() - (S.mzAt[k] || 0) < FRESH) || pending.has('m' + k)) return; pending.add('m' + k);
   try {
     const zone = await nws.coastalZoneAt(p.lat, p.lon);
+    S.mzone[k] = zone; emit(); // which zone it is counts for the alerts, also when the forecast itself does not come
     S.mz[k] = zone ? { zone, fc: await nws.marineZone(zone.id) } : { zone: null }; S.mzAt[k] = Date.now();
   } catch (e) { if (S.mz[k]) S.mzAt[k] = Date.now() - FRESH + 5 * 60e3; else { S.mz[k] = null; S.mzAt[k] = Date.now(); } }
   pending.delete('m' + k);
@@ -286,6 +290,12 @@ let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
 /** The NWS zones an alert can be issued for, shore and water: the launch's own, or for a station those of the closest launch. */
 function zonesOf(r) { const c = placeById[r.id] || (({ p, d }) => (d <= AREA_NM ? p : null))(closestLaunch(PLACES, r)); return c ? [c.nwsZone, c.nwsMarineZone].filter(Boolean) : []; }
+/** The list to show after a check: what NWS sent, and after a check that missed an answer also the alerts already shown that have not ended.
+ *  The same list keeps its identity, so a check that finds nothing new does not redraw the open notices. */
+function nextList(shown, list, complete) {
+  const old = Array.isArray(shown) ? shown : [], next = complete ? list : [...list, ...old.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id))];
+  return Array.isArray(shown) && JSON.stringify(next) === JSON.stringify(shown) ? shown : next;
+}
 /** Alerts for the reference launch. A new launch shows Loading; a refresh for the same launch keeps the list shown
  *  until the new one arrives, and keeps it if that request fails (what was shown stays until new data arrives).
  *  When only some of the lookups answer, an alert already shown stays until it ends, matched by its ID, never by its name: a
@@ -298,10 +308,7 @@ export async function loadAlerts() {
   try {
     const { list, complete } = r === HARBOR ? await nws.alertsNYC() : await nws.alerts(r.lat, r.lon, zonesOf(r));
     if (request !== alertRequest || r !== bellPlace()) return;
-    const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
-    const next = [...list, ...kept];
-    // the same list keeps its identity, so a check that finds nothing new does not redraw the open notices
-    if (JSON.stringify(next) !== JSON.stringify(S.alerts)) S.alerts = next;
+    S.alerts = nextList(same ? S.alerts : null, list, complete);
     S.alertsFor = refKey(r); S.alertsMissed = !complete;
     if (complete) S.alertsAt = Date.now(); else retryLater('alerts', loadAlerts);
     ok('nws');
@@ -317,16 +324,84 @@ export const alertsNow = (now = Date.now()) => (S.alerts || []).filter((a) => !n
 const ALERTS_LATE = 10 * 60e3; // five missed checks
 /** What the alerts on screen cannot promise: 'part' when no check of this launch has had every answer yet, so an alert may be
  *  missing; 'late' when the last full check is over 10 minutes old and the app cannot get a new one; null when they are current. */
-export function alertsGap(now = Date.now()) {
-  if (!Array.isArray(S.alerts) || !(S.alertsMissed || S.net.offline)) return null;
-  return S.alertsAt == null ? 'part' : now - S.alertsAt > ALERTS_LATE ? 'late' : null;
+export const alertsGap = (now = Date.now()) => gapOf(bellList(), now);
+const bellList = () => ({ list: S.alerts, at: S.alertsAt, missed: S.alertsMissed });
+function gapOf({ list, at, missed }, now) {
+  if (!Array.isArray(list) || !(missed || S.net.offline)) return null;
+  return at == null ? 'part' : now - at > ALERTS_LATE ? 'late' : null;
 }
-/** Marine alerts for the count: null while loading, false when a number would read as the whole story (nothing loaded, a check that
- *  was never complete, or no alert on a list that is out of date). */
-export function marineAlertsNow(now = Date.now()) {
-  if (S.alerts == null) return null;
-  const list = alertsNow(now).filter(nws.isMarineAlert), gap = alertsGap(now);
-  return S.alerts === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list;
+/** A list as a count: null while loading, false when a number would read as the whole story (nothing loaded, a check that was never
+ *  complete, or no alert on a list that is out of date). */
+const countable = ({ list, gap }) => (list == null ? null : list === false || gap === 'part' || (gap === 'late' && !list.length) ? false : list);
+const marineOf = (src, now, keep = () => true) => ({ at: src.at, gap: gapOf(src, now), list: Array.isArray(src.list) ? src.list.filter((a) => !nws.alertEnded(a, now) && nws.isMarineAlert(a) && keep(a)) : src.list });
+/** The marine alerts on the bell's list, as a count. */
+export const marineAlertsNow = (now = Date.now()) => countable(marineOf(bellList(), now));
+
+// ---------- marine alerts for the water in view ----------
+// The Marine Activity count and the Marine notices it opens are about the water in view, as the Coast Guard notices are, while the bell stays
+// with the place picked. Before (review, Dec 29), an advisory for the ocean side was counted at Brooklyn Bridge, and was missing at Riis Landing
+// with Pier 4 Beach picked.
+const HARBOR_ZONE = 'ANZ338', marine = (c) => /^ANZ/.test(c);
+/** Which NWS zones are about a place: shore and water, of every launch and landing within NEAR_MI, and the marine zone of the water itself.
+ *  Far from all of them only NWS can say which water this is: null while it is being asked, false when it could not be asked.
+ *  far: where no marine zone is that close (the Hudson above Pier 40, the Harlem and Bronx Rivers), the nearest one and New York Harbor, where
+ *  those rivers end. at: no launch or landing is that close, so the alerts are those for the water at the place itself.
+ *  key: 'app' when one list, for all the app's waters, has the answer; else the place, which is then asked for by itself. */
+function waterAsk(p) {
+  const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3), own = S.mzone[k]; // null: no marine zone covers it
+  const by = PLACES.map((x) => ({ x, mi: miles(nm(p, x)) })).sort((a, b) => a.mi - b.mi), near = by.filter((o) => o.mi <= NEAR_MI);
+  if (own === undefined && !near.length) return marineFor(p) === null ? false : null; // near a launch or landing its zones already say it, so nothing waits
+  const codes = new Set([...near.flatMap((o) => [o.x.nwsZone, o.x.nwsMarineZone]), own?.id].filter(Boolean)), far = [];
+  if (![...codes].some(marine)) { far.push(...new Set([HARBOR_ZONE, by.find((o) => o.x.nwsMarineZone).x.nwsMarineZone])); far.forEach((c) => codes.add(c)); }
+  return { codes, far, at: !near.length, key: near.length && [...codes].every((c) => nws.NYC_CODES.has(c)) ? 'app' : refKey(p) };
+}
+const onBell = (w) => w.key === 'app' && bellPlace() === HARBOR; // then the bell's list is that same list
+/** Asks NWS about the water in view, with the same rules as loadAlerts: what is shown stays when a check fails, an alert only goes when a full
+ *  check no longer has it or it ends, and at is the last full check. */
+async function loadNear() {
+  const p = loc(); if (p === HARBOR || !counted()) return;
+  const w = waterAsk(p); if (w === null) { ensureMarine(p); return; }
+  if (!w) { S.mzAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; ensureMarine(p); return; } // which water this is could not be asked: ask again
+  if (onBell(w)) return;
+  const r = (S.near[w.key] ||= { list: null, at: null, missed: false }), n = r.n = (r.n || 0) + 1, stale = () => S.near[w.key] !== r || r.n !== n;
+  r.tried = Date.now();
+  try {
+    const { list, complete } = w.key === 'app' ? await nws.alertsNYC() : await nws.alerts(p.lat, p.lon, [...w.codes]);
+    if (stale()) return;
+    r.list = nextList(r.list, list, complete); r.missed = !complete;
+    if (complete) r.at = Date.now(); else retryLater('near', loadNear);
+  } catch {
+    if (stale()) return;
+    r.missed = true;
+    if (!Array.isArray(r.list)) { r.list = false; retryLater('near', loadNear); }
+  }
+  emit();
+}
+let nearKey = null;
+/** Whether the count or its list is on screen, or about to be: the starting place has its answer before the sheet is raised. While the map is
+ *  moved with the sheet down, NWS is not asked about every stop along the way. */
+const counted = () => !isAway() || S.sheet === 'expanded' || innerWidth >= 900 || location.hash === '#notifications-marine';
+/** Other water in view: ask for it at once. A list from an earlier look is shown meanwhile, unless it is out of date. */
+on(() => {
+  const p = loc(); if (p === HARBOR) return;
+  if (!counted()) { nearKey = null; return; }
+  const w = waterAsk(p), key = w && (onBell(w) ? 'bell' : w.key);
+  if (w === null) { ensureMarine(p); return; }
+  if (!w) retryLater('near', loadNear);
+  if (!w || key === 'bell' || (key === nearKey && S.near[key])) { nearKey = key; return; }
+  nearKey = key;
+  for (const k of Object.keys(S.near)) if (k !== key && k !== 'app') delete S.near[k];
+  const r = S.near[key], age = r ? Date.now() - r.tried : Infinity;
+  if (r && Date.now() - (r.at ?? r.tried) > ALERTS_LATE) delete S.near[key];
+  if (!S.near[key] || age >= ALERTS_EVERY) loadNear();
+});
+/** The marine alerts for a place: {list, at, gap, far, spot}. list: null while loading, false when they could not be loaded. at, gap: when that list
+ *  was last checked in full, and what it cannot promise (see alertsGap). An alert that names no zones is never left out. */
+export function waterAlerts(p, now = Date.now()) {
+  if (p === HARBOR) return marineOf(bellList(), now);
+  const w = waterAsk(p); if (!w) return { list: w, at: null, gap: null };
+  const src = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null };
+  return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at };
 }
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
  *  they are there, or still loading. */
@@ -347,10 +422,10 @@ export async function loadCoastGuard() {
 export function retryCoastGuard() { clearTimeout(retryTimers.cg); delete retryTimers.cg; if (S.cg === false) S.cg = null; emit(); return loadCoastGuard(); }
 /** With no place chosen: near any launch or landing in the app. */
 export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p === HARBOR ? PLACES : p, now);
-/** Notices near a place, all types: the marine NWS alerts and the Coast Guard notices. null while loading; false when either
+/** Notices near a place, all types: the marine NWS alerts for its water and the Coast Guard notices. null while loading; false when either
  *  could not be loaded, since a number would then read as the whole story. */
 export function noticesNearby(p) {
-  const marine = marineAlertsNow();
+  const marine = countable(waterAlerts(p));
   if (marine === false || S.cg === false || S.cg?.missing) return false;
   if (marine == null || S.cg == null) return null;
   return marine.length + cgNear(p).near.length;
@@ -364,11 +439,13 @@ function retryLater(key, fn, ms = 60e3) {
 /** Try again now: the NWS forecast for the place in view and the alerts. Shown with the could-not-be-loaded messages. */
 export function retryNws() {
   const p = loc(), none = asking(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
-  for (const key of ['w' + k, 'alerts']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
+  for (const key of ['w' + k, 'alerts', 'near']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
   if (S.net.nws === 'error') S.net.nws = null; // show Loading while it tries
   if (S.alerts === false) S.alerts = null;
+  for (const r of Object.values(S.near)) if (r.list === false) r.list = null;
+  if (S.mz[k] === null) delete S.mz[k]; // the marine zone or its forecast could not be asked for: ask again
   if (S.wx[k]) S.wx[k].at = 0; delete S.wxfail[k];
-  emit(); if (!none) ensureWx(p); loadAlerts();
+  emit(); if (!none) ensureWx(p); loadAlerts(); loadNear();
 }
 
 const loadHarborModel = () => loadModel().then((m) => { S.model = m; S.modelErr = null; emit(); }).catch((e) => { S.modelErr = String(e.message || e); if (!S.model) retryLater('model', loadHarborModel); });
@@ -437,7 +514,7 @@ export function refreshAll() {
   for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
   loadedAt = Date.now();
   loadStations(); loadOnce();
-  refreshPlace();
+  refreshPlace(); loadNear();
   emit();
 }
 /** Forecasts for the place in view that age: weather, waves (here and at the harbor entrance) and the NWS harbor
@@ -462,6 +539,7 @@ export function refreshLive() {
   if (document.visibilityState !== 'visible' || S.net.offline) return;
   const now = Date.now();
   if (now - alertsTried >= ALERTS_EVERY) loadAlerts();
+  if (counted() && S.near[nearKey] && now - S.near[nearKey].tried >= ALERTS_EVERY) loadNear();
   if (now - windTried >= WIND_EVERY) loadWindObs();
   if (now - cgTried >= CG_EVERY) loadCoastGuard();
 }
