@@ -401,6 +401,7 @@ export async function loadWindObs(p = S.ref) {
 }
 export function refreshAll() {
   // Keep in-flight forecast requests deduplicated across reconnects.
+  notBefore.clear();
   for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
   loadedAt = Date.now();
   loadStations(); loadOnce();
