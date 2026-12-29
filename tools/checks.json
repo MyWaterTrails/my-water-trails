@@ -1,1 +1,1 @@
-["python -u tests/hudson.py arrows"]
+["python -u tests/hybrid_chart_test.py", "python -u $CHART/tools/pics.py"]
