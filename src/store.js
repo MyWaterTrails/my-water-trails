@@ -386,8 +386,7 @@ on(() => {
   const p = loc(); if (p === HARBOR) return;
   if (!counted()) { nearKey = null; return; }
   const w = waterAsk(p), key = w && (onBell(w) ? 'bell' : w.key);
-  ensureMarine(p);
-  if (w === null) return;
+  if (w === null) { ensureMarine(p); return; }
   if (!w) retryLater('near', loadNear);
   if (!w || key === 'bell' || (key === nearKey && S.near[key])) { nearKey = key; return; }
   nearKey = key;
