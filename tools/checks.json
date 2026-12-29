@@ -1,3 +1,6 @@
 [
-"look:python -u $CHART/tools/stored.py e3c6abdf3c3293a9f8e9c827cb1e03c5bcf03442 356b01868ede81af19c122e51551b4acd6e97788 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles"
+"look:python -u $CHART/tools/stored.py 861b9719a7df853fc1bfacc3025e6ec226a9da04 a4d66a6133cfe217511d7cea57b9d11fc8aef6ca $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles",
+"look:python -u tests/first_colors.py satellite",
+"look:python -u tests/first_colors.py satellite $CHART/preview/next.html",
+"look:python -u $CHART/tools/satcheck.py gaps after=$PWD/index.html"
 ]
