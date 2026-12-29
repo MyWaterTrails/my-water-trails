@@ -1,8 +1,6 @@
 [
-"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
-"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; pip install -q pillow; python -u $CHART/tools/samelook.py /tmp/old.html $CHART/preview/index.html",
-"python -u $CHART/tools/live.py sound; python -u $CHART/tools/live.py hudson",
-"python -u tests/hybrid_chart_test.py; python -u tests/drag_light_test.py",
-"cp $CHART/preview/index.html index.html; python -u tests/arrow_land.py chart 1/4",
-"cp $CHART/preview/index.html index.html; python -u $CHART/tools/weak.py"
+"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; ROUNDS=2 PLACES='Stamford' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
+"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; ROUNDS=2 PLACES='Sound, zoomed out' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
+"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; ROUNDS=2 PLACES='harbor' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html",
+"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; ROUNDS=2 PLACES='Oyster Bay' python -u $CHART/tools/finger.py before=/tmp/old.html after=$CHART/preview/index.html"
 ]

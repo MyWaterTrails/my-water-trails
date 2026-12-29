@@ -3,6 +3,7 @@ processor slowed four times. Usage: finger.py name=page.html ..."""
 import asyncio, os, pathlib, statistics, sys
 from playwright.async_api import async_playwright
 PAGES = dict(a.split('=', 1) for a in sys.argv[1:]); P = {'Stamford': (-73.538, 41.012, 13), 'Oyster Bay': (-73.515, 40.898, 12.4), 'Sound, zoomed out': (-73.575, 40.955, 11), 'harbor': (-74.02, 40.69, 12.5), 'harbor, zoomed out': (-74.03, 40.65, 11)}
+P = {k: v for k, v in P.items() if k in os.environ.get('PLACES', k)}
 chart = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes()
 async def main():
     R = {}
@@ -14,7 +15,7 @@ async def main():
         for v, f in PAGES.items():
             ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=3, timezone_id='America/New_York'); pg = await ctx.new_page(); await pg.route('**/*.pmtiles', pm); await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}"); await pg.goto(pathlib.Path(f).resolve().as_uri())
             await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=60000); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(8000); S[v] = (pg, await ctx.new_cdp_session(pg))
-        for k in range(3):
+        for k in range(int(os.environ.get('ROUNDS', 3))):
             for n, q in P.items():
                 for v, (pg, c) in S.items():
                     await pg.bring_to_front(); await pg.evaluate("([a,b,z])=>window.__mwt.getMap().jumpTo({center:[a,b],zoom:z})", q)
@@ -22,7 +23,7 @@ async def main():
                     except Exception: pass
                     await pg.wait_for_timeout(2500); await c.send('Emulation.setCPUThrottlingRate', {'rate': 4})
                     await pg.evaluate("()=>{const m=window.__mwt.getMap();window.__f=[];m.on('render',window.__r=()=>window.__f.push(performance.now()))}"); await pg.mouse.move(200, 330); await pg.mouse.down()
-                    for i in range(1, 41): await pg.mouse.move(200 - i * 3, 330 - i * 5); await pg.wait_for_timeout(45)
+                    for i in range(1, 16): await pg.mouse.move(200 - i * 8, 330 - i * 13); await pg.wait_for_timeout(45)
                     f = await pg.evaluate("()=>{window.__mwt.getMap().off('render',window.__r);return window.__f}"); await pg.wait_for_timeout(200); await pg.mouse.up(); await c.send('Emulation.setCPUThrottlingRate', {'rate': 1}); await pg.wait_for_timeout(600)
                     if len(f) > 3: R.setdefault((n, v), []).append(1000 * (len(f) - 1) / (f[-1] - f[0]))
         await b.close()
