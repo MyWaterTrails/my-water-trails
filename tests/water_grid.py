@@ -15,7 +15,8 @@ async def main():
     tiles = [(r, c) for r in range(0, round((N - S) / DY), ny) for c in range(0, round((E - W) / DX), nx)][part::parts]
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx = await b.new_context(viewport={'width': 1300, 'height': 1300}, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg)
-        await pg.evaluate("window.__mwt.set({sheet:'map',base:'standard',layers:{...window.__mwt.S.layers,currents:false,data:false,spatial:false}})")
+        await pg.evaluate("window.__mwt.set({sheet:'map',base:'standard',layers:{...window.__mwt.S.layers,currents:false,data:false,spatial:false}})"); await pg.wait_for_timeout(2500)
+        await pg.evaluate("window.__mwt.getMap().jumpTo({center:[-73.9,40.7]},{originalEvent:{}})"); await pg.wait_for_timeout(1500)
         for r, c in tiles:
             s, w = S + r * DY, W + c * DX; await jump(pg, [w + nx * DX / 2, s + ny * DY / 2], 13.1, 900)
             o = await pg.evaluate(SHARE, [s, w, ny, nx, DY, DX])
