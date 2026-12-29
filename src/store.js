@@ -10,7 +10,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { HARBOR, SKIPPED, refOfPlace, refOfStation, nearestStation, areaOf, refOfArea, closestLaunch, AREA_NM } from './places.js';
+import { HARBOR, SKIPPED, refOfPlace, nearestStation, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -23,15 +23,16 @@ export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
 export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
 
 /* Before Dec 29 the app kept a launch and opened with it selected; one test build even kept a launch that nobody had
- * picked. That is let go of: nothing is selected when the app opens (owner, Dec 29). */
-if (lsGet('mwt14-ref', null) != null) { lsSet('mwt14-intro', 1); try { localStorage.removeItem('mwt14-ref'); } catch (e) { /* no storage */ } }
+ * picked. That is let go of: nothing is selected when the app opens (owner, Dec 29), and no place is kept on the phone. */
+if (lsGet('mwt14-ref', null) != null) lsSet('mwt14-intro', 1);
+try { for (const k of ['mwt14-ref', 'mwt14-area']) localStorage.removeItem(k); } catch (e) { /* no storage */ }
 /** Whether the intro screen has had its answer on this device. */
 export const introDone = () => !!lsGet('mwt14-intro', null);
-/** Where the app opens: around the area looked at last, read from the NOAA station nearest to it, or at Brooklyn Bridge when there is none.
- *  Before the intro screen has been answered there is no place, and the app asks. The tests open with a place picked. */
+/** Where the app opens: always at the Brooklyn Bridge station (owner, Dec 29). Before the intro screen has been answered there is no place,
+ *  and the app asks. The tests open with a place picked. */
 function opening() {
   const test = PLACES.find((p) => p.id === globalThis.__mwtPlace);
-  return test ? refOfPlace(test) : introDone() ? refOfArea(lsGet('mwt14-area', null)) || SKIPPED : HARBOR;
+  return test ? refOfPlace(test) : introDone() ? SKIPPED : HARBOR;
 }
 
 export const S = {
@@ -88,24 +89,13 @@ export const loc = () => S.focus || S.view || S.ref;
 export const isAway = () => !!(S.focus || S.view);
 /** True once there is a place to return to. */
 export const hasPlace = () => S.ref !== HARBOR;
-/** The place the bell is about: the one the user chose, or the area they looked at or are in; else all New York City waters. */
+/** The place the bell is about: the one the user chose, or the station nearest to them; else all New York City waters. */
 export const bellPlace = () => (S.ref === SKIPPED ? HARBOR : S.ref);
-/** Keeps the area on screen for the next visit, as the NOAA station nearest to it. Nothing is kept until the user has looked somewhere. */
-export function keepArea() {
-  const p = loc(); if (!S.cst || p === HARBOR || S.unseen) return;
-  const was = refOfArea(lsGet('mwt14-area', null)); if (p === SKIPPED && !was) return;
-  const s = nearestStation(S.cst, p, hasPredictions); if (s && (!was || was.id !== s.id)) lsSet('mwt14-area', areaOf(s));
-}
 const hasPredictions = (s) => !noPredictions(s.id);
 /** The station nearest to you, once NOAA's list is in; null when it can't be had. */
 export async function stationNear(at) {
   for (const t = Date.now(); !S.cst && !S.currentIndexFailed && Date.now() - t < 8e3;) await new Promise((r) => { setTimeout(r, 100); });
   return nearestStation(S.cst, at, hasPredictions);
-}
-/** A station the app started from that NOAA has no predictions for, or no longer lists, makes way for the next nearest one. */
-export function checkStart() {
-  const r = S.ref; if (r.kind !== 'station' || !S.cst || (S.cst.some((s) => s.id === r.id) && hasPredictions(r))) return;
-  const s = nearestStation(S.cst, r, hasPredictions); if (s) { S.ref = { ...refOfStation(s), ...(r.zoom ? { zoom: r.zoom } : {}) }; loadAlerts(); }
 }
 /** True while the app has no place to read: none chosen, nothing tapped, and the map not zoomed in on any water. The sheet asks then. */
 export const asking = () => loc() === HARBOR;

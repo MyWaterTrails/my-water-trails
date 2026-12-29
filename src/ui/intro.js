@@ -1,5 +1,5 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
-// first visit only. After that the app opens around the area looked at last, with nothing selected (owner, Dec 29). The place's name on the sheet is plain text: opening the
+// first visit only. After that the app always opens at Brooklyn Bridge, with nothing selected (owner, Dec 29). The place's name on the sheet is plain text: opening the
 // search from it was taken out (owner, Dec 28) until it works as it should, in a change of its own. Until then the search opens only while the sheet asks where.
 // The app never picks a launch (owner, Dec 28: "Give users the choice"): Skip opens at a current station on the water, Brooklyn Bridge.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.

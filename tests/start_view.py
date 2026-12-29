@@ -44,9 +44,14 @@ async def nobody_chose(b):
     s = await pg.evaluate(ASKS); print(s); ok('a notice shows only when something on screen did not load', not s['banner'] or 'Weather alerts' in s['banner'] or 'Coast Guard' in s['banner'] or 'didn’t load' in s['banner'] and bool(s['gone']), [s['banner'], s['gone']])
     ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
     await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
-    await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')
+    await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); await loaded(pg); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')
     ok('zoomed in, the sheet reads the water there', not a['asks'] and s['name'] == 'Hudson River' and s['wx'] and 'kt' in s['current'] and 'ft' in s['tide'] and not a['ret'], s['name'] + ' · ' + s['sub'])
     await pg.evaluate(MOVE, [HUDSON, 10.6, 600]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('zoomed out, it asks again', s['asks'], s); await ctx.close()
+
+async def loaded(pg):
+    """NOAA now and then answers late: the readings are judged once none of them says Loading, or after 60 seconds."""
+    try: await pg.wait_for_function("!/Loading/.test(document.querySelector('#readings').innerText)", timeout=60000)
+    except Exception: print('STILL LOADING after 60 s more')
 
 async def skipped_before(b):
     """A later visit with no place chosen: the Brooklyn Bridge current station, with its own readings, no question and no launch marked."""
@@ -56,7 +61,7 @@ async def skipped_before(b):
     try: await pg.wait_for_function("!/Loading/.test(document.querySelector('#readings').innerText)", timeout=80000)
     except Exception: print('STILL LOADING after 80 s more')
     s, a = await pg.evaluate(SHEET), await pg.evaluate(ASKS); print(s); await shot(pg, 'start-later-visit')
-    ok('a later visit with no place chosen opens at the Brooklyn Bridge current station', s['name'] == 'Brooklyn Bridge' and s['sub'] == 'Nearest NOAA current station' and s['ret'] == 'at' and a['ref'] == 'NYH1920' and not a['asks'], s['sub'])
+    ok('a later visit with no place chosen opens at the Brooklyn Bridge current station', s['name'] == 'Brooklyn Bridge' and s['sub'] == 'NOAA current station NYH1920' and s['ret'] == 'at' and a['ref'] == 'NYH1920' and not a['asks'], s['sub'])
     ok('with its four readings', all(any(c.isdigit() for c in s[k]) for k in ('current', 'wind', 'tide', 'weather')), ' | '.join(s[k] for k in ('current', 'wind', 'tide', 'weather')))
     ok('and nothing selected: no launch marked, no ring', await pg.evaluate("document.querySelectorAll('.mk.place.ref,.mk.sel').length") == 0); await ctx.close()
 
@@ -67,7 +72,7 @@ async def main():
         await open_app(pg, 9000); await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(2500); s = await pg.evaluate(SHEET); print(s)
         ok('with Pier 4 Beach chosen the app opens there, with the arrow button off', s['name'] == 'Pier 4 Beach' and s['ret'] == 'at', s['name'])
         await pg.evaluate(WATCH); await pg.evaluate("window.__mwt.set({t:Math.ceil(Date.now()/9e5)*9e5+36e5*3})"); t0 = await pg.evaluate("window.__mwt.S.t")
-        await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); print(s); hud = s
+        await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); await loaded(pg); s = await pg.evaluate(SHEET); print(s); hud = s
         ok('on the Hudson the sheet reads Hudson River, near a launch', s['name'] == 'Hudson River' and s['sub'].startswith('Near ') and s['ret'] == 'away', s['name'] + ' · ' + s['sub'])
         ok('its own readings came', s['wx'] and 'kt' in s['current'] and 'kt' in s['wind'] and 'ft' in s['tide'], ' | '.join(s[k] for k in ('current', 'wind', 'tide', 'weather')))
         ok('the time you had picked stays', s['t'] == t0)

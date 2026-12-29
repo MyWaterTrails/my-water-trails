@@ -18,6 +18,11 @@ def ok(name, cond, detail=''):
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
 
 
+# the Map Type pictures as drawn: where each comes from, its size, and how many different tones it holds (a blank one holds 1)
+TYPE_PICTURES = """(async()=>{const o=[];for(const b of document.querySelectorAll('#ov-layers [data-base]')){const i=b.querySelector('img');if(!i){o.push({type:b.dataset.base,own:false,w:0,h:1,tones:0});continue}
+  try{await i.decode()}catch(e){}const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');let n=0;try{x.drawImage(i,0,0,24,24);const d=x.getImageData(0,0,24,24).data,k=new Set();for(let j=0;j<d.length;j+=4)k.add((d[j]>>3)+','+(d[j+1]>>3)+','+(d[j+2]>>3));n=k.size}catch(e){}
+  o.push({type:b.dataset.base,own:i.src.startsWith('data:image/'),w:i.naturalWidth,h:i.naturalHeight||1,tones:n})}return o})()"""
+
 async def picture(pg, name):
     """The top of the map as a small picture in the log, for a reviewer who can open only the log."""
     print('PICTURE', name, base64.b64encode(await pg.screenshot(type='jpeg', quality=45, scale='css', clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())
@@ -191,8 +196,15 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} coordinates read N and W', f and '° N, ' in f['sub'] and f['sub'].endswith('° W'), str(f and f['sub']))
     await setS("{focus:null}"); await pg.wait_for_timeout(300)
 
+    # before NOAA's list of stations is here, the Current tile must not say there is no prediction
+    was = await ev("(()=>{const S=window.__mwt.S;window.__was=[S.cst,S.model];window.__mwt.set({cst:null,model:null});return 1})()"); await pg.wait_for_timeout(200)
+    tile = await pg.inner_text('#readings'); await ev("(()=>{window.__mwt.set({cst:window.__was[0],model:window.__was[1]});return 1})()"); await pg.wait_for_timeout(300)
+    ok(f'{tag} Current says Loading until the station list is here', 'Loading' in tile and 'No prediction' not in tile, tile.replace('\n', ' '))
     # layers
+    got = []; seen = lambda r: got.append(r.url[:80]) if r.resource_type == 'image' and not r.url.startswith('data:') else None; pg.on('request', seen)
     await pg.click('#c-layers'); await pg.wait_for_timeout(300)
+    pics = await ev(TYPE_PICTURES); await pg.wait_for_timeout(700); pg.remove_listener('request', seen)
+    ok(f'{tag} layers: the three Map Type pictures come with the page, none is blank, and opening Layers asks for no image', [p['type'] for p in pics] == ['standard', 'satellite', 'chart'] and all(p['own'] and p['w'] >= 330 and p['tones'] >= 8 for p in pics) and len({p['w'] / p['h'] for p in pics}) == 1 and not got, str([pics, got]))
     names = await ev("[...document.querySelectorAll('#ov-layers .lrow b')].map(e=>e.textContent)")
     ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launch & Landing, Shore Stops', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launch & Landing', 'Shore Stops'], str(names))
     mt = await ev("[...document.querySelectorAll('#ov-layers .bases button')].map(b=>b.textContent.trim()+':'+b.getAttribute('aria-pressed'))")
@@ -812,7 +824,10 @@ async def later_dates(p):
         for name, h in (('noon', 12), ('11:30 PM', 23.5)):
             t = await ev("([d,h])=>{const M=window.__mwt,t=M.dayStart(d)+h*36e5;if(t<Date.now())return 0;M.set({day:d,t,exact:false});return t}", [day, h])
             if not t: continue
-            await pg.wait_for_timeout(500); a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
+            await pg.wait_for_timeout(500)
+            try: await pg.wait_for_function("document.querySelectorAll('.mk.cur:not(.model)').length>=window.__mwt.S.cst.length", timeout=15000)  # a busy test machine draws late; never is a fault
+            except Exception: pass
+            a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
             ok(f'{tag}, {name}: an arrow at every station', len(a) == n == 9, (len(a), n))
             for sid, sname, off in (('NYH1920', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
                 me = next((x for x in a if x['say'].startswith(sname)), None); v = F.cur_v(sid, when)
