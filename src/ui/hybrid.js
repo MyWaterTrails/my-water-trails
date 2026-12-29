@@ -193,8 +193,11 @@ function pmtChart(m, before, top) {
 /* ENC vector test: query NOAA ENC Direct (harbor scale band) for the visible area and draw it with MapLibre.
    This measures clarity, not production speed: a real build would pre-cut these features into PMTiles. */
 
-/** Build the chart layers once (below the app's own overlays, which start at `top`), then show or hide them. */
-export async function showChart(m, on, top) {
+/** Build the chart layers once (below the app's own overlays, which start at `top`), then show or hide them. The chart's plain land color
+ *  covers the map underneath only once the chart's shapes in view are ready, so nothing blank comes in between; `covered` is called then. */
+let wanted = false;
+export async function showChart(m, on, top, covered) {
+  wanted = on;
   if (on && !built) built = (async () => {
     if (!window.pmtiles) throw new Error('chart library not loaded');
     if (!m.__mwtPmt) maplibregl.addProtocol('pmtiles', (m.__mwtPmt = new pmtiles.Protocol()).tile);
@@ -210,6 +213,12 @@ export async function showChart(m, on, top) {
     for (const s of ['hc-pmt-mwt', 'hc-pmt', 'hc-water']) if (m.getSource(s)) m.removeSource(s);
     ids = []; stripes = []; built = null; throw e; });
   if (built) await built;
-  for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  return ids.length;
+  const land = ids.filter((id) => m.getLayer(id)?.type === 'background'), show = (list, yes) => { for (const id of list) if (m.getLayer(id) && m.getLayoutProperty(id, 'visibility') !== (yes ? 'visible' : 'none')) m.setLayoutProperty(id, 'visibility', yes ? 'visible' : 'none'); };
+  show(ids.filter((id) => !land.includes(id)), wanted); if (!wanted) { show(land, false); return ids.length; }
+  const t0 = Date.now(), cover = () => {
+    if (!wanted) return; let here = true; try { here = m.isSourceLoaded('openmaptiles') && m.isSourceLoaded('hc-pmt'); } catch (e) {}
+    if ((!here || Date.now() - t0 < 150) && Date.now() - t0 < 6000) { setTimeout(cover, 60); return; }
+    show(land, true); covered && covered();
+  };
+  cover(); return ids.length;
 }

@@ -2,7 +2,7 @@ import json
 import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
-import asyncio, datetime as dt, json, re, sys
+import asyncio, base64, datetime as dt, json, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
 from overlap import OVER
@@ -16,6 +16,16 @@ WIDTHS = [(360, 780, 3), (375, 812, 3), (393, 852, 3), (430, 932, 3), (820, 1180
 def ok(name, cond, detail=''):
     OUT[name] = bool(cond)
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
+
+
+# the Map Type pictures as drawn: where each comes from, its size, and how many different tones it holds (a blank one holds 1)
+TYPE_PICTURES = """(async()=>{const o=[];for(const b of document.querySelectorAll('#ov-layers [data-base]')){const i=b.querySelector('img');if(!i){o.push({type:b.dataset.base,own:false,w:0,h:1,tones:0});continue}
+  try{await i.decode()}catch(e){}const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');let n=0;try{x.drawImage(i,0,0,24,24);const d=x.getImageData(0,0,24,24).data,k=new Set();for(let j=0;j<d.length;j+=4)k.add((d[j]>>3)+','+(d[j+1]>>3)+','+(d[j+2]>>3));n=k.size}catch(e){}
+  o.push({type:b.dataset.base,own:i.src.startsWith('data:image/'),w:i.naturalWidth,h:i.naturalHeight||1,tones:n})}return o})()"""
+
+async def picture(pg, name):
+    """The top of the map as a small picture in the log, for a reviewer who can open only the log."""
+    print('PICTURE', name, base64.b64encode(await pg.screenshot(type='jpeg', quality=45, scale='css', clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())
 
 
 async def open_page(p, w, h, dpr, mode='up', scheme='light'):
@@ -186,8 +196,15 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} coordinates read N and W', f and '° N, ' in f['sub'] and f['sub'].endswith('° W'), str(f and f['sub']))
     await setS("{focus:null}"); await pg.wait_for_timeout(300)
 
+    # before NOAA's list of stations is here, the Current tile must not say there is no prediction
+    was = await ev("(()=>{const S=window.__mwt.S;window.__was=[S.cst,S.model];window.__mwt.set({cst:null,model:null});return 1})()"); await pg.wait_for_timeout(200)
+    tile = await pg.inner_text('#readings'); await ev("(()=>{window.__mwt.set({cst:window.__was[0],model:window.__was[1]});return 1})()"); await pg.wait_for_timeout(300)
+    ok(f'{tag} Current says Loading until the station list is here', 'Loading' in tile and 'No prediction' not in tile, tile.replace('\n', ' '))
     # layers
+    got = []; seen = lambda r: got.append(r.url[:80]) if r.resource_type == 'image' and not r.url.startswith('data:') else None; pg.on('request', seen)
     await pg.click('#c-layers'); await pg.wait_for_timeout(300)
+    pics = await ev(TYPE_PICTURES); await pg.wait_for_timeout(700); pg.remove_listener('request', seen)
+    ok(f'{tag} layers: the three Map Type pictures come with the page, none is blank, and opening Layers asks for no image', [p['type'] for p in pics] == ['standard', 'satellite', 'chart'] and all(p['own'] and p['w'] >= 330 and p['tones'] >= 8 for p in pics) and len({p['w'] / p['h'] for p in pics}) == 1 and not got, str([pics, got]))
     names = await ev("[...document.querySelectorAll('#ov-layers .lrow b')].map(e=>e.textContent)")
     ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launch & Landing, Shore Stops', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launch & Landing', 'Shore Stops'], str(names))
     mt = await ev("[...document.querySelectorAll('#ov-layers .bases button')].map(b=>b.textContent.trim()+':'+b.getAttribute('aria-pressed'))")
@@ -492,7 +509,7 @@ async def data_states(p):
     await ctx.set_offline(False); await pg.evaluate("dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(1500)
     ok('reconnect: status clears', await pg.is_hidden('#net'))
     ok('offline: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
-    for mode, expect, miss in [('noaa-down', 'Tide Height and current stations didn’t load', ['Tide Height']), ('nws-down', 'Wind and Weather didn’t load', ['Wind', 'Weather']), ('all-down', 'Current, Wind, Tide Height, Weather and current stations didn’t load', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
+    for mode, expect, miss in [('noaa-down', 'Tide Height and current stations didn’t load', ['Tide Height']), ('nws-down', 'Weather alerts, Wind and Weather didn’t load', ['Wind', 'Weather']), ('all-down', 'Weather alerts, Coast Guard notices, Current, Wind, Tide Height, Weather and current stations didn’t load', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
         b, ctx, pg, errs = await open_page(p, 393, 852, 3, mode)
         await pg.evaluate("sessionStorage.clear();localStorage.clear()")
         # NWS requests retry twice (1.5 s, then 4 s) before they count as failed, so wait for the status
@@ -529,6 +546,27 @@ async def data_states(p):
     await pg.evaluate(old, 0.5); await pg.wait_for_timeout(300); ok('a forecast half an hour old that could not be renewed: no notice', await pg.evaluate(net) == '', await pg.evaluate(net))
     await pg.evaluate(old, 2); await pg.wait_for_timeout(300); n = await pg.evaluate(net); ok('one over an hour old says when it came', n.startswith('Wind and Weather last loaded at '), n)
     ok('the notice: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
+    # Weather alerts and Coast Guard notices that can't be loaded are said on the map (owner, Dec 28): until then only the bell's spoken label had it
+    b, ctx, pg, errs = await open_page(p, 393, 852, 2); down = {'on': True}
+    async def cut(route): await (route.abort() if down['on'] else route.fallback())
+    ok('alerts and notices are there: no notice', await pg.evaluate(net) == '', await pg.evaluate(net))
+    await pg.route('**/alerts/active**', cut); await pg.reload()
+    try: await pg.wait_for_function(f"{net}!==''", timeout=12000)
+    except Exception: pass
+    n = await pg.evaluate(net); ok('weather alerts could not be loaded: the map says so', n == 'Weather alerts didn’t load. Trying again.', n)
+    await pg.wait_for_timeout(1500); await picture(pg, 'alerts')
+    await pg.click('#net .tx'); await pg.wait_for_timeout(300); ok('its X closes it', await pg.evaluate(net) == '')
+    down['on'] = False; await pg.evaluate("(async()=>{const M=window.__mwt;M.S.alerts=false;M.refresh()})()"); await pg.wait_for_timeout(1500)
+    ok('alerts are back: no notice, and the bell counts them', await pg.evaluate(net) == '' and await pg.locator('#c-bell .badge').count() == 1, await pg.evaluate(net))
+    await pg.evaluate("(()=>{const M=window.__mwt;M.S.alertsMissed=true;M.S.alertsAt=Date.now()-5*6e4;M.set({})})()"); await pg.wait_for_timeout(300); ok('one missed check, 5 minutes on: no notice', await pg.evaluate(net) == '', await pg.evaluate(net))
+    await pg.evaluate("(()=>{const M=window.__mwt;M.S.alertsAt=Date.now()-20*6e4;M.set({})})()"); await pg.wait_for_timeout(300); n = await pg.evaluate(net); ok('20 minutes without a full check: it says when alerts were last checked', bool(re.fullmatch(r'Weather alerts last checked at \d+:\d\d\s[AP]M\. Trying again\.', n)), n)
+    await picture(pg, 'old alerts')
+    await pg.evaluate("(()=>{const M=window.__mwt;M.S.alertsMissed=false;M.S.cg=false;M.set({})})()"); await pg.wait_for_timeout(300); n = await pg.evaluate(net); ok('Coast Guard notices could not be loaded: the map says so', n == 'Coast Guard notices didn’t load. Trying again.', n)
+    # the forecast fails while the alerts answer: the full sheet said Loading for good
+    down['on'] = True; await pg.unroute('**/alerts/active**'); await pg.evaluate('sessionStorage.clear()'); await pg.route('**/gridpoints/**', cut); await pg.reload(); await pg.wait_for_timeout(9500)
+    n = await pg.evaluate(net); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(700); w = await pg.inner_text('#g-weather')
+    ok('no forecast while alerts answer: the full sheet says it could not be loaded, with Try again', n.startswith('Wind and Weather didn') and 'could not be loaded' in w and await pg.locator('#g-weather [data-retry=nws]').count() == 1, (n, w))
+    ok('missing alerts: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
     b, ctx, pg, errs = await open_page(p, 393, 852, 3, 'up', 'dark')
     await pg.screenshot(path='tests/out/t_dark.png')
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800)
@@ -807,7 +845,10 @@ async def later_dates(p):
         for name, h in (('noon', 12), ('11:30 PM', 23.5)):
             t = await ev("([d,h])=>{const M=window.__mwt,t=M.dayStart(d)+h*36e5;if(t<Date.now())return 0;M.set({day:d,t,exact:false});return t}", [day, h])
             if not t: continue
-            await pg.wait_for_timeout(500); a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
+            await pg.wait_for_timeout(500)
+            try: await pg.wait_for_function("document.querySelectorAll('.mk.cur:not(.model)').length>=window.__mwt.S.cst.length", timeout=15000)  # a busy test machine draws late; never is a fault
+            except Exception: pass
+            a = await ev(ARROWS); n = await ev('window.__mwt.S.cst.length'); when = dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc)
             ok(f'{tag}, {name}: an arrow at every station', len(a) == n == 9, (len(a), n))
             for sid, sname, off in (('NYH1920', 'Brooklyn Bridge', 0), ('NYH1927', 'The Battery', 25)):
                 me = next((x for x in a if x['say'].startswith(sname)), None); v = F.cur_v(sid, when)
@@ -824,12 +865,44 @@ async def later_dates(p):
     ok('Later dates: no page errors', not errs, errs); await b.close()
 
 
+async def past_midnight(p):
+    """A page left open past midnight, or past the time picked: the date on screen, the readings and the arrows stay about the same date (owner,
+    Dec 28). Until then the date button moved on a day over the picked day's readings. Only the page's clock moves; the data is the fixtures'."""
+    b, ctx, pg, errs = await open_page(p, 393, 852, 2); ev = pg.evaluate
+    await ev("(()=>{const real=Date.now.bind(Date);let off=0;Date.now=()=>real()+off;window.__to=(t)=>{off+=t-Date.now()}})()")
+    LOOK = "()=>({date:document.querySelector('#t-date span').textContent,time:document.querySelector('#t-label').textContent,tiles:[...document.querySelectorAll('#readings .reading')].map(e=>e.innerText.replace(/\\s+/g,' ').trim()),arrows:[...document.querySelectorAll('.mk.cur:not(.model)')].map(e=>e.getAttribute('aria-label')).sort(),day:window.__mwt.S.day,now:document.querySelector('#t-now').getAttribute('aria-pressed')})"
+    back = "document.dispatchEvent(new Event('visibilitychange'))"
+    # a time later today, then the clock passes it
+    await ev("window.__mwt.set({day:0,t:Math.ceil(Date.now()/9e5)*9e5+18e5,exact:false})"); await pg.wait_for_timeout(500); a = await ev(LOOK); ok('a time ahead is picked', a['now'] == 'false', a)
+    await ev("window.__to(window.__mwt.S.t+16*6e4)"); await ev(back); await pg.wait_for_timeout(600); a = await ev(LOOK)
+    ok('16 minutes after the picked time: the app is back on Now, not on a time that is over', a['now'] == 'true' and await ev("window.__mwt.S.t") is None, a)
+    # two dates ahead at 2:45 PM, over midnight, with the app left open: nothing is touched
+    await ev("window.__mwt.set({day:2,t:window.__mwt.dayStart(2)+14.75*36e5,exact:false})"); await pg.wait_for_timeout(3500); a = await ev(LOOK)
+    await ev("window.__to(window.__mwt.dayStart(1)+5000)"); await pg.wait_for_timeout(33000); c = await ev(LOOK)
+    ok('past midnight: the same date, time, readings and arrows', all(a[k] == c[k] for k in ('date', 'time', 'tiles', 'arrows')) and a['arrows'] and (a['day'], c['day']) == (2, 1), (a, c))
+    # the full sheet, over the next midnight
+    await ev("window.__mwt.set({sheet:'expanded',day:3,t:null,exact:false})"); await pg.wait_for_timeout(2500)
+    ROW = "()=>({on:document.querySelector('.days [aria-pressed=true]').getAttribute('aria-label'),head:document.querySelector('.datectx strong').textContent,today:document.querySelector('.days [data-day=\"0\"]').innerText.replace(/\\s+/g,' ')})"
+    a = await ev(ROW); await ev("window.__to(window.__mwt.dayStart(1)+5000)"); await ev(back); await pg.wait_for_timeout(1500); c = await ev(ROW)
+    ok('full sheet past midnight: the same date is marked in the row and named above the cards, and Today is the new date', a['on'] == c['on'] == a['head'] == c['head'] and a['today'] != c['today'], (a, c))
+    # the full sheet on Now, over midnight: today is the new date, with its own events
+    await ev("window.__mwt.set({day:0,t:null,exact:false})"); await pg.wait_for_timeout(1500); a = await ev(ROW); await ev("window.__to(window.__mwt.dayStart(1)+5000)"); await ev(back); await pg.wait_for_timeout(2500); c = await ev(ROW)
+    ok('full sheet on Now past midnight: Today is the new date, and its tide chart is there', c['on'] == 'Today' and a['today'] != c['today'] and await ev("!!document.querySelector('#p-tide .ch svg')"), (a, c))
+    # the calendar left open over midnight
+    await ev("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(700); await pg.click('#t-date'); await pg.wait_for_timeout(300)
+    if not await pg.locator('#dlg [data-d="2"]').count(): await pg.click('#dlg .mnext'); await pg.wait_for_timeout(200)
+    want = await pg.get_attribute('#dlg [data-d="2"]', 'aria-label')
+    await ev("window.__to(window.__mwt.dayStart(1)+5000)"); await ev(back); await pg.wait_for_timeout(600); await pg.click('#dlg [data-d="2"]'); await pg.wait_for_timeout(600); c = await ev(LOOK)
+    num = re.search(r'(\d+)(?:,|$)', want).group(1); ok('the calendar left open over midnight: the date tapped is the date shown', re.search(r' (\d+)', c['date']).group(1) == num and c['day'] == 1, (want, c))
+    ok('Past midnight: no page errors', not errs, errs); await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
-        if not only or '393' in only or 'dates' in only: await later_dates(p)
+        if not only or '393' in only or 'dates' in only: await later_dates(p); await past_midnight(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)

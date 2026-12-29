@@ -11,6 +11,14 @@ is('a tile and several stations', missingText(['Tide Height'], ['a', 'b', 'c']),
 is('the list of stations itself', missingText([], [], true), 'Current stations' + end);
 is('an old forecast says when it came', missingText([], [], false, '1:10 PM'), 'Wind and Weather last loaded at 1:10 PM. Trying again.');
 is('both', missingText(['Tide Height'], [], false, '1:10 PM'), 'Tide Height didn’t load. Wind and Weather last loaded at 1:10 PM. Trying again.');
+const warn = (o, tiles = [], old = null) => missingText(tiles, [], false, old, o);
+is('no weather alerts', warn({ alerts: 'none' }), 'Weather alerts' + end);
+is('some of the weather alerts', warn({ alerts: 'part' }), 'Some weather alerts' + end);
+is('weather alerts that are out of date say when they were last checked', warn({ alerts: 'late', since: '1:10 PM' }), 'Weather alerts last checked at 1:10 PM. Trying again.');
+is('no Coast Guard notices', warn({ cg: 'none' }), 'Coast Guard notices' + end);
+is('some of the Coast Guard notices', warn({ cg: 'part' }), 'Some Coast Guard notices' + end);
+is('warnings come before the tiles', warn({ alerts: 'none', cg: 'none' }, ['Wind', 'Weather']), 'Weather alerts, Coast Guard notices, Wind and Weather' + end);
+is('old alerts and a missing tile', warn({ alerts: 'late', since: '1:10 PM' }, ['Wind']), 'Weather alerts last checked at 1:10 PM. Wind didn’t load. Trying again.');
 const c = closer();
 is('shows a failure on screen', c.show(['x'], ['x']), true); c.close();
 is('stays closed while it lasts', c.show(['x'], ['x']), false);

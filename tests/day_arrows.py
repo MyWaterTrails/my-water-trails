@@ -130,7 +130,11 @@ async def main():
             for who, pub in (('NOAA', pubs[(s['id'], d if d > 4 else 'row')]), ('again', published(s, t0, 1 if d > 4 else 6)), ('again', published(s, t0, 2))): print(f'    {who}:', show([(x, k, v) for x, k, v, _ in pub[0]]) if pub else 'no reply')
         # the other way round: an area first looked at on a later date, then Today again
         pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-74.0, 40.70], 13, 5000); await pick(pg, 3); await jump(pg, [-73.99, 40.70], 10, 45000)
-        c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0); print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
+        c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0)
+        for k in range(12):  # NOAA now and then answers nothing for some seconds: the arrows then come late, and a fault is that they never come
+            if c0 >= c3: break
+            await pg.wait_for_timeout(5000); c0, sec = (await pg.evaluate(COUNT))['st'], sec + 5
+        print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
         if c0 < c3: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
         await b.close()
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print(f'{len(late)} were waiting for NOAA and came right by themselves', *late, sep='\n    '); print('page errors:', errs or 'none')
