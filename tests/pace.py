@@ -17,4 +17,4 @@ async def main():
                 await pg.wait_for_timeout(5000); L = await pg.evaluate("window.__long.map(x=>x[1])"); r[name] = {'framesPerSec': round(f[0] / f[1] * 1000, 1), 'longest': max(L or [0]), 'busyMs': sum(L), 'arrows': await pg.evaluate("document.querySelectorAll('.mk.cur:not(.model)').length")}
             r['sheetMs'] = await pg.evaluate("()=>{const t=performance.now();for(let i=0;i<20;i++)window.__mwt.set({});return Math.round((performance.now()-t)/20)}"); print(json.dumps(r), flush=True); await ctx.close()
         await b.close()
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

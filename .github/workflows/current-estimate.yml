@@ -12,14 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/arrow-stations, run: 'python -u tests/same_water.py'}
-          - {ref: change/arrow-stations, run: 'python -u tests/station_check.py'}
-          - {ref: change/arrow-stations, run: 'python -u tests/badge_zooms.py phone'}
-          - {ref: change/arrow-stations, run: 'python -u ../look/tests/every_arrow.py 0'}
-          - {ref: change/arrow-stations, run: 'python -u ../look/tests/every_arrow.py 1'}
-          - {ref: change/arrow-stations, run: 'python -u ../look/tests/every_arrow.py 2'}
-          - {ref: import/app, run: 'python -u ../look/tests/pace.py'}
-          - {ref: change/arrow-stations, run: 'python -u ../look/tests/pace.py'}
+          - {ref: change/arrow-stations, hook: pace_hook, run: 'python -u ../look/tests/pace2.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -36,7 +29,7 @@ jobs:
         run: |
           export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests:$PWD/../look/tests
           git log -1 --format=%h
-          NEAR='${{ matrix.near }}' bash ../look/tests/review_hook.sh
+          NEAR='${{ matrix.near }}' bash ../look/tests/${{ matrix.hook || 'review_hook' }}.sh
           # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
           set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
           { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSEDG]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
