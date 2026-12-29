@@ -15,7 +15,7 @@ mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: T0 });
 const box = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
 const heard = {}, listen = (n, f) => (heard[n] ||= []).push(f), tell = (n, e = {}) => (heard[n] || []).forEach((f) => f(e));
 Object.assign(globalThis, { innerWidth: 390, addEventListener: listen, location: { search: '', hash: '' }, localStorage: box(), sessionStorage: box(), requestAnimationFrame: (f) => queueMicrotask(f) });
-localStorage.setItem('mwt14-ref', '"pier-4-beach"'); // the place chosen last
+globalThis.__mwtPlace = 'pier-4-beach'; // a place picked
 globalThis.document = { visibilityState: 'visible', addEventListener: listen, querySelector: () => null };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 

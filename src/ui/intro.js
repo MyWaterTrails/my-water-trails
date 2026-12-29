@@ -1,10 +1,10 @@
 // The intro screen (owner, Dec 27 and 28): "Where are you paddling?", answered with your location or a place you enter. It shows on the
-// first visit only. After that the app opens at the last place chosen, or with none chosen where Skip does. The place's name on the sheet is plain text: opening the
+// first visit only. After that the app opens around the area looked at last, with nothing selected (owner, Dec 29). The place's name on the sheet is plain text: opening the
 // search from it was taken out (owner, Dec 28) until it works as it should, in a change of its own. Until then the search opens only while the sheet asks where.
 // The app never picks a launch (owner, Dec 28: "Give users the choice"): Skip opens at a current station on the water, Brooklyn Bridge.
 // One native dialog, so focus stays inside it, the page behind is out of reach, and Escape or the phone's Back button leaves it.
-import { S, PLACES, placeCat, placeTypeName, asking, introDone } from '../store.js';
-import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey } from '../places.js';
+import { S, PLACES, placeCat, placeTypeName, asking, introDone, stationNear } from '../store.js';
+import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey, isChosen } from '../places.js';
 import { findYou, followYou } from '../you.js';
 import { ART, LAND, artXY } from '../data/harborArt.js';
 import { I } from '../icons.js';
@@ -55,7 +55,7 @@ function choose(ref) { stop(); act.choose(ref); if (dlg.open) dlg.close(); const
 
 async function locate() {
   if (finding) return;
-  note = null; const mine = finding = findYou(); draw(); const r = await mine.done;
+  note = null; const mine = finding = findYou(); draw(); const r = await near(await mine.done);
   if (finding !== mine) return; finding = null; // left while the phone was looking: nothing opens by itself
   if (arrived(r)) return;
   draw(); $('#in-note')?.focus();
@@ -63,16 +63,18 @@ async function locate() {
 /** "Use my location" on the sheet, while it asks. The question's own screen opens only to say why it did not work. */
 export async function locateHere(busy) {
   if (finding) return;
-  note = null; const mine = finding = findYou(); busy(true); const r = await mine.done; busy(false);
+  note = null; const mine = finding = findYou(); busy(true); const r = await near(await mine.done); busy(false);
   if (finding !== mine) return; finding = null;
   if (!asking() || arrived(r)) return; // a place was chosen meanwhile: it stays
   const why = note; first = true; open('ask'); note = why; draw(); $('#in-note')?.focus();
 }
-/** Opens the launch closest to a position the phone gave. False when there is none in the app's area, with the message in `note`. */
+const near = async (r) => (r.you ? { ...r, station: await stationNear(r.you) } : r);
+/** Opens at the station nearest to a position the phone gave, with no launch picked for the paddler. False when they are outside the app's
+ *  area, with the message in `note`. */
 function arrived(r) {
   if (r.you) {
     const c = closestLaunch(PLACES, r.you);
-    if (c.d <= AREA_NM) { followYou(r.you); choose(refNearYou(c.p)); return true; }
+    if (c.d <= AREA_NM) { followYou(r.you); choose(refNearYou(r.station, r.you, c.p)); return true; }
     note = 'far';
   } else note = r.error;
   return false;
@@ -110,7 +112,7 @@ function show(s) {
   }
 }
 function list() {
-  const r = searchPlaces(PLACES, typed), n = r.waterways.length + r.places.length, now = refKey(S.ref), cur = (k) => (k === now ? ' aria-current="true"' : '');
+  const r = searchPlaces(PLACES, typed), n = r.waterways.length + r.places.length, now = isChosen(S.ref) && refKey(S.ref), cur = (k) => (k === now ? ' aria-current="true"' : '');
   $('#in-list').innerHTML = n ? `<ul>${r.waterways.map((w) => `<li><button class="in-row" data-water="${esc(w.name)}"${cur('waterway:' + w.name)}><span class="ri">${WATER}</span><span><b>${esc(w.name)}</b><small>Waterway · ${w.list.length} places</small></span></button></li>`).join('')}${r.places.map((p) => `<li><button class="in-row" data-place="${p.id}"${cur(p.id)}><span class="ri pmk place ${placeCat(p)}"><i></i></span><span><b>${esc(p.name)}</b><small>${placeTypeName(p)} · ${esc(p.borough)}</small></span></button></li>`).join('')}</ul>`
     : `<p class="in-none"><b>No match for “${esc(typed.trim())}”</b>Try the name of a launch, park or waterway in New York City. Street addresses don’t work here.</p>`;
   $('#in-count').textContent = typed.trim() ? (n ? `${n} result${n > 1 ? 's' : ''}` : 'No match') : '';

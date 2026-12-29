@@ -10,7 +10,7 @@ import { fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { refFromKey, HARBOR, SKIPPED, isChosen, refKey as keyOfRef } from './places.js';
+import { HARBOR, SKIPPED, refOfPlace, refOfStation, nearestStation, areaOf, refOfArea, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
@@ -22,14 +22,21 @@ const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true
 export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
 export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
 
-/** Whether the intro screen has had its answer on this device: a place was chosen, or it was skipped. */
-export const introDone = () => !!(lsGet('mwt14-intro', null) || lsGet('mwt14-ref', null));
+/* Before Dec 29 the app kept a launch and opened with it selected; one test build even kept a launch that nobody had
+ * picked. That is let go of: nothing is selected when the app opens (owner, Dec 29). */
+if (lsGet('mwt14-ref', null) != null) { lsSet('mwt14-intro', 1); try { localStorage.removeItem('mwt14-ref'); } catch (e) { /* no storage */ } }
+/** Whether the intro screen has had its answer on this device. */
+export const introDone = () => !!lsGet('mwt14-intro', null);
+/** Where the app opens: around the area looked at last, read from the NOAA station nearest to it, or at Brooklyn Bridge when there is none.
+ *  Before the intro screen has been answered there is no place, and the app asks. The tests open with a place picked. */
+function opening() {
+  const test = PLACES.find((p) => p.id === globalThis.__mwtPlace);
+  return test ? refOfPlace(test) : introDone() ? refOfArea(lsGet('mwt14-area', null)) || SKIPPED : HARBOR;
+}
 
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
-  // where the app starts: the place you chose last, kept on this device; with none chosen, a later visit opens where Skip does (owner,
-  // Dec 28), and before the intro screen has been answered there is no place, and the app asks
-  ref: refFromKey(lsGet('mwt14-ref', null), PLACES) || (introDone() ? SKIPPED : HARBOR),
+  ref: opening(), // where the app starts, and the place picked since
   you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
@@ -53,10 +60,10 @@ export const S = {
   cg: lsGet('mwt14-cg2', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
-/** A new starting place: the map, the readings and the alerts are about it from now on, and the app opens there next time. */
+/** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
 export function setRef(ref) {
   const first = asking();
-  if (isChosen(ref)) lsSet('mwt14-ref', keyOfRef(ref)); set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  set({ ref, focus: null, view: null, unseen: false, place: null, measure: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
 }
 
 const subs = new Set();
@@ -81,8 +88,25 @@ export const loc = () => S.focus || S.view || S.ref;
 export const isAway = () => !!(S.focus || S.view);
 /** True once there is a place to return to. */
 export const hasPlace = () => S.ref !== HARBOR;
-/** The place the bell is about: the one the user chose, else all New York City waters. */
-export const bellPlace = () => (isChosen(S.ref) ? S.ref : HARBOR);
+/** The place the bell is about: the one the user chose, or the area they looked at or are in; else all New York City waters. */
+export const bellPlace = () => (S.ref === SKIPPED ? HARBOR : S.ref);
+/** Keeps the area on screen for the next visit, as the NOAA station nearest to it. Nothing is kept until the user has looked somewhere. */
+export function keepArea() {
+  const p = loc(); if (!S.cst || p === HARBOR || S.unseen) return;
+  const was = refOfArea(lsGet('mwt14-area', null)); if (p === SKIPPED && !was) return;
+  const s = nearestStation(S.cst, p, hasPredictions); if (s && (!was || was.id !== s.id)) lsSet('mwt14-area', areaOf(s));
+}
+const hasPredictions = (s) => !noPredictions(s.id);
+/** The station nearest to you, once NOAA's list is in; null when it can't be had. */
+export async function stationNear(at) {
+  for (const t = Date.now(); !S.cst && !S.currentIndexFailed && Date.now() - t < 8e3;) await new Promise((r) => { setTimeout(r, 100); });
+  return nearestStation(S.cst, at, hasPredictions);
+}
+/** A station the app started from that NOAA has no predictions for, or no longer lists, makes way for the next nearest one. */
+export function checkStart() {
+  const r = S.ref; if (r.kind !== 'station' || !S.cst || (S.cst.some((s) => s.id === r.id) && hasPredictions(r))) return;
+  const s = nearestStation(S.cst, r, hasPredictions); if (s) { S.ref = { ...refOfStation(s), ...(r.zoom ? { zoom: r.zoom } : {}) }; loadAlerts(); }
+}
 /** True while the app has no place to read: none chosen, nothing tapped, and the map not zoomed in on any water. The sheet asks then. */
 export const asking = () => loc() === HARBOR;
 /** With no place there are no detailed conditions, so the sheet has two sizes. */
@@ -268,6 +292,8 @@ export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.
 
 let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
+/** The NWS zones an alert can be issued for, shore and water: the launch's own, or for a station those of the closest launch. */
+function zonesOf(r) { const c = placeById[r.id] || (({ p, d }) => (d <= AREA_NM ? p : null))(closestLaunch(PLACES, r)); return c ? [c.nwsZone, c.nwsMarineZone].filter(Boolean) : []; }
 /** Alerts for the reference launch. A new launch shows Loading; a refresh for the same launch keeps the list shown
  *  until the new one arrives, and keeps it if that request fails (what was shown stays until new data arrives).
  *  When only some of the lookups answer, an alert already shown stays until it ends, matched by its ID, never by its name: a
@@ -278,7 +304,7 @@ export async function loadAlerts() {
   const request = ++alertRequest, r = bellPlace(), same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
   if (!same) { S.alerts = null; S.alertsAt = null; S.alertsMissed = false; emit(); }
   try {
-    const { list, complete } = r === HARBOR ? await nws.alertsNYC() : await nws.alerts(r.lat, r.lon, placeById[r.id] ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
+    const { list, complete } = r === HARBOR ? await nws.alertsNYC() : await nws.alerts(r.lat, r.lon, zonesOf(r));
     if (request !== alertRequest || r !== bellPlace()) return;
     const kept = complete || !same ? [] : S.alerts.filter((a) => !nws.alertEnded(a) && !list.some((b) => b.id === a.id));
     const next = [...list, ...kept];
