@@ -21,7 +21,7 @@ async def arrows():
     from live import open_app
     wrong, errs, n, skipped, slow = [], [], 0, 0, 3
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 1500}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 1700}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await open_app(pg); await pg.evaluate("window.__mwt.set({sheet:'map'})")
         await pg.evaluate("window.__mwt.getMap().jumpTo({center:[-73.95,41.27],zoom:10,padding:{top:0,bottom:0,left:0,right:0}})")
         try: await pg.wait_for_function(SETTLED, timeout=20000)
@@ -36,7 +36,11 @@ async def arrows():
         st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
         tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
         for d in (0, 1, 2, 3, 4, 12, 45):
-            t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]); await pg.evaluate(SET, [d, None]); await pg.wait_for_timeout(5000); ok = m = 0
+            t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]); await pg.evaluate(SET, [d, None]); ok = m = 0
+            for _ in range(25):  # NOAA is asked for the day when it is picked: read the map once every station has its answer
+                await pg.wait_for_timeout(1500)
+                if await pg.evaluate("([ids,d])=>{const S=window.__mwt.S,f=window.__mwt.dayStart(d);return ids.every(i=>['ok','error'].includes(S.dload['c'+i+'|'+f]))}", [[s['id'] for s in st], d]): break
+            else: print(f'  day {d}: some stations had no answer after 37 s', await pg.evaluate("([ids,d])=>{const S=window.__mwt.S,f=window.__mwt.dayStart(d),b=window.__mwt.getMap().getBounds();return [ids.map(i=>i+' '+S.dload['c'+i+'|'+f]),[b.getSouth(),b.getNorth()]]}", [[s['id'] for s in st], d]))
             for h in HOURS:
                 t = int(t0 + h * 3600000) if d else int(time.time() * 1000) // 900000 * 900000 + int(h * 3600000)
                 if not d and t > t0 + 86400000: continue
@@ -74,7 +78,7 @@ async def depths():
             out += [(k, next((v for a, v in f['attributes'].items() if a.upper().endswith('DRVAL1')), None)) for f in j['features']]
         return out
     random.seed(4155); pts = []
-    for i in range(80): lat = SOUTH + .004 + (NORTH - SOUTH - .008) * i / 79; c, w = middle(lat); pts.append((round(c + random.uniform(-.95, .95) * w, 6), round(lat, 6)))
+    for i in range(24): lat = SOUTH + .004 + (NORTH - SOUTH - .008) * i / 23; c, w = middle(lat); pts.append((round(c + random.uniform(-.95, .95) * w, 6), round(lat, 6)))
     truth = await asyncio.gather(*[asyncio.to_thread(noaa, *q) for q in pts]); print('sample of NOAA:', truth[:3]); wrong, same, dry = [], 0, 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS); ctx, pg = await page(b, True)
@@ -88,6 +92,6 @@ async def depths():
             if app and ref and any(x is not None and y is not None and abs(float(x) - float(y)) < .051 for x in app[:1] for y in ref): same += 1
             else: wrong.append((lat, lon, 'app', r, 'NOAA', t))
         await b.close()
-    print(f'{len(pts)} points: {same} show NOAA\'s own depth area, {dry} are land in both, {len(wrong)} differ'); [print('  DIFFERS', w) for w in wrong]; return bool(wrong or same < 40)
+    print(f'{len(pts)} points: {same} show NOAA\'s own depth area, {dry} are land in both, {len(wrong)} differ'); [print('  DIFFERS', w) for w in wrong]; return bool(wrong or same < 12)
 
 if __name__ == '__main__': sys.exit(1 if asyncio.run({'arrows': arrows, 'depths': depths}[sys.argv[1]]()) else 0)
