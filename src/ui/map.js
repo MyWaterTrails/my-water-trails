@@ -67,25 +67,53 @@ function supArrowImage() {
 
 /* Map selection (approved, Dec 21). One base map at a time; the Standard vector map stays loaded underneath,
  *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
-// Each map type is one or more raster layers, drawn in order. Satellite: USGS imagery everywhere (to source zoom 16), with
-// New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers, from zoom 13.
+// Each map type is one or more raster layers, drawn in order.
+// Satellite, zoomed out (below zoom 13): one even photo, made by the European satellite Sentinel-2 on Sep 3, 2024, with no gaps and no seams, from
+// north of Beacon to the ocean south of Sandy Hook to Bridgeport (EVEN). The federal aerial photos have none of the open water, and seams where days meet
+// (owner, Dec 29: "The satellite images are buggy"). Beyond the even photo, or without it, the aerial photos show there as before ('far').
+// Up close: USGS aerial photos everywhere (to source zoom 16), the even photo below them where they have a gap, and pieces of it above them ('patch'):
+// over open water, with a soft edge around the gaps, and where the federal photo near Stamford is tinted blue. New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers; 'jpgpng' is JPEG, and PNG only where part is clear, at 40% of the size.
 // Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
+export const EVEN_URL = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
+const EVEN = [-74.531, 40.179, -73.125, 41.508], CLOSE = 13, CREDIT = 'Contains modified Copernicus Sentinel data 2024';
 export const BASES = {
   satellite: [
-    { id: 'usgs', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
-    { id: 'nys', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
+    { id: 'even', tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], maxzoom: 13, bounds: EVEN, attribution: CREDIT },
+    { id: 'usgs', from: CLOSE, tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 },
+    ...[[-73.8, 40.86, -73.126, 41.25], [-74.31, 40.18, -73.126, 40.62]].map((bounds, i) => ({ id: `patch${i}`, from: CLOSE, tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], minzoom: 14, maxzoom: 14, bounds })), // the Sound; Lower Bay and the ocean
+    { id: 'nys', from: CLOSE, tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
   ],
 };
+function addBase(k, b, before) {
+  const id = `base-${k}-${b.id}`, { id: _, from, ...src } = b;
+  map.addSource(id, { type: 'raster', tileSize: 256, ...src });
+  map.addLayer({ id, type: 'raster', source: id, ...(from ? { minzoom: from } : {}), layout: { visibility: 'none' } }, before);
+}
 function addBases() {
-  for (const [k, list] of Object.entries(BASES)) for (const b of list) {
-    const id = `base-${k}-${b.id}`;
-    map.addSource(id, { type: 'raster', tiles: b.tiles, tileSize: b.tileSize, maxzoom: b.maxzoom, ...(b.minzoom ? { minzoom: b.minzoom } : {}) });
-    map.addLayer({ id, type: 'raster', source: id, ...(b.minzoom ? { minzoom: b.minzoom } : {}), layout: { visibility: 'none' } }, 'sup');
-  }
+  if (window.pmtiles && !map.__mwtPmt) maplibregl.addProtocol('pmtiles', (map.__mwtPmt = new pmtiles.Protocol()).tile);
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) addBase(k, b, 'sup');
+  map.addLayer({ id: 'base-satellite-far', type: 'raster', source: 'base-satellite-usgs', maxzoom: CLOSE, layout: { visibility: 'none' } }, EVEN_ID);
+  map.on('move', far);
+  map.on('error', (e) => { if (e.sourceId === EVEN_ID && !evenAgain) { evenLost = true; far(); evenAgain = setTimeout(retryEven, 15e3); } });
+  map.on('sourcedata', (e) => { if (evenLost && e.sourceId === EVEN_ID && e.tile && e.tile.state === 'loaded') { evenLost = false; far(); } });
+  applyBase();
+}
+const EVEN_ID = 'base-satellite-even'; let evenLost = false, evenAgain = 0;
+/** The aerial photos below zoom 13: only where the view reaches past the even photo, or while the even photo can't be loaded. */
+function far() {
+  if (!map.getLayer('base-satellite-far')) return; const b = map.getBounds(), [w, s, e, n] = EVEN;
+  const want = S.base === 'satellite' && (evenLost || b.getWest() < w || b.getSouth() < s || b.getEast() > e || b.getNorth() > n) ? 'visible' : 'none';
+  if (map.getLayoutProperty('base-satellite-far', 'visibility') !== want) map.setLayoutProperty('base-satellite-far', 'visibility', want);
+}
+/** The photo library remembers a failed start for good, so it is forgotten first; then both layers of the photo are made anew. */
+function retryEven() {
+  evenAgain = 0; if (!map || !evenLost) return; if (S.base !== 'satellite') { evenAgain = setTimeout(retryEven, 15e3); return; }
+  map.__mwtPmt && map.__mwtPmt.tiles.delete(EVEN_URL); const list = BASES.satellite;
+  list.forEach((b, i) => { if (!/^(even|patch)/.test(b.id)) return; const id = `base-satellite-${b.id}`; map.removeLayer(id); map.removeSource(id); addBase('satellite', b, `base-satellite-${list[i + 1].id}`); });
   applyBase();
 }
 export function applyBase() {
-  if (!map || !ready) return;
+  if (!map || !ready) return; far();
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
   if (S.base !== 'chart') standardColors();
   if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup', standardColors).then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { standardColors(); chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
@@ -94,6 +122,20 @@ let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
 export const chartStatus = () => chartState;
 /** True when the chart could not be loaded. The Standard map shows instead, and the chart note, which speaks of depths, is hidden. */
 export const chartMissing = () => chartState !== 'ok' && chartState !== 'not loaded';
+
+/** Nautical Chart and Satellite: every step of a drag draws the whole screen again, dot by dot, and a phone has three dots to a pixel each way. While a finger
+ *  drags or zooms, the map is drawn with two thirds of them each way, and with all of them as soon as it rests (owner, Dec 29: "A bit slow").
+ *  Only the drawing gets lighter: what is shown, and where, stays the same. setPixelRatio itself would stop the drag, so its two steps are taken here. */
+function lighten() {
+  const full = () => window.devicePixelRatio || 1; let now = 0, rest = 0;
+  const draw = (r) => {
+    if (now === r || !map.painter || !map._resizeCanvas) return; now = r; map._overridePixelRatio = r || undefined;
+    const c = map.getContainer(), w = c.clientWidth, h = c.clientHeight, k = map._getClampedPixelRatio(w, h); map._resizeCanvas(w, h, k); map.painter.resize(w, h, k); map.triggerRepaint();
+  };
+  const go = (e) => { clearTimeout(rest); if (e && e.originalEvent && S.base !== 'standard' && full() > 1.5) draw(full() * 2 / 3); };
+  const stop = () => { if (!now) return; clearTimeout(rest); rest = setTimeout(() => { if (!map.isMoving()) draw(0); }, 160); };
+  map.on('dragstart', go); map.on('zoomstart', go); map.on('moveend', stop);
+}
 
 const STREET = 'https://tiles.openfreemap.org/styles/liberty', RETRY = [2e3, 6e3, 15e3, 30e3];
 /** Starts the map. "Map unavailable" shows only when the street map really fails: twice in a row it was refused, or nothing of it
@@ -138,6 +180,7 @@ export function initMap(status, fails = 0) {
     // a second look once the last tiles can be queried: arrows placed against coarser tiles are judged again
     clearTimeout(recheck); recheck = setTimeout(() => { if (map.isMoving() || !streetDrawn()) return; probeMemo = null; placeOnWater(); layoutSpeeds(); declutter(); }, 900);
   }); // tiles drawn: put stations on the water
+  lighten();
   map.on('dragstart', () => { userMoved = true; }); map.on('movestart', (e) => { if (e.originalEvent) userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { handlers.moved && handlers.moved(); viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
