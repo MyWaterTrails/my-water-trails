@@ -1,0 +1,24 @@
+name: Current between stations (tests only, no app change)
+on:
+  push:
+    branches: ['change/current-estimate']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ['node tests/estimate_data.mjs', 'python -u tests/current_gaps.py']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: contains(matrix.check, 'gaps')
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          python -m playwright install --with-deps chromium
+      - run: ${{ matrix.check }}
