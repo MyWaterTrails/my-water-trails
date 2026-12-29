@@ -1,1 +1,4 @@
-["look:python -u $CHART/tools/nysfmt.py"]
+[
+"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/bcb7a52f417b7ecf6dc8e4c96ee6e147b1ab1233/preview/index.html -o /tmp/old.html; python -u $CHART/tools/satcheck.py pics before=/tmp/old.html after=$CHART/preview/index.html",
+"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/bcb7a52f417b7ecf6dc8e4c96ee6e147b1ab1233/preview/index.html -o /tmp/old.html; python -u $CHART/tools/satcheck.py load before=/tmp/old.html after=$CHART/preview/index.html"
+]
