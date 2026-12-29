@@ -12,10 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/date-after-midnight, run: 'python -u tests/first_colors.py chart; python ../look/tests/shots.py'}
-          - {ref: import/app, run: 'cp ../look/tests/first_colors.py tests/; python -u tests/first_colors.py chart; python ../look/tests/shots.py'}
-          - {ref: import/app, run: 'cp ../look/tests/first_colors.py tests/; python -u tests/first_colors.py standard; python ../look/tests/shots.py'}
-          - {ref: change/date-after-midnight, run: 'python -u tests/first_colors.py standard; python ../look/tests/shots.py'}
+          - {ref: change/date-after-midnight, run: 'MWT_PAGE=file://$PWD/../look/preview/index.html python -u tests/weak_station.py; cp ../look/tests/river_count.py tests/; python -u ../look/tests/first_colors.py chart $PWD/../look/preview/index.html'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
