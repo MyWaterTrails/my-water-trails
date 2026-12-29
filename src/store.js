@@ -134,7 +134,7 @@ function directionLater(s, from, n) {
   }, dirWait[n]);
 }
 /** NOAA lists the station but has no predictions for it: nothing failed to load, and there is nothing to wait for. */
-export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '');
+export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '') || (S.cst || []).some((s) => s.id === id && s.type === 'W'); // W: weak and variable, listed without predictions
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
   if (pending.has(k)) return; pending.add(k);
