@@ -326,8 +326,20 @@ async def checks(p, w, h, dpr):
     vl = await ev("""(()=>{const o=document.querySelector('#ov-place'),ids=window.__mwt.placeIds(),bad=[];for(const id of ids){window.__mwt.openPlace(id);if(o.querySelector('.vstat')||/verified/i.test(o.innerText)||o.querySelector('a[href^=http]'))bad.push(id)}return {n:ids.length,bad}})()""")
     ok(f'{tag} place cards: no verification line and no outside link on any of them', vl['n'] >= 80 and not vl['bad'], str(vl)[:300])
     await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(400)
+    if w < 900:
+        # the sheet lowers while a card is open, so the card never covers Less and More, and returns after (owner, Dec 28)
+        g = await ev("""(()=>{const c=document.querySelector('#ov-place').getBoundingClientRect(),s=document.querySelector('#sheet').getBoundingClientRect(),m=document.querySelector('#s-more').getBoundingClientRect(),
+          e=document.elementFromPoint(m.x+m.width/2,m.y+m.height/2),b=document.querySelector('.ctrls').getBoundingClientRect();
+          return {sheet:window.__mwt.S.sheet,top:Math.round(c.top),bottom:Math.round(c.bottom),sheetTop:Math.round(s.top),more:!!(e&&e.closest('#s-more')),btnTop:Math.round(b.top)}})()""")
+        ok(f'{tag} location card: the sheet lowers to its smallest size, More can be tapped, the card ends above the sheet', g['sheet'] == 'map' and g['more'] and g['bottom'] <= g['sheetTop'] and g['top'] == g['btnTop'], str(g))
+        await ev("document.querySelector('#ov-place .x').click()"); await pg.wait_for_timeout(600)
+        ok(f'{tag} location card: closing it returns the sheet to the size it had', await S('sheet') == 'partial', str(await S('sheet')))
+        await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(500)
+        await setS("{sheet:'partial'}"); await pg.wait_for_timeout(700)
+        ok(f'{tag} location card closes when the sheet is raised by hand, and the sheet stays where it was put', await ev("document.querySelector('#ov-place').hidden") is True and await S('sheet') == 'partial')
+        await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(500)
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
-    if w < 900: ok(f'{tag} location card closes when the sheet expands', await ev("document.querySelector('#ov-place').hidden") is True)
+    if w < 900: ok(f'{tag} location card closes when the sheet expands', await ev("document.querySelector('#ov-place').hidden") is True and await S('sheet') == 'expanded')
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
@@ -393,6 +405,10 @@ async def checks(p, w, h, dpr):
     await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(400)
     hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
     ok(f'{tag} hourly weather runs to 12 AM (feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
+    # each hour reads time, icon, temperature, chance, then the amount when there is one (owner, Dec 28: as before Dec 28)
+    hc = await ev("""(()=>{const S=window.__mwt.S,d=[...document.querySelectorAll('#g-weather .hstrip > div')];
+      return {order:[...new Set(d.map(e=>[...e.children].map(c=>c.tagName==='svg'?'icon':c.className).join(' ')))], first:d[0]?d[0].querySelector('.t').textContent:'', pct:d.filter(e=>/^\\d+%$/.test(e.querySelector('.p').textContent)).length, n:d.length}})()""")
+    ok(f'{tag} hourly weather: time, icon, temperature, chance in that order, every hour with its chance', all(o in ('t icon m p', 't icon m p q') for o in hc['order']) and hc['first'] != 'Now' and hc['pct'] == hc['n'], str(hc))
     wxl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
     ok(f'{tag} weather line says only what changes, with its time, or is not there (Copy Matrix wx.summary; decision, Dec 28)', wxl == '' or (bool(re.fullmatch(r'([A-Z][^.]* (around|by) \d{1,2}\s[AP]M(, back around \d{1,2}\s[AP]M)?\.\s?){1,2}', wxl)) and 'range' not in wxl), wxl)
     hdr = await ev("(document.querySelector('#g-weather section').innerText||'')")
@@ -412,6 +428,9 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} weather icons carry the NWS words as their label', bool(il) and il != 'Weather description not available', str(il))
     fs = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>getComputedStyle(e).fontSize)")
     ok(f'{tag} all section titles the same size', len(set(fs)) == 1, str(fs))
+    kv = await ev("[...document.querySelectorAll('#g-weather .readout.wxhead .kv')].map(e=>getComputedStyle(e).fontSize)")
+    ok(f'{tag} section titles 24 px, larger than the key figure at 20 px (owner, Dec 28)', fs[0] == '24px' and bool(kv) and all(x == '20px' for x in kv), str(fs[:1]) + str(kv))
+    ok(f'{tag} no icon in a section title', await ev("document.querySelectorAll('#exp .ghead h2 svg').length") == 0)
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     swc = await ev("(()=>{const th=document.querySelector('#g-swell .swth th'),td=document.querySelector('#g-swell .swtd td');return th&&td?[getComputedStyle(th).color,getComputedStyle(td).color]:null})()")
     ok(f'{tag} swell row labels in the light text colour', bool(swc) and swc[0] == swc[1], str(swc))
@@ -444,6 +463,8 @@ async def checks(p, w, h, dpr):
     await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
 
     # nav and screens
+    nvi = await ev("(()=>{const a=document.querySelector('#nav [data-tab=explore]'),g=(k)=>document.querySelector('#nav [data-tab='+k+'] svg');return {circle:!!a.querySelector('svg circle'),d:a.querySelector('svg path').getAttribute('d'),label:a.textContent.trim(),same:['route','trip','settings'].every(k=>g(k).getAttribute('stroke-width')===g('explore').getAttribute('stroke-width')&&g(k).getBoundingClientRect().width===g('explore').getBoundingClientRect().width)}})()")
+    ok(f'{tag} Explore in the navigation is the map icon, not the magnifying glass, at the size and line weight of the other three', not nvi['circle'] and nvi['d'].startswith('M3 6l5-2') and nvi['label'] == 'Explore' and nvi['same'], str(nvi))
     nav = await ev("[...document.querySelectorAll('#nav a')].map(a=>a.textContent.trim())")
     ok(f'{tag} nav Explore, Route, Trip, Settings', nav == ['Explore', 'Route', 'Trip', 'Settings'], str(nav))
     await pg.click('#c-bell'); await pg.wait_for_timeout(400)

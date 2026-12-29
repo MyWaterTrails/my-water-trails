@@ -29,7 +29,7 @@ export function place(state, animate = true) {
   el.classList.toggle('anim', animate && !desk);
   el.dataset.state = state; document.body.dataset.sheet = state;
   // desktop: the panel keeps its place at the top left and changes size (full, summary, slim bar); no sliding
-  requestAnimationFrame(() => { if (!desk) el.style.setProperty('--y', yFor(state) + 'px'); onChange(state, desk ? 0 : visible(state)); });
+  requestAnimationFrame(() => { if (!desk) { el.style.setProperty('--y', yFor(state) + 'px'); document.documentElement.style.setProperty('--sheet-min', visible('map') + 'px'); } onChange(state, desk ? 0 : visible(state)); });
   const grab = $('#grab');
   grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' && !asking() ? 'Show detailed conditions' : 'Show the map');
   // Less on the left, More on the right, one step each (decision, Dec 18); dragging still works

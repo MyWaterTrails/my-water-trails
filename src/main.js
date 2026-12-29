@@ -258,7 +258,7 @@ function renderLayers() {
 
 // ---------- data station overlay: latest Actual readings ----------
 function openStation(o) {
-  if (!o) return; toggleLayers(false); S.place = null; S.station = o; ensureObs(o); renderStation();
+  if (!o) return; toggleLayers(false); S.place = null; S.station = o; ensureObs(o); renderStation(); lowerForCard();
 }
 function renderStation() {
   const o = S.station, ov = $('#ov-place'); if (!o) return;
@@ -303,7 +303,7 @@ function openPlace(p) {
     ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
     <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${here || !isChosen(S.ref) ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
-  ov.hidden = false; set({ place: p });
+  ov.hidden = false; set({ place: p }); lowerForCard();
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a;
@@ -313,7 +313,16 @@ function openPlace(p) {
   }));
   ov.querySelector('.x').focus();
 }
-function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); viewSoon(); }
+// On a phone the sheet lowers to its smallest size while a place or station card is open, so the two never overlap,
+// and returns to the size it had when the card closes (owner, Dec 28). Raising the sheet by hand closes the card.
+let sheetBefore = null;
+function lowerForCard() { if (innerWidth >= 900 || S.sheet === 'map') return; if (sheetBefore == null) sheetBefore = S.sheet; set({ sheet: 'map' }); }
+function closePlace() {
+  const back = sheetBefore; sheetBefore = null;
+  $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null });
+  if (back && S.sheet === 'map') set({ sheet: back });
+  viewSoon();
+}
 function showMeasure(p) {
   const ov = $('#ov-measure'), d = nm(S.ref, p);
   ov.innerHTML = `<div class="ovh"><h2>${fmtDist(d)}</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(spotName(S.ref))} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
@@ -468,8 +477,8 @@ let lastSheet = null, lastAsk = null, lastSeen = '';
 on(() => {
   document.body.dataset.sheet = S.sheet;
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
-  // the expanded sheet covers the map on a phone, so an open location card closes with it (decision, Dec 28)
-  if (S.sheet === 'expanded' && lastSheet !== 'expanded' && innerWidth < 900 && !$('#ov-place').hidden) setTimeout(closePlace);
+  // on a phone a raised sheet would sit under an open place or station card, so the card closes (decision, Dec 28)
+  if (lastSheet === 'map' && S.sheet !== 'map' && innerWidth < 900 && !$('#ov-place').hidden) { sheetBefore = null; setTimeout(closePlace); }
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
