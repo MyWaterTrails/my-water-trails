@@ -8,17 +8,15 @@ jobs:
   look:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        check: ['node tests/estimate_data.mjs']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - if: contains(matrix.check, 'gaps')
-        run: |
+      - run: |
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install --with-deps chromium
-      - run: ${{ matrix.check }}
+      - run: |
+          git fetch --depth 1 origin eca2263bbd9cf50030129866aa3121e0f3b78136 && git show eca2263bbd9cf50030129866aa3121e0f3b78136:index.html > before.html
+          git fetch --depth 1 origin d826718024985a9513a6cb1dfe62661a02056ae2 && git show d826718024985a9513a6cb1dfe62661a02056ae2:index.html > after.html
+          python tests/land_pictures.py before.html after.html
