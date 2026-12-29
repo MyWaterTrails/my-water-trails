@@ -189,7 +189,7 @@ function notificationsHTML(marineOnly = false) {
   return `<button class="back" id="n-back" data-f="back">${I.left}<span>Explore</span></button><h1 tabindex="-1" data-f="title">${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
     ${secHead('Weather alerts', S.alerts === false ? 'Not loaded' : S.alertsAt ? checkedAt(S.alertsAt).label : gap ? (marineOnly ? 'Marine check failed' : 'Check incomplete') : '', S.alerts === false || !!gap)}
     ${gap === 'late' && al.length ? alertsGapHTML(marineOnly, al.length) : ''}
-    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${isChosen(S.ref) ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}</p>
+    <p class="sub">${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${bellPlace() !== HARBOR ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}</p>
     ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
     ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length) : ''}
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
