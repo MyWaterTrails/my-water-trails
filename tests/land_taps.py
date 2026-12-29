@@ -15,8 +15,7 @@ TAPS = [
 ]
 # what the street map draws topmost at a point, of its water and everything that stands on it (bridges aside)
 TOP = """window.__top=(()=>{const m=window.__mwt.getMap(),ls=m.getStyle().layers.filter(l=>!l.id.startsWith('hc-')&&l.type==='fill'),w=ls.filter(l=>l['source-layer']==='water').map(l=>l.id),d=ls.filter(l=>['building','aeroway','landcover','transportation'].includes(l['source-layer'])).map(l=>l.id);
-  const at=(x,y)=>m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');
-  return (x,y)=>{let f=at(x,y);if(!f.length)f=at(x+.4,y+.3); /* now and then the map library answers nothing at all for one exact pixel in plain water */ return !!f[0]&&w.includes(f[0].layer.id)}})();window.__what=(x,y)=>window.__mwt.getMap().queryRenderedFeatures([x,y]).filter(q=>q.layer.type==='fill').map(q=>q.layer.id+' '+(q.properties.class||'')+' '+(q.properties.brunnel||'')).slice(0,6);true"""
+  return (x,y)=>{const f=m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');return !!f[0]&&w.includes(f[0].layer.id)}})();window.__what=(x,y)=>window.__mwt.getMap().queryRenderedFeatures([x,y]).filter(q=>q.layer.type==='fill').map(q=>q.layer.id+' '+(q.properties.class||'')+' '+(q.properties.brunnel||'')).slice(0,6);true"""
 NOW = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),f=S.focus,t=(q)=>document.querySelector(q).textContent,r=document.querySelector('.mk.water'),b=r&&r.getBoundingClientRect(),q=f&&m.project([f.lon,f.lat]);
   return {f:f&&{kind:f.kind,lat:f.lat,lon:f.lon},name:t('#loc-name'),sub:t('#loc-sub'),px:q&&[q.x,q.y],wet:q&&window.__top(q.x,q.y),what:q&&window.__what(q.x,q.y),ring:b&&[b.left+b.width/2,b.top+b.height/2],top:document.querySelector('#sheet').getBoundingClientRect().top}}"""
 bad = []
