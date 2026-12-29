@@ -12,7 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/date-after-midnight, run: 'MWT_PAGE=file://$PWD/../look/preview/index.html python -u tests/weak_station.py; cp ../look/tests/river_count.py tests/; python -u ../look/tests/first_colors.py chart $PWD/../look/preview/index.html'}
+          - {ref: 96b4547d4ef3a315706daf9dd6d007caedb686c1, run: 'cp ../look/tests/back_today.py tests/; python -u tests/back_today.py'}
+          - {ref: 093928394937c388f5acafbbb4215b7433ec3520, run: 'cp ../look/tests/back_today.py tests/; python -u tests/back_today.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
