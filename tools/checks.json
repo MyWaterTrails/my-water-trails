@@ -1,1 +1,1 @@
-["python -u $CHART/tools/drag.py","python -u $CHART/tools/drag.py profile"]
+["python -u $CHART/tools/satpics.py"]

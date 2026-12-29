@@ -3,7 +3,7 @@ Usage: satpics.py   needs tools/sat_tiles/{z}/{x}/{y}.jpg (Sentinel-2, Sept 3, 2
 import asyncio, os, pathlib, re
 from playwright.async_api import async_playwright
 KEEP = pathlib.Path('tests/out/keep'); KEEP.mkdir(parents=True, exist_ok=True); C = pathlib.Path(os.environ['CHART']); chart = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes()
-P = {'peter': (-73.39, 40.955, 10.15), 'sound': (-73.53, 40.965, 11.4), 'bay': (-74.03, 40.53, 11.4), 'close': (-73.53, 40.985, 13.4), 'ocean': (-73.80, 40.53, 11.2)}
+P = {'sound': (-73.555, 40.955, 10.75), 'bay': (-74.03, 40.545, 10.75), 'peter': (-73.39, 40.955, 10.15), 'edge': (-73.556, 41.0, 13.1), 'hudson': (-73.965, 41.37, 11.6)}
 ADD = """()=>{const m=window.__mwt.getMap();if(!m.getSource('even')){m.addSource('even',{type:'raster',tiles:['https://even.test/{z}/{x}/{y}.jpg'],tileSize:256,minzoom:10,maxzoom:14});m.addLayer({id:'even',type:'raster',source:'even'},'base-satellite-usgs')}
  m.setLayerZoomRange('base-satellite-usgs',13,24)}"""
 async def main():
