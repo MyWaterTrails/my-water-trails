@@ -23,14 +23,14 @@ async def main():
             print('==', v, await pg.evaluate(js) if js else '')
             for n, (lon, lat, z) in P.items():
                 R = []
-                for k in range(2):
+                for k in range(3 if sys.argv[-1] == 'plain' else 2):
                     await pg.evaluate("([a,b,z])=>window.__mwt.getMap().jumpTo({center:[a,b],zoom:z})", [lon, lat, z])
                     try: await pg.wait_for_function("window.__mwt.getMap().loaded()&&window.__mwt.getMap().areTilesLoaded()", timeout=20000)
                     except Exception: pass
                     await pg.wait_for_timeout(1800)
-                    if len(sys.argv) > 1 and k: await c.send('Profiler.enable'); await c.send('Profiler.start')
+                    if sys.argv[-1] == 'profile' and k: await c.send('Profiler.enable'); await c.send('Profiler.start')
                     R.append(await pg.evaluate(DRAG))
-                    if len(sys.argv) > 1 and k:
+                    if sys.argv[-1] == 'profile' and k:
                         q = (await c.send('Profiler.stop'))['profile']; self = {}; N = {x['id']: x['callFrame'] for x in q['nodes']}
                         for i, d in zip(q['samples'], q['timeDeltas']): f = N[i]; key = f"{f['functionName'] or 'anon'}@{f['url'][-20:]}:{f['lineNumber']}:{f['columnNumber']}"; self[key] = self.get(key, 0) + d
                         print('   top:', [(a, round(t / 1000)) for a, t in sorted(self.items(), key=lambda x: -x[1])[:14]])
