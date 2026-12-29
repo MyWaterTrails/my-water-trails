@@ -219,7 +219,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
 
     # the map library comes with the page: the public site it used to come from is blocked in every test
     await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
-    await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chartfile)
+    await pg.route(re.search(r"CHART_URL = '([^']+)'", pathlib.Path('src/ui/hybrid.js').read_text()).group(1), chartfile)
     await pg.route('https://tiles.openfreemap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(STYLE)) if 'styles' in r.request.url else r.abort())
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)
     await pg.route('https://api.weather.gov/**', nws)

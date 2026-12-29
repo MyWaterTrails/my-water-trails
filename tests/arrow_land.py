@@ -1,5 +1,5 @@
 """No current arrow on land: opens the built app on the real map and looks at every arrow drawn, station and harbor model, over the whole
-harbor with New Jersey, in Standard and in Nautical Chart, zoomed out and close up. Each arrow's middle must be on water as that style
+harbor with New Jersey and up the Hudson to Newburgh, in Standard and in Nautical Chart, zoomed out and close up. Each arrow's middle must be on water as that style
 draws it. It also moves the map with the street map held back, as on a weak signal: arrows must appear on water, and not move once
 the map comes in. Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/arrow_land.py <standard|chart|slow> [part/parts] (needs network)"""
 import asyncio, sys
@@ -11,7 +11,9 @@ AREA = {10.4: [(-73.95, 40.72)], 11.3: [(-74.12, 40.62), (-73.98, 40.62), (-73.8
 PLACES = {'Hoboken and the Hudson': (-74.0205, 40.7500), 'Edgewater': (-73.9750, 40.8250), 'Jersey City': (-74.0330, 40.7080), 'Newark Bay': (-74.1400, 40.6780),
           'Kill Van Kull': (-74.1050, 40.6460), 'Arthur Kill': (-74.2100, 40.6200), 'Hackensack': (-74.0850, 40.7450), 'Perth Amboy': (-74.2600, 40.5000), 'Raritan Bay': (-74.1700, 40.4650),
           'Red Hook': (-74.0180, 40.6750), 'East River': (-73.9700, 40.7300), 'Hell Gate': (-73.9250, 40.7790), 'Harlem River': (-73.9330, 40.8200), 'Spuyten Duyvil': (-73.9200, 40.8800),
-          'Yonkers': (-73.9080, 40.9150), 'Hutchinson River': (-73.8200, 40.8650), 'Throgs Neck': (-73.7950, 40.8000), 'Jamaica Bay': (-73.8400, 40.6100), 'Rockaway Inlet': (-73.9200, 40.5650), 'Coney Island': (-74.0000, 40.5700)}
+          'Yonkers': (-73.9080, 40.9150), 'Hutchinson River': (-73.8200, 40.8650), 'Throgs Neck': (-73.7950, 40.8000), 'Jamaica Bay': (-73.8400, 40.6100), 'Rockaway Inlet': (-73.9200, 40.5650), 'Coney Island': (-74.0000, 40.5700),
+          'Dobbs Ferry': (-73.8850, 41.0150), 'Tappan Zee': (-73.8850, 41.0750), 'Ossining': (-73.9000, 41.1650), 'Haverstraw Bay': (-73.9500, 41.2150), 'Peekskill': (-73.9550, 41.2850),
+          'Bear Mountain': (-73.9800, 41.3200), 'West Point': (-73.9550, 41.3850), 'Newburgh and Beacon': (-73.9900, 41.5100)}
 ZOOMS = (12.2, 13.0, 13.7, 14.6, 15.4)
 # the middle of every arrow you can see: is it on water in the style that is showing?
 LOOK = """(style)=>{const m=window.__mwt.getMap(),b=m.getContainer().getBoundingClientRect(),w=window.__wet[style],out=[];

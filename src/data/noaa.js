@@ -8,8 +8,9 @@ export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
 // NYC harbor plus Long Island's south shore inlets (Jones, Fire Island / Democrat Point) and western Long Island Sound
 // (decision, Dec 18). Only stations on screen load their predictions.
-const BOX = { s: 40.45, n: 41.05, w: -74.3, e: -72.9 };
-const inBox = (x) => x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e;
+// The second box is the Hudson up to Newburgh and Beacon, as far as the Nautical Chart goes (owner, Dec 28).
+const BOXES = [{ s: 40.45, n: 41.05, w: -74.3, e: -72.9 }, { s: 41.0, n: 41.55, w: -74.05, e: -73.8 }];
+const inBox = (x) => BOXES.some((b) => x.lat > b.s && x.lat < b.n && x.lon > b.w && x.lon < b.e);
 const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
 const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
 const num = (x) => (x == null || x === '' ? NaN : Number(x));
@@ -26,7 +27,7 @@ async function api(p) {
  *  stationTypes records what NOAA sent, for the diagnostics page. */
 export let stationTypes = {};
 export async function currentStations() {
-  const c = lsGet('mwt14-cst4', null);
+  const c = lsGet('mwt14-cst5', null);
   if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {}, types = {};
@@ -41,16 +42,16 @@ export async function currentStations() {
   const d = [];
   for (const s of all) if (!d.some((k) => nm(k, s) < 0.55)) d.push(s);
   types.kept = d.length; stationTypes = types;
-  lsSet('mwt14-cst4', { at: Date.now(), d, types });
+  lsSet('mwt14-cst5', { at: Date.now(), d, types });
   return d;
 }
 
 export async function tideStations() {
-  const c = lsGet('mwt14-tst2', null);
+  const c = lsGet('mwt14-tst3', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const j = await getJSON(MDAPI + '?type=tidepredictions');
   const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inBox);
-  lsSet('mwt14-tst2', { at: Date.now(), d });
+  lsSet('mwt14-tst3', { at: Date.now(), d });
   return d;
 }
 
