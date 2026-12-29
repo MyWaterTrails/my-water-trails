@@ -203,7 +203,7 @@ function streetOnce(m, chart) {
   if (away.length) return;
   for (const l of m.getStyle().layers) {
     if (l.id.startsWith('hc-')) break; // the chart's own copy starts here
-    if (l.source !== 'openmaptiles' || ASKED(l) || (l.layout || {}).visibility === 'none') continue;
+    if (l.id.startsWith('base-') || ASKED(l) || (l.layout || {}).visibility === 'none') continue;
     m.setLayoutProperty(l.id, 'visibility', 'none'); away.push(l.id);
   }
 }
