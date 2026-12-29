@@ -12,9 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/hudson-chart, run: 'python -u ../look/tests/river_count.py'}
-          - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_count.py'}
-          - {ref: change/hudson-arrows, run: 'python -u tests/hudson.py arrows'}
+          - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_pictures.py before ../before.html'}
+          - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_pictures.py after ../look/preview/index.html'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -28,6 +27,7 @@ jobs:
       - run: |
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install --with-deps chromium
+      - run: git -C chart fetch -q --depth 1 origin 568167d1c374cfab7a0db2358e2a2dedd06e8fb3 && git -C chart show FETCH_HEAD:preview/index.html > before.html
       - working-directory: app
         run: |
           export MWT_CHART_FILE=$GITHUB_WORKSPACE/chart/mwt-enc-nyc-hudson-v9.pmtiles PYTHONPATH=$PWD/tests
