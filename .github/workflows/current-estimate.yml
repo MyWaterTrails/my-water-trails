@@ -7,18 +7,28 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ref: change/hudson-chart, run: 'python -u ../look/tests/river_count.py'}
+          - {ref: change/hudson-arrows, run: 'python -u ../look/tests/river_count.py'}
+          - {ref: change/hudson-arrows, run: 'python -u tests/hudson.py arrows'}
     steps:
       - uses: actions/checkout@v4
+        with: {path: look}
+      - uses: actions/checkout@v4
+        with: {path: app, ref: '${{ matrix.ref }}'}
+      - uses: actions/checkout@v4
+        with: {path: chart, ref: change/hudson-chart-file}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install --with-deps chromium
-      - run: |
-          curl --fail --location --retry 3 --max-time 120 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' -o "$RUNNER_TEMP/chart.pmtiles"
-          echo "MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles" >> "$GITHUB_ENV"
-      - run: |
-          cp index.html after.html; git fetch --depth 1 origin eca2263bbd9cf50030129866aa3121e0f3b78136 && git show eca2263bbd9cf50030129866aa3121e0f3b78136:index.html > before.html
-          python -u tests/land_taps.py standard > std.log 2>&1 & python -u tests/land_taps.py chart > chart.log 2>&1 & wait; grep -v PICTURE std.log; echo =====; grep -v PICTURE chart.log
+      - working-directory: app
+        run: |
+          export MWT_CHART_FILE=$GITHUB_WORKSPACE/chart/mwt-enc-nyc-hudson-v9.pmtiles PYTHONPATH=$PWD/tests
+          git log -1 --format=%h; ${{ matrix.run }}
