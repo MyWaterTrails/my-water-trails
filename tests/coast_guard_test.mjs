@@ -141,6 +141,7 @@ net.alerts = [{ properties: { id: 'g', event: 'Gale Warning', description: '', e
   check('no place chosen: every notice within 5 miles of any launch or landing, once', all.near.length === want.size && all.near.every((x) => want.has(x.id)) && want.size > 5, [all.near.length, want.size]);
   check('no place chosen: the rest of the region is still listed', all.near.length + all.unplaced.length + all.rest.length === items.filter((x) => !noticeNow(x, T0).gone).length, [all.near.length, all.unplaced.length, all.rest.length]); S.cg = null;
 }
+S.focus = { ...PIER4, kind: 'place' }; S.sheet = 'expanded'; // the water in view, and its count on screen
 check('before anything loads: loading, not zero', noticesNearby(PIER4) === null, noticesNearby(PIER4));
 await Promise.all([loadAlerts(), loadCoastGuard()]); await settle();
 check('tile: marine NWS alerts and nearby Coast Guard notices', noticesNearby(PIER4) === 6, noticesNearby(PIER4));
