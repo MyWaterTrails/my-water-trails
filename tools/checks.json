@@ -1,1 +1,1 @@
-["python -u $CHART/tools/speed.py", "python -u $CHART/tools/depths.py"]
+["python -u tests/hudson.py arrows", "python -u $CHART/tools/ebb.py", "python -u tests/hudson.py depths", "python -u tests/arrow_land.py chart 0/4", "python -u tests/arrow_land.py standard 1/4", "python -u tests/arrow_land.py chart 2/4", "python -u tests/arrow_land.py standard 3/4"]
