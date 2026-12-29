@@ -12,19 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: import/app, run: 'node ../look/tests/drop_audit.mjs'}
-          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 10 10.7'}
-          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 11.3 12'}
-          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 12.6 12.95'}
-          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 13 13.6'}
-          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 14.4 15.4'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py throw'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py start'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py all'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py some'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py slow'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py cold'}
-          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py canvas'}
+          - {ref: import/app, run: 'python -u ../look/tests/review_pictures.py now -73.9500 40.7625 14.0 roosevelt -73.9355 40.7850 13.8 harlem-south -74.1470 40.6435 13.8 bayonne -73.9225 40.8765 14.0 harlem-north -73.95 40.76 12 east-river'}
+          - {ref: import/app, near: '0.2', run: 'python -u ../look/tests/review_pictures.py closer -73.9500 40.7625 14.0 roosevelt -73.9355 40.7850 13.8 harlem-south -74.1470 40.6435 13.8 bayonne -73.9225 40.8765 14.0 harlem-north -73.95 40.76 12 east-river'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -41,7 +30,7 @@ jobs:
         run: |
           export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests
           git log -1 --format=%h
-          bash ../look/tests/review_hook.sh
+          NEAR='${{ matrix.near }}' bash ../look/tests/review_hook.sh
           # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
           set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
           { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSED]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
