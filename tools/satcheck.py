@@ -9,7 +9,8 @@ P = {'stamford': (-73.49, 40.985, 10.6), 'sound': (-73.555, 40.955, 11), 'bay': 
 INTRO = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
 async def page(b, f, w=393, h=852, k=2):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=k, timezone_id='America/New_York', has_touch=w < 900, is_mobile=w < 900 and MODE != 'pics'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE Error', e)); await pg.add_init_script(INTRO)
-    await pg.goto(pathlib.Path(f).resolve().as_uri()); await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('base-satellite-usgs')", timeout=60000); await pg.wait_for_timeout(3000); return pg
+    await pg.route('https://raw.githack.com/check/**', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=pathlib.Path(f).read_text())); await pg.goto('https://raw.githack.com/check/index.html');   # storage hands the photo only to addresses it knows, this one included
+    await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('base-satellite-usgs')", timeout=60000); await pg.wait_for_timeout(3000); return pg
 async def go(pg, q, cap=30):
     await pg.evaluate("([lon,lat,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:[lon,lat],zoom:z,duration:200,essential:true},{originalEvent:{}})})", q)
     t = time.time(); await pg.wait_for_timeout(60)
