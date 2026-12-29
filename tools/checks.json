@@ -1,9 +1,1 @@
-[
-"pip install -q pillow; python -u $CHART/tools/sat.py usgs 10; python -u $CHART/tools/sat.py usgs 11",
-"pip install -q pillow; python -u $CHART/tools/sat.py usgs 12",
-"pip install -q pillow; python -u $CHART/tools/sat.py usgs 13",
-"pip install -q pillow; python -u $CHART/tools/sat.py usgs 14",
-"pip install -q pillow; python -u $CHART/tools/sat.py usgs 15; python -u $CHART/tools/sat.py usgs 16",
-"pip install -q pillow; python -u $CHART/tools/sat.py nys 13",
-"pip install -q pillow; python -u $CHART/tools/sat.py nys 14"
-]
+["python -u $CHART/tools/satpics.py"]

@@ -7,3 +7,6 @@ Test branch. Never merged: it holds the chart file for the test build on `change
 - `tools/enc/make_chart.sh`: makes it from NOAA's zipped charts. `tools/cells.py` lists the charts.
 
 The app's current chart, v8 (45 charts, to 40.95 N), is unchanged and stays where it is.
+
+
+Try-out photos in tools/sat_tiles: contains modified Copernicus Sentinel data 2024.
