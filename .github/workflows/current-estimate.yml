@@ -21,4 +21,4 @@ jobs:
           echo "MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles" >> "$GITHUB_ENV"
       - run: |
           cp index.html after.html; git fetch --depth 1 origin eca2263bbd9cf50030129866aa3121e0f3b78136 && git show eca2263bbd9cf50030129866aa3121e0f3b78136:index.html > before.html
-          python -u tests/probe.py standard
+          python -u tests/land_taps.py standard > std.log 2>&1 & python -u tests/land_taps.py chart > chart.log 2>&1 & wait; grep -v PICTURE std.log; echo =====; grep -v PICTURE chart.log
