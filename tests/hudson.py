@@ -46,7 +46,7 @@ async def arrows():
                 if peak and peak[3] is None and not any(e[1] == 'slack' and abs(e[0] - t) < 450000 for e in a + z): nodir.setdefault((s['name'], peak[1]), set()).add(bool(seen.get(s['id']))); return 'skip'
             return judge(s, seen.get(s['id']), pub, t)
         st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>"+HERE+").map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
-        tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>"+HERE+").map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
+        tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>"+HERE+").map(s=>s.id+' '+s.name)"); weak = [s['name'] for s in st if s['type'] == 'W']; st = [s for s in st if s['type'] != 'W']; print('NOAA calls these weak and variable and gives no prediction:', weak); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
         for d in (0, 1, 2, 3, 4, 12, 45):
             t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]); await pg.evaluate(SET, [d, None]); ok = m = 0
             for _ in range(25):  # NOAA is asked for the day when it is picked: read the map once every station has its answer
