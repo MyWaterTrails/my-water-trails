@@ -1,1 +1,9 @@
-["curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/1945b51cb75b280b394e8d20f1480b8222ec1740/index.html -o index.html; python -u $CHART/tools/weak.py before"]
+[
+"pip install -q pillow; python -u $CHART/tools/sat.py usgs 10; python -u $CHART/tools/sat.py usgs 11",
+"pip install -q pillow; python -u $CHART/tools/sat.py usgs 12",
+"pip install -q pillow; python -u $CHART/tools/sat.py usgs 13",
+"pip install -q pillow; python -u $CHART/tools/sat.py usgs 14",
+"pip install -q pillow; python -u $CHART/tools/sat.py usgs 15; python -u $CHART/tools/sat.py usgs 16",
+"pip install -q pillow; python -u $CHART/tools/sat.py nys 13",
+"pip install -q pillow; python -u $CHART/tools/sat.py nys 14"
+]
