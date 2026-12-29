@@ -5,10 +5,10 @@ import asyncio, io, os, pathlib, sys, time
 from PIL import Image
 from playwright.async_api import async_playwright
 MODE = sys.argv[1]; PAGES = dict(a.split('=', 1) for a in sys.argv[2:]); KEEP = pathlib.Path('tests/out/keep'); KEEP.mkdir(parents=True, exist_ok=True)
-P = {'stamford': (-73.49, 40.985, 10.6), 'sound': (-73.555, 40.955, 11), 'bay': (-74.03, 40.545, 11), 'ocean': (-73.86, 40.50, 11), 'harbor': (-74.02, 40.69, 12), 'hudson': (-73.965, 41.37, 11.6), 'close-harbor': (-74.0, 40.698, 14), 'close-sound': (-73.55, 41.0, 13.2), 'close-tint': (-73.47, 41.075, 13.2)}
+P = {'stamford': (-73.49, 40.985, 10.6), 'sound': (-73.555, 40.955, 11), 'bay': (-74.03, 40.545, 11), 'ocean': (-73.86, 40.50, 11), 'harbor': (-74.02, 40.69, 12), 'hudson': (-73.965, 41.37, 11.6), 'close-harbor': (-74.0, 40.698, 14), 'close-sound': (-73.55, 41.0, 13.2), 'close-bay': (-74.03, 40.52, 13.2), 'close-ocean': (-73.93, 40.535, 13.1), 'close-tint': (-73.47, 41.075, 13.2)}
 INTRO = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
 async def page(b, f, w=393, h=852, k=2):
-    ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=k, timezone_id='America/New_York', has_touch=w < 900, is_mobile=w < 900); pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE Error', e)); await pg.add_init_script(INTRO)
+    ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=k, timezone_id='America/New_York', has_touch=w < 900, is_mobile=w < 900 and MODE != 'pics'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE Error', e)); await pg.add_init_script(INTRO)
     await pg.goto(pathlib.Path(f).resolve().as_uri()); await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('base-satellite-usgs')", timeout=60000); await pg.wait_for_timeout(3000); return pg
 async def go(pg, q, cap=30):
     await pg.evaluate("([lon,lat,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:[lon,lat],zoom:z,duration:200,essential:true},{originalEvent:{}})})", q)
@@ -21,7 +21,7 @@ async def main():
         if MODE == 'pics':
             async def one(v, f):
                 pg = await page(b, f); await pg.evaluate("window.__mwt.set({base:'satellite'})")
-                for n, q in P.items(): await go(pg, q); await pg.wait_for_timeout(6000); await pg.screenshot(path=str(KEEP / f'sat2-{v}-{n}.jpg'), type='jpeg', quality=88); print(v, n)
+                for n, q in P.items(): await go(pg, q); await pg.wait_for_timeout(6000); await pg.screenshot(path=str(KEEP / f'sat2-{v}-{n}.jpg'), type='jpeg', quality=88); print('PART', v, n, await pg.evaluate("(()=>{const r=window.__mwt.getMap().getCanvas().getBoundingClientRect();return [r.y,r.height,window.__mwt.getMap().getCanvas().height]})()"))
             await asyncio.gather(*[one(v, f) for v, f in PAGES.items()])
         if MODE == 'load':
             for speed, net in (('good', None), ('slow', {'offline': False, 'latency': 300, 'downloadThroughput': 1.6e6 / 8, 'uploadThroughput': 750e3 / 8})):
