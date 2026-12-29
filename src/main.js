@@ -16,7 +16,7 @@ import { initExpanded, renderExpanded, scrollToSection, glossaryHTML } from './u
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
+window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -474,6 +474,8 @@ let lastSheet = null, lastAsk = null;
 on(() => {
   document.body.dataset.sheet = S.sheet;
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
+  // the expanded sheet covers the map on a phone, so an open location card closes with it (decision, Dec 28)
+  if (S.sheet === 'expanded' && lastSheet !== 'expanded' && innerWidth < 900 && !$('#ov-place').hidden) setTimeout(closePlace);
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());

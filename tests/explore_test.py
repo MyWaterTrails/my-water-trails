@@ -297,6 +297,16 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl))
     await ev("document.getElementById('dlg').close()"); await pg.wait_for_timeout(200)
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
+    # the location card stacks its text, and closes when the sheet expands (decision, Dec 28)
+    await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
+    for pid in ('dyckman-street-beach', 'pier-2-kayak-dock'):
+        await ev("window.__mwt.openPlace && window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(500)
+        cd = await ev("""(()=>{const o=document.querySelector('#ov-place'); if(o.hidden) return {open:false}; const k=[...o.children].map(e=>e.getBoundingClientRect()).filter(r=>r.height);
+          return {open:true, n:k.length, stacked:k.every((r,i)=>!i||r.top>=k[i-1].top+4), fits:o.scrollWidth<=o.clientWidth+1}})()""")
+        if cd.get('open'): break
+    ok(f'{tag} location card: text stacked top to bottom, nothing cut off at the side', cd.get('open') and cd['n'] >= 4 and cd['stacked'] and cd['fits'], str(cd))
+    await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
+    if w < 900: ok(f'{tag} location card closes when the sheet expands', await ev("document.querySelector('#ov-place').hidden") is True)
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
@@ -363,7 +373,7 @@ async def checks(p, w, h, dpr):
     hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
     ok(f'{tag} hourly weather runs to 12 AM (feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
     wxl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
-    ok(f'{tag} weather summary: natural language, en dash range, never "mostly partly"', not re.search(r'Now|Later|mostly partly', wxl) and bool(re.search(r'\d+(–\d+)?°F (and|with) ', wxl)), wxl)
+    ok(f'{tag} weather line says only what changes, with its time, or is not there (Copy Matrix wx.summary; decision, Dec 28)', wxl == '' or (bool(re.fullmatch(r'([A-Z][^.]* (around|by) \d{1,2}\s[AP]M(, back around \d{1,2}\s[AP]M)?\.\s?){1,2}', wxl)) and 'range' not in wxl), wxl)
     hdr = await ev("(document.querySelector('#g-weather section').innerText||'')")
     ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun

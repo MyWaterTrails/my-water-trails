@@ -1,6 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
+import { changeLine } from '../wxchange.js';
 import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
@@ -273,44 +274,10 @@ function windSummary(lt, hours, g) {
   }
   return lines;
 }
-const SIG = [[/thunder|t-storm/, 'thunderstorms'], [/freezing|sleet|ice pellet|wintry mix/, null], [/snow|flurr|blizzard/, null], [/rain|shower|drizzle/, null], [/fog|mist/, null], [/haze|smoke/, null]];
-const lower = (x) => sentence(x).toLowerCase();
-const withPhrase = (raw) => {
-  let t = lower(raw);
-  t = t.replace(/^slight chance (of )?/, 'a slight chance of ').replace(/^chance (of )?/, 'a chance of ').replace(/^isolated /, 'isolated ').replace(/^scattered /, 'scattered ');
-  return t;
-};
-const nowPhrase = (raw) => { const t = withPhrase(raw); return /^(a |rain|snow|showers|thunder|drizzle|scattered|isolated)/.test(t) || /^(patchy |areas of |dense )?(fog|haze|smoke|mist)/.test(t) ? `with ${t}` : `and ${t}`; };
-const SKY = ['sunny', 'mostly sunny', 'partly sunny', 'clear', 'mostly clear', 'partly cloudy', 'mostly cloudy', 'cloudy'];
-const skyRank = (t) => (/^(sunny|clear)$/.test(t) ? 0 : /^mostly (sunny|clear)$/.test(t) ? 1 : /^partly/.test(t) ? 2 : /^mostly cloudy$/.test(t) ? 3 : /^cloudy$/.test(t) ? 4 : null);
+/** Only what is about to change; empty when nothing does (src/wxchange.js). */
 function wxSummary(w) {
-  const g = w.g, ah = aheadHrs(), out = [];
-  const t = S.day === 0 ? tempAt(g,nowHr()) : null;
-  const sky = t == null ? '' : textAt(w,nowHr())?.text;
-  if (t != null) out.push(`${Math.round(t)}°F${sky ? ' ' + esc(nowPhrase(sky)) : ''}`);
-  const ts = ah.map((h) => valueAt(g.temp, h)).filter((v) => v != null);
-  if (ts.length) {
-    const lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts)), range = lo === hi ? `${lo}°F` : `${lo}–${hi}°F`;
-    const tx = ah.map((h) => ({ h, t: textAt(w, h)?.text })).filter((x) => x.t);
-    let tail = '';
-    for (const [re, fixed] of SIG) { // most significant first
-      const hit = tx.find((x) => re.test(x.t.toLowerCase()));
-      if (hit) { const name = fixed ? (/chance|slight|isolated|scattered/i.test(hit.t) ? 'thunderstorms possible' : 'thunderstorms') : withPhrase(hit.t); tail = ` with ${name}${hit.h > (S.day === 0 ? nowHr() : ah[0]) ? ' around ' + hourLabel(hit.h) : ''}`; break; }
-    }
-    if (!tail && tx.length) {
-      const sk = tx.map((x) => lower(x.t)).filter((t) => skyRank(t) != null);
-      if (sk.length) {
-        const cnt = {}; sk.forEach((t) => (cnt[t] = (cnt[t] || 0) + 1));
-        const mode = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
-        const first = skyRank(sk[0]), last = skyRank(sk[sk.length - 1]);
-        tail = first - last >= 2 ? ' with clearing skies' : last - first >= 2 ? ` and turning ${sk[sk.length - 1]}` : ` and ${mode}`;
-      }
-    }
-    if (tail === ' and ' + lower(sky)) tail = '';
-    const cur = t == null ? null : Math.round(t);
-    if (cur !== lo || cur !== hi || tail) out.push(forecastLead(cur,lo,hi,'cooling','warming') + range + esc(tail));
-  }
-  return sumHTML(out);
+  const line = changeLine(aheadHrs().map((h) => ({ h, text: textAt(w, h)?.text, temp: tempAt(w.g, h) })), S.day === 0);
+  return line ? `<p class="wline">${esc(line)}</p>` : '';
 }
 function rainWindows(hours) {
   const groups = [];
