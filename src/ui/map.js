@@ -58,8 +58,7 @@ function supArrowImage() {
 // Up close: USGS aerial photos everywhere (to source zoom 16), the even photo below them where they have a gap, and pieces of it above them ('patch'):
 // over open water, with a soft edge around the gaps, and where the federal photo near Stamford is tinted blue. New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers; 'jpgpng' is JPEG, and PNG only where part is clear, at 40% of the size.
 // Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
-// Test address: the photo waits on the branch change/hudson-chart-file. Before a merge it goes to the tiles bucket beside the chart, and this line changes.
-export const EVEN_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/591d1d55bf6ff451e6195b0dc8b2928b146dd04a/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
+export const EVEN_URL = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
 const EVEN = [-74.531, 40.179, -73.125, 41.508], CLOSE = 13, CREDIT = 'Contains modified Copernicus Sentinel data 2024';
 export const BASES = {
   satellite: [
