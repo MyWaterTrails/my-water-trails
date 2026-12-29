@@ -1,1 +1,1 @@
-["python -u tests/hudson.py arrows", "python -u $CHART/tools/ebb.py", "python -u tests/hudson.py depths", "python -u tests/arrow_land.py chart 0/4", "python -u tests/arrow_land.py standard 1/4", "python -u tests/arrow_land.py chart 2/4", "python -u tests/arrow_land.py standard 3/4"]
+["python -u tests/explore_test.py 393", "python -u tests/hybrid_chart_test.py", "python -u tests/intro_test.py; python -u tests/map_start_test.py", "python -u tests/explore_test.py data review refresh", "python -u tests/start_view.py", "python -u tests/water.py"]
