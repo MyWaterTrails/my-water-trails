@@ -151,7 +151,7 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .evlist td:last-child,.evlist th:last-child{text-align:right;white-space:nowrap}
 .evlist th:first-child{width:70px}.evlist th:last-child{width:56px}.evlist th.tw{width:60px}.evlist td.tw{color:var(--muted);white-space:nowrap;font-size:12px}
 .evlist .lab{display:flex;align-items:center;gap:7px}.evlist .lab svg{width:18px;height:18px;flex:none}
-.evlist tr.past td{color:var(--muted)}.evlist tr.nowrow td{background:var(--active);font-size:11px;font-weight:700;padding:5px 4px;border-bottom:0;text-align:left}
+.evlist tr.past td{color:var(--muted)}.evlist tr.dayrow td{font-size:11px;font-weight:700;padding:12px 4px 5px;text-align:left}.evlist tr.nowrow td{background:var(--active);font-size:11px;font-weight:700;padding:5px 4px;border-bottom:0;text-align:left}
 .evlist button.go{border:0;background:none;padding:0;text-align:left;color:inherit;display:flex;align-items:center;gap:7px;min-height:32px;width:100%}
 .evlist .flood svg{color:var(--line)}.evlist .ebb svg{color:var(--ebb)}.evlist .slackr svg{color:var(--slack)}.evlist .tide svg{color:var(--muted)}
 .tabs-in{display:flex;border-bottom:1px solid var(--border);margin:2px 0 6px}
@@ -544,4 +544,4 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
    moves the reading (decision, Dec 28). Vertical swipes still scroll the sheet (touch-action: pan-y on .chart). */
 .ch,.ch *,.chart,.chart *,.ctip,.readout.wxhead,.readout.wxhead *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .readout strong.oneline{flex:1 1 100%;min-width:0}.readout strong.oneline .nw{white-space:nowrap;font:inherit;color:inherit}
-.readout.wxhead .kv small{margin-left:1px}
+.readout.wxhead .kv small.pct{margin-left:-5px}

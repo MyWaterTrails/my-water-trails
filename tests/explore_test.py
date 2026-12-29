@@ -308,6 +308,10 @@ async def checks(p, w, h, dpr):
     fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
       const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
       return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
+    nx = await ev("""(()=>{const now=Date.now(), tr=[...document.querySelectorAll('#g-tidal .evlist tbody tr')], row=tr.findIndex(r=>r.classList.contains('dayrow'));
+      const ev=tr.map((r,i)=>({i,t:+(r.querySelector('[data-event]')||{dataset:{}}).dataset.event,tide:r.classList.contains('tide')})).filter(e=>e.t), up=ev.filter(e=>e.t>now), day=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York'});
+      return {cur:up.filter(e=>!e.tide).length, tide:up.filter(e=>e.tide).length, sorted:ev.every((e,k)=>!k||e.t>=ev[k-1].t), split:ev.every(e=>(day(e.t)!==day(now)&&e.t>now)===(row>=0&&e.i>row))}})()""")
+    ok(f'{tag} tidal list today always has the next two current events and the next two tides, later ones under Tomorrow (decision, Dec 28)', nx['cur'] >= 2 and nx['tide'] >= 2 and nx['sorted'] and nx['split'], str(nx))
     al = await ev("(()=>{const r=document.querySelector('#g-tidal .evlist tr.nowrow td');return r?getComputedStyle(r).textAlign:'none'})()")
     ok(f'{tag} Now row in the tidal list is left aligned', al in ('left', 'start'), al)
     ok(f'{tag} tidal list today starts at the last current event before now', fl['first'] is not None and fl['pastCur'] == 1 and fl['earliestPast'] == fl['first'], str(fl))
@@ -325,6 +329,13 @@ async def checks(p, w, h, dpr):
     await pg.click('[data-group=weather][data-mode=list]'); await pg.wait_for_timeout(400)
     rowsW = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(e=>e.textContent)")
     ok(f'{tag} weather list rows incl. gust and rain amount', 'Gust (kt)' in rowsW and 'Rain (in)' in rowsW, str(rowsW))
+    tr = await ev("""(()=>{const S=window.__mwt.S, g=Object.values(S.wx||{}).map(w=>w&&w.g).filter(g=>g&&g.qpf), h=Math.floor(Date.now()/36e5)*36e5; const old=g.map(x=>x.qpf);
+      g.forEach(x=>{x.qpf=new Map(x.qpf); x.qpf.set(h,0); x.qpf.set(h+36e5,0.002); x.qpf.set(h+72e5,0.01); x.qpf.set(h+108e5,null);}); window.__tr=()=>g.forEach((x,i)=>{x.qpf=old[i]}); return g.length})()""")
+    await setS("{weatherView:'charts'}"); await pg.wait_for_timeout(400); await setS("{weatherView:'list'}"); await pg.wait_for_timeout(500)
+    tc = await ev("(()=>{const r=[...document.querySelectorAll('#g-weather tr')].find(r=>/^Rain \\(in\\)/.test(r.innerText)); if(!r) return null; const td=[...r.querySelectorAll('td')]; return {t:td.slice(0,6).map(x=>x.innerText.trim()), a:td.slice(0,6).map(x=>x.firstElementChild&&x.firstElementChild.getAttribute('aria-label')), fits:td.slice(0,6).every(x=>x.scrollWidth<=x.clientWidth+1)}})()")
+    await ev("window.__tr&&window.__tr()")
+    k = tc['t'].index('<0.01') if tc and '<0.01' in tc['t'] else 0
+    ok(f'{tag} weather list: a trace reads less than 0.01, a true zero stays 0 (decision, Dec 28)', k > 0 and tc['a'][k] == 'Less than 0.01 in' and tc['t'][k - 1] == '0' and tc['fits'] and '0.00' not in tc['t'], f'{tr} {tc}')
     ok(f'{tag} weather list: Feels like under Air temp, Rain chance renamed, group rules', rowsW.index('Feels like (°F)') == rowsW.index('Air temp (°F)') + 1 and 'Rain chance' in rowsW and 'Rain (%)' not in rowsW and await ev("document.querySelectorAll('#g-weather .across tr.grp').length") == 2, str(rowsW))
     hd = await ev("[...document.querySelectorAll('#g-weather .across thead th')].slice(1,3).map(e=>e.textContent)")
     hr0 = await ev("(()=>{const H=3600e3,h=Math.floor(Date.now()/H)*H-H;return new Date(h).toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric'}).replace(' ',' ')})()")

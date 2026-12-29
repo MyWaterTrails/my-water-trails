@@ -3,7 +3,7 @@ summary, one regular block below the chart, starts with what is falling now. Ord
 (its own type: rain, snow or hail), with a recent station report in the source line; then the station's past-hour
 amount; then this hour's forecast. No "Now" or "This hour" heading, no ring on the bars. Fixture data only.
 Run: python3 tests/rain_now_test.py"""
-import asyncio, sys
+import re, asyncio, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
 from playwright.async_api import async_playwright
@@ -50,7 +50,7 @@ async def main():
         check('header above the chart: chance of precipitation through midnight leads (Copy Matrix rain.summary; decision, Dec 27 and 28)', r and '%' in r['top'] and 'through midnight' in r['top'].replace('\n', ' '), r and r['top'])
         check('radar: no "Now ·" or "This hour ·" anywhere', r and 'Now ·' not in (r['wline'] or '') and 'This hour ·' not in (r['wline'] or ''), r)
         check('radar: the summary does not repeat the amount or chance from the header', r and 'chance' not in (r['wline'] or '') and ' in through' not in (r['wline'] or ''), r and r['wline'])
-        check('radar: source line "Radar {time}"', r and r['src'] and r['src'].startswith('Radar '), r and r['src'])
+        check('radar: source line "Radar {time} · Forecast from {time}" (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Radar \d{1,2}:\d\d\s[AP]M · Forecast from \d{1,2}:\d\d\s[AP]M( [A-Z][a-z]{2})?', r['src'] or ''), r and r['src'])
         check('bar chart: no ring at rest', r and r['rings'] == 0, r and r['rings'])
         check('summary text matches the legend size ("Expected precipitation")', r and r['wfs'] == r['lfs'], r and (r['wfs'], r['lfs']))
         check('source line is 11 px (MWT-065)', r and r['sfs'] == r['nfs'], r and (r['sfs'], r['nfs']))
@@ -78,7 +78,7 @@ async def main():
             r = await read(pg); want = '' if word.startswith('No ') else word + ' now'  # a dry radar adds no sentence (decision, Dec 27 and 28)
             check(f'radar flag {flag} at {rate} in/h reads "{want}"', (first(r) or '') == want, first(r)); await ctx.close()
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: [0.0, -3]}), obs={'KNYC': (20, 0.0)})
-        r = await read(pg); check('radar flag -3 (no coverage) is not used: station leads', r and r['src'] and r['src'].startswith('Station '), r); await ctx.close()
+        r = await read(pg); check('radar flag -3 (no coverage) is not used: "Radar unavailable" (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Radar unavailable · Forecast from \d{1,2}:\d\d\s[AP]M( [A-Z][a-z]{2})?', r['src'] or ''), r); await ctx.close()
 
         # 4b. A negative or missing radar value is unknown, never dry (MWT-032): the station or forecast leads
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: [-0.04, -1]}), obs={'KNYC': (20, 1.27)})
@@ -104,7 +104,7 @@ async def main():
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.06}), obs={'KNYC': (20, 1.27)})
         r = await read(pg)
         check('radar still leads with a station report', first(r) == 'Light rain now', r)
-        check('station in the source line: "Central Park ... 0.05 in past hour"', r and r['src'] and r['src'].startswith('Radar ') and 'Central Park' in r['src'] and '0.05 in past hour' in r['src'], r and r['src'])
+        check('no station reading in the source line (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Radar \d{1,2}:\d\d\s[AP]M · Forecast from \d{1,2}:\d\d\s[AP]M( [A-Z][a-z]{2})?', r['src'] or ''), r and r['src'])
         await ctx.close()
 
         # 6. Radar too old: the station's past-hour amount leads, as a past amount (review, Dec 26)
@@ -112,7 +112,7 @@ async def main():
         r = await read(pg)
         check('old radar not used, and no station reading takes its place'+' (Copy Matrix rain.now.observed; decision, Dec 27 and 28)', not first(r), first(r))
         check('station lead: never "Heavy rain" now', 'Heavy' not in (r and r['wline'] or '').split('. ')[0], r and r['wline'])
-        check('station lead: source line "Station {time}"', r and r['src'] and r['src'].startswith('Station '), r and r['src'])
+        check('old radar: source line "Radar unavailable · Forecast from {time}" (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Radar unavailable · Forecast from \d{1,2}:\d\d\s[AP]M( [A-Z][a-z]{2})?', r['src'] or ''), r and r['src'])
         check('station lead: no ring', r and r['rings'] == 0, r); await ctx.close()
 
         # 7. Launch missing from the radar file, nearest station down, second nearest reporting
@@ -124,7 +124,7 @@ async def main():
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}, age_min=40), obs={'KNYC': (50, 3.0), 'KLGA': (55, 3.0)})
         r = await read(pg)
         check('forecast fallback: no sentence under the chart without radar, header carries the day (decision, Dec 27 and 28)', r and not r['wline'] and 'through midnight' in r['top'].replace('\n', ' '), r)
-        check('forecast fallback: source line "Forecast: ..."', r and r['src'] and r['src'].startswith('Forecast: '), r and r['src'])
+        check('late radar: source line "Radar unavailable · Forecast from {time}" (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Radar unavailable · Forecast from \d{1,2}:\d\d\s[AP]M( [A-Z][a-z]{2})?', r['src'] or ''), r and r['src'])
         check('forecast fallback: no ring', r and r['rings'] == 0, r)
         check('no page errors (forecast)', not errs, errs); await ctx.close()
 
@@ -132,10 +132,10 @@ async def main():
         ctx, pg, errs = await open_rain(b, rain=None, obs={})
         r = await read(pg); check('no radar, no station: header still shown', r and r['top'].strip(), r); await ctx.close()
 
-        # 10. Another day: no source line, the day summary as before
+        # 10. Another day: the forecast's own time in the source line, and the day summary
         ctx, pg, errs = await open_rain(b, rain=R({PIER4: 0.2}), day=1)
         r = await read(pg)
-        check('tomorrow: no source line', r and r['src'] is None, r)
+        check('another day: source line "Forecast from {time} today" (Copy Matrix rain.now.source.radar; decision, Dec 27)', r and re.fullmatch(r'Forecast from \d{1,2}:\d\d\s[AP]M( today| [A-Z][a-z]{2})', r['src'] or ''), r)
         check('tomorrow: header shows the chance of precipitation for the named day', r and 'chance of precipitation' in r['top'].replace('\n', ' ') and 'day' in r['top'], r and r['top'])
         check('no page errors (tomorrow)', not errs, errs); await ctx.close()
 
