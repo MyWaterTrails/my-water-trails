@@ -128,7 +128,13 @@ async def main():
                 if 'didn’t load' not in says: unsaid.append(f'{k}: {len(late)} stations failed to load and the app does not say so')
                 try: await pg.wait_for_function(f'!({FAILED})().length', timeout=75000)
                 except Exception: print('  still not answered:', await pg.evaluate(FAILED))
-            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}'); await pg.wait_for_timeout(1500)
+            if time.time() - t1 > .5: print(f'WAITED {time.time() - t1:.0f} s more for NOAA before reading {k}')
+            # an answer is drawn a moment after it comes, longer on a slow machine: read once the number of arrows has stood still for 6 seconds
+            count, still = -1, 0
+            for _ in range(20):
+                await pg.wait_for_timeout(1500); c = len(await pg.evaluate(READ)); still = still + 1 if c == count else 0; count = c
+                if still >= 4 and not await pg.evaluate("Object.values(window.__mwt.S.dload).includes('loading')"): break
+            print(f'ARROWS {k}: {count}')
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):

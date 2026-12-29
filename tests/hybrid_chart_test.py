@@ -2,7 +2,7 @@
 hybrid chart (NOAA ENC vector over a muted street map), not NOAA's chart images. Standard and Satellite hide it.
 Fixture data. Needs MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
 Run: python3 tests/hybrid_chart_test.py"""
-import asyncio, base64, sys, os
+import asyncio, base64, functools, http.server, sys, os, threading
 sys.path.insert(0, 'tests')
 import fixtures as F
 from playwright.async_api import async_playwright
@@ -18,13 +18,21 @@ STATE = """(()=>{const m=window.__mwt.getMap(); const ls=m?m.getStyle().layers:[
     line: document.querySelector('#depth').hidden?null:document.querySelector('#depth').innerText.trim(), net: document.querySelector('#net').hidden?null:document.querySelector('#net').innerText.trim(),
     sup: ls.findIndex(l=>l.id==='sup'), lastHc: ls.map(l=>l.id).lastIndexOf(hc.length?hc[hc.length-1].id:'-')}})()"""
 
+def serve():
+    """The app from a small web server, as on a phone. A page opened as a file lost what it had saved in about 1 of 4 reloads, in the test browser
+    itself and with no app code involved (Dec 28), so 'closed once, it stays closed' could fail for no reason."""
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory='.')); threading.Thread(target=s.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{s.server_port}/index.html'
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York')
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         noaa = []; pg.on('request', lambda r: noaa.append(r.url) if 'charttools.noaa.gov' in r.url else None)
-        await F.install(pg); await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(4500)
+        await F.install(pg); await pg.goto(serve() + '#explore'); await pg.wait_for_timeout(4500)
         s = await pg.evaluate(STATE)
         check('Standard: no chart layers built yet (built on first use)', s['n'] == 0, s)
         check('no NOAA chart image layer in the app any more', s['raster'] == 0, s)
