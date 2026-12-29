@@ -2,7 +2,7 @@
 import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, cgNear, retryCoastGuard, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
-import { CHART_THUMB } from './ui/thumbs.js';
+import { TYPE_PICTURES } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
 import { spotName, refOfPlace, isPicked, isChosen, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
@@ -214,15 +214,9 @@ const LAYERS = [
   ['Places & access', 'launch', 'Launch & Landing', 'Places to start or finish a paddle.'],
   ['Places & access', 'landing', 'Shore Stops', 'Places to pause along the way. Street access varies.'],
 ];
-// Map type thumbnails (approved, Dec 21, adapted from the v2.5 review design). Satellite and Nautical Chart show a
-// real tile of the harbor; if it can't load, the label still works.
-const TILE_SAT = 'https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox=-8240523.15,4967795.34,-8238077.16,4970241.33&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image';
-const TILE_CHART = CHART_THUMB; // the hybrid chart (MWT-039), not NOAA's chart images
-const BASE_OPTS = [
-  ['standard', 'Standard', '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" fill="#2A6C8C"/><path d="M0 0h58l-10 22 14 8-6 34H0z" fill="#E7ECE6"/><path d="M48 22h22v5H47zM46 34h24v5H45zM44 46h26v5H43z" fill="#E7ECE6"/><path d="M8 0v64M0 20h52M30 0l-6 64" stroke="#fff" stroke-width="2"/><path d="M62 0h34v20H70z" fill="#CFE3C4"/></svg>'],
-  ['satellite', 'Satellite', `<img src="${TILE_SAT}" alt="" loading="lazy" onerror="this.remove()">`],
-  ['chart', 'Nautical Chart', `<img src="${TILE_CHART}" alt="" loading="lazy" onerror="this.remove()">`],
-];
+// Map type pictures: fixed pictures that come with the page, so nothing is asked for when Layers opens (owner, Dec 29). All three
+// show the same place and crop, taken from the app's own maps with tests/type_pictures.py.
+const BASE_OPTS = [['standard', 'Standard'], ['satellite', 'Satellite'], ['chart', 'Nautical Chart']].map(([k, n]) => [k, n, `<img src="${TYPE_PICTURES[k]}" alt="">`]);
 // Layer rows carry the same mark the map draws for that layer (decision, Dec 19)
 function layerIcon(k) {
   if (k === 'currents') return arrowG;

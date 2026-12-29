@@ -23,7 +23,7 @@ export function currentReading(T, p = loc()) {
   else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: identified in details
   else if (c) primary = { ...c, src: stationLine };
   const failed = !primary && (st ? !pr && goneToday(st) && !noPredictions(st.id) : S.currentIndexFailed || !!S.modelErr); // for the notice: a request failed, and nothing stands in
-  const loading = !!st && !pr && !goneToday(st);
+  const loading = st ? !pr && !goneToday(st) : !S.cst && !S.currentIndexFailed; // before NOAA's list of stations is here, nothing says there is no prediction
   return { failed, primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };
 }
 
