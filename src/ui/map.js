@@ -51,26 +51,57 @@ function supArrowImage() {
 
 /* Map selection (approved, Dec 21). One base map at a time; the Standard vector map stays loaded underneath,
  *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
-// Each map type is one or more raster layers, drawn in order. Satellite: USGS imagery everywhere (to source zoom 16), with
-// New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers, from zoom 13.
+// Each map type is one or more raster layers, drawn in order.
+// Satellite, zoomed out (below zoom 13): one even photo, made by the European satellite Sentinel-2 on Sep 3, 2024, with no gaps and no seams, from
+// north of Beacon to the ocean south of Sandy Hook to Bridgeport (EVEN). The federal aerial photos have none of the open water, and seams where days meet
+// (owner, Dec 29: "The satellite images are buggy"). Beyond the even photo, or without it, the aerial photos show there as before ('far').
+// Up close: USGS aerial photos everywhere (to source zoom 16), the even photo below them where they have a gap, and a piece of it above them ('patch')
+// where the federal photo near Stamford is tinted blue. New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers.
 // Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
+// Test address: the photo waits on the branch change/hudson-chart-file. Before a merge it goes to the tiles bucket beside the chart, and this line changes.
+export const EVEN_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/7692aa57c56d9ef0a21a56afa7068e380dca064a/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
+const EVEN = [-74.531, 40.179, -73.125, 41.508], CLOSE = 13, CREDIT = 'Contains modified Copernicus Sentinel data 2024';
 export const BASES = {
   satellite: [
-    { id: 'usgs', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
-    { id: 'nys', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
+    { id: 'usgs', layer: 'far', to: CLOSE, off: true, tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 },
+    { id: 'even', tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], maxzoom: 13, bounds: EVEN, attribution: CREDIT },
+    { id: 'usgs', from: CLOSE },
+    { id: 'patch', from: CLOSE, tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], minzoom: 14, maxzoom: 14, bounds: [-73.4985, 41.0463, -73.4327, 41.129] },
+    { id: 'nys', from: CLOSE, tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
   ],
 };
+const layerId = (k, b) => `base-${k}-${b.layer || b.id}`;
+function addBase(k, b, before) {
+  const source = `base-${k}-${b.id}`, { id, layer, from, to, off, ...src } = b;
+  if (!map.getSource(source)) map.addSource(source, { type: 'raster', tileSize: 256, ...src });
+  map.addLayer({ id: layerId(k, b), type: 'raster', source, ...(from ? { minzoom: from } : {}), ...(to ? { maxzoom: to } : {}), layout: { visibility: 'none' } }, before);
+}
 function addBases() {
-  for (const [k, list] of Object.entries(BASES)) for (const b of list) {
-    const id = `base-${k}-${b.id}`;
-    map.addSource(id, { type: 'raster', tiles: b.tiles, tileSize: b.tileSize, maxzoom: b.maxzoom, ...(b.minzoom ? { minzoom: b.minzoom } : {}) });
-    map.addLayer({ id, type: 'raster', source: id, ...(b.minzoom ? { minzoom: b.minzoom } : {}), layout: { visibility: 'none' } }, 'sup');
-  }
+  if (window.pmtiles && !map.__mwtPmt) maplibregl.addProtocol('pmtiles', (map.__mwtPmt = new pmtiles.Protocol()).tile);
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) addBase(k, b, 'sup');
+  map.on('move', far);
+  map.on('error', (e) => { if (e.sourceId === EVEN_ID && !evenAgain) { evenLost = true; far(); evenAgain = setTimeout(retryEven, 15e3); } });
+  map.on('sourcedata', (e) => { if (evenLost && e.sourceId === EVEN_ID && e.tile && e.tile.state === 'loaded') { evenLost = false; far(); } });
+  applyBase();
+}
+const EVEN_ID = 'base-satellite-even'; let evenLost = false, evenAgain = 0;
+/** The aerial photos below zoom 13: only where the view reaches past the even photo, or while the even photo can't be loaded. */
+function far() {
+  if (!map.getLayer('base-satellite-far')) return; const b = map.getBounds(), [w, s, e, n] = EVEN;
+  const want = S.base === 'satellite' && (evenLost || b.getWest() < w || b.getSouth() < s || b.getEast() > e || b.getNorth() > n) ? 'visible' : 'none';
+  if (map.getLayoutProperty('base-satellite-far', 'visibility') !== want) map.setLayoutProperty('base-satellite-far', 'visibility', want);
+}
+/** The photo library remembers a failed start for good, so it is forgotten first; then both layers of the photo are made anew. */
+function retryEven() {
+  evenAgain = 0; if (!map || !evenLost) return; if (S.base !== 'satellite') { evenAgain = setTimeout(retryEven, 15e3); return; }
+  map.__mwtPmt && map.__mwtPmt.tiles.delete(EVEN_URL); const list = BASES.satellite;
+  list.forEach((b, i) => { if (b.id !== 'even' && b.id !== 'patch') return; const id = layerId('satellite', b); map.removeLayer(id); map.removeSource(id); addBase('satellite', b, layerId('satellite', list[i + 1])); });
   applyBase();
 }
 export function applyBase() {
   if (!map || !ready) return;
-  for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = layerId(k, b); if (!b.off && map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
+  far();
   if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
