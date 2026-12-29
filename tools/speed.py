@@ -14,10 +14,12 @@ async def main():
         for k in range(3):
             for ver, (f, data) in FILES.items():
                 ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', is_mobile=True, has_touch=True); pg = await ctx.new_page(); n = [0, 0]
-                async def chart(route, data=data, n=n):
-                    r = route.request.headers.get('range'); h = {'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Type': 'application/octet-stream'}
-                    a, z = r.split('=')[1].split('-'); a = int(a); z = min(int(z), len(data) - 1); h['Content-Range'] = f'bytes {a}-{z}/{len(data)}'; n[0] += 1; n[1] += z - a + 1; await asyncio.sleep(.08); await route.fulfill(status=206, headers=h, body=data[a:z + 1])
-                await pg.route('**/*.pmtiles', chart); await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")
+                def serve(data, n):
+                  async def chart(route):
+                        r = route.request.headers.get('range'); h = {'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Type': 'application/octet-stream'}
+                        a, z = r.split('=')[1].split('-'); a = int(a); z = min(int(z), len(data) - 1); h['Content-Range'] = f'bytes {a}-{z}/{len(data)}'; n[0] += 1; n[1] += z - a + 1; await asyncio.sleep(.08); await route.fulfill(status=206, headers=h, body=data[a:z + 1])
+                  return chart
+                await pg.route('**/*.pmtiles', serve(data, n)); await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}")
                 c = await ctx.new_cdp_session(pg); await c.send('Emulation.setCPUThrottlingRate', {'rate': 2})
                 import time; t0 = time.time(); await pg.goto(pathlib.Path(f).resolve().as_uri() + '#explore'); await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=120000); R.setdefault(('page open to first map', ver), []).append((round((time.time() - t0) * 1000), 0, 0)); await pg.wait_for_timeout(9000); t0 = time.time(); await pg.evaluate("window.__mwt.set({base:'chart',sheet:'map'})"); await pg.evaluate(IDLE); R.setdefault(('Nautical Chart chosen to drawn', ver), []).append((round((time.time() - t0) * 1000), *n)); await pg.wait_for_timeout(5000)
                 for name, q in MOVES.items():
