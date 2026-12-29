@@ -16,7 +16,7 @@ import { initExpanded, renderExpanded, scrollToSection, glossaryHTML } from './u
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
+window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -294,15 +294,11 @@ function renderStation() {
 }
 
 // ---------- place overlay ----------
-// Verification status from the MWT Locations Register (public fields only: status, date checked, source and its link).
-const fmtDay = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+// Place cards carry no verification line for now (owner, Dec 29). The status stays in the data, and a place whose
+// access has changed or closed still says so.
 function verifyLine(p) {
-  const v = VERIFY[p.id]; if (!v || !v.status) return '';
-  const src = v.url ? ` · <a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.by || 'Source')}</a>` : v.by ? ` · ${esc(v.by)}` : '';
-  if (v.status === 'Verified current') return `<p class="vstat"><b>Verified</b> ${esc(fmtDay(v.asOf))}${src}</p>`;
-  if (v.status === 'Partially verified') return `<p class="vstat"><b>Partly verified</b> ${esc(fmtDay(v.asOf))}${src}. Some details not yet confirmed.</p>`;
-  if (/changed|unavailable/i.test(v.status)) return `<div class="cond"><b>Changed or unavailable:</b> access may no longer be as described.</div>`;
-  return `<p class="vstat"><b>Not yet verified</b> against a current source.</p>`;
+  const v = VERIFY[p.id];
+  return v && /changed|unavailable/i.test(v.status || '') ? `<div class="cond"><b>Changed or unavailable:</b> access may no longer be as described.</div>` : '';
 }
 function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');

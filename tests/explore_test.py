@@ -305,6 +305,10 @@ async def checks(p, w, h, dpr):
           return {open:true, n:k.length, stacked:k.every((r,i)=>!i||r.top>=k[i-1].top+4), fits:o.scrollWidth<=o.clientWidth+1}})()""")
         if cd.get('open'): break
     ok(f'{tag} location card: text stacked top to bottom, nothing cut off at the side', cd.get('open') and cd['n'] >= 4 and cd['stacked'] and cd['fits'], str(cd))
+    # no verification line and no source name or link on any place card (owner, Dec 29)
+    vl = await ev("""(()=>{const o=document.querySelector('#ov-place'),ids=window.__mwt.placeIds(),bad=[];for(const id of ids){window.__mwt.openPlace(id);if(o.querySelector('.vstat')||/verified/i.test(o.innerText)||o.querySelector('a[href^=http]'))bad.push(id)}return {n:ids.length,bad}})()""")
+    ok(f'{tag} place cards: no verification line and no outside link on any of them', vl['n'] >= 80 and not vl['bad'], str(vl)[:300])
+    await ev("window.__mwt.openPlace('%s')" % pid); await pg.wait_for_timeout(400)
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
     if w < 900: ok(f'{tag} location card closes when the sheet expands', await ev("document.querySelector('#ov-place').hidden") is True)
     # list mode and event inspection lowers the sheet
