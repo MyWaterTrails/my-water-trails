@@ -15,7 +15,7 @@ TAPS = [
 ]
 # what the street map draws topmost at a point, of its water and everything that stands on it (bridges aside)
 TOP = """window.__top=(()=>{const m=window.__mwt.getMap(),ls=m.getStyle().layers.filter(l=>!l.id.startsWith('hc-')&&l.type==='fill'),w=ls.filter(l=>l['source-layer']==='water').map(l=>l.id),d=ls.filter(l=>['building','aeroway','landcover','transportation'].includes(l['source-layer'])).map(l=>l.id);
-  return (x,y)=>{const f=m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');return !!f[0]&&w.includes(f[0].layer.id)}})()"""
+  return (x,y)=>{const f=m.queryRenderedFeatures([x,y],{layers:[...w,...d]}).filter(q=>q.properties.class!=='bridge');return !!f[0]&&w.includes(f[0].layer.id)}})();true"""
 NOW = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),f=S.focus,t=(q)=>document.querySelector(q).textContent,r=document.querySelector('.mk.water'),b=r&&r.getBoundingClientRect(),q=f&&m.project([f.lon,f.lat]);
   return {f:f&&{kind:f.kind,lat:f.lat,lon:f.lon},name:t('#loc-name'),sub:t('#loc-sub'),px:q&&[q.x,q.y],wet:q&&window.__top(q.x,q.y),ring:b&&[b.left+b.width/2,b.top+b.height/2],top:document.querySelector('#sheet').getBoundingClientRect().top}}"""
 bad = []
