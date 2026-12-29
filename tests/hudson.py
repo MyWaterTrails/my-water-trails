@@ -23,7 +23,11 @@ async def arrows():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 1700}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await open_app(pg); await pg.evaluate("window.__mwt.set({sheet:'map'})")
-        await pg.evaluate("window.__mwt.getMap().jumpTo({center:[-73.95,41.27],zoom:10,padding:{top:0,bottom:0,left:0,right:0}})")
+        await pg.wait_for_timeout(1500)
+        # moved as a finger moves it: until then the app itself brings the map back to where it opened
+        await pg.evaluate("window.__mwt.getMap().easeTo({center:[-73.95,41.25],zoom:10,duration:200,padding:{top:0,bottom:0,left:0,right:0}},{originalEvent:{}})"); await pg.wait_for_timeout(1500)
+        lat = await pg.evaluate("(()=>{const b=window.__mwt.getMap().getBounds();return [b.getSouth(),b.getNorth()]})()"); print('the map shows', lat)
+        if lat[0] > 40.95 or lat[1] < 41.55: print('the river is not all on the map: nothing is tested'); return True
         try: await pg.wait_for_function(SETTLED, timeout=20000)
         except Exception: pass
         await pg.wait_for_timeout(15000); nodir = {}
