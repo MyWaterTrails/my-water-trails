@@ -1,5 +1,1 @@
-[
-"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; MWT_PAGE=/tmp/old.html python -u $CHART/tools/drag.py plain",
-"python -u $CHART/tools/drag.py plain",
-"curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/708a2e9709f0b0522647e502d410383ab7ac06a1/preview/index.html -o /tmp/old.html; pip install -q pillow; python -u $CHART/tools/samelook.py /tmp/old.html $CHART/preview/index.html"
-]
+["python -u $CHART/tools/parts.py 0", "python -u $CHART/tools/parts.py 1", "python -u $CHART/tools/parts.py 2", "python -u $CHART/tools/parts.py 3", "python -u $CHART/tools/parts.py 4", "python -u $CHART/tools/parts.py 5", "python -u $CHART/tools/parts.py 6", "python -u $CHART/tools/parts.py 7", "python -u $CHART/tools/parts.py 8", "python -u $CHART/tools/parts.py 9", "python -u $CHART/tools/parts.py 10", "python -u $CHART/tools/parts.py 11"]
