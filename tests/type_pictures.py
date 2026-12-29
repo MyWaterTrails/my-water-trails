@@ -4,7 +4,7 @@ subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'])
 from PIL import Image
 from playwright.async_api import async_playwright
 from live import open_app, serve_chart
-SPOTS = [('bridge', -73.9975, 40.7035, 13.6), ('piers', -74.0005, 40.6975, 13.5), ('basin', -74.0155, 40.6715, 13.6), ('island', -74.0135, 40.6895, 13.2)]
+SPOTS = [('basin', -74.0155, 40.6715, 13.6)]  # Red Hook and Erie Basin
 W, H = 228, 152
 async def main():
     async with async_playwright() as p:
@@ -16,6 +16,7 @@ async def main():
             await pg.evaluate("""()=>{const m=window.__mwt.getMap();for(const l of m.getStyle().layers)if(l.type==='symbol'&&(l.source==='openmaptiles'||l.id.startsWith('hc-osm-')))m.setLayoutProperty(l.id,'visibility','none');
               if(!document.getElementById('bare')){const s=document.createElement('style');s.id='bare';s.textContent='body>*:not(#app):not(#map):not(main){}.maplibregl-marker,.mk,.maplibregl-control-container{display:none!important}';document.head.append(s)}
               for(const e of document.querySelectorAll('body *'))if(!e.closest('#map')&&!e.querySelector('#map'))e.style.setProperty('visibility','hidden','important')}""")
+            await pg.evaluate("()=>{const m=window.__mwt.getMap();if(m.getLayer('base-satellite-nys'))m.setLayoutProperty('base-satellite-nys','visibility','none')}")  # the picture is a copy, so only the public domain photo from USGS goes in
             for name, x, y, z in SPOTS:
                 await pg.evaluate("([x,y,z])=>window.__mwt.getMap().jumpTo({center:[x,y],zoom:z},{originalEvent:{}})", [x, y, z])
                 await pg.wait_for_timeout(14000 if base == 'satellite' else 5000)
