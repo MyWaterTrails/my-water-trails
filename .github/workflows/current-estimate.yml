@@ -12,7 +12,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/date-after-midnight, run: 'python -u ../look/tests/type_pictures.py'}
+          - {ref: import/app, run: 'node ../look/tests/drop_audit.mjs'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 10 10.7'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 11.3 12'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 12.6 12.95'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 13 13.6'}
+          - {ref: import/app, run: 'python -u ../look/tests/displaced.py 14.4 15.4'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py throw'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py start'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py all'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py some'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py slow'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py cold'}
+          - {ref: import/app, run: 'python -u ../look/tests/lookup_lost.py canvas'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -29,7 +41,8 @@ jobs:
         run: |
           export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests
           git log -1 --format=%h
+          bash ../look/tests/review_hook.sh
           # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
           set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
-          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^P|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSED]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
