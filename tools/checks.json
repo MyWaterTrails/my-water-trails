@@ -1,3 +1,3 @@
 [
-"python -u $CHART/tools/stored.py e3c6abdf3c3293a9f8e9c827cb1e03c5bcf03442 356b01868ede81af19c122e51551b4acd6e97788 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles"
+"look:python -u $CHART/tools/stored.py e3c6abdf3c3293a9f8e9c827cb1e03c5bcf03442 356b01868ede81af19c122e51551b4acd6e97788 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles"
 ]

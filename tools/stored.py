@@ -15,8 +15,11 @@ async def main():
         for name, page in (('pull request', sys.argv[2] + '/index.html'), ('with 14 and the new start', sys.argv[1] + '/preview/next.html')):
             ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True); pg = await ctx.new_page(); errs = []; got = []
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('response', lambda r: got.append(r.status) if 'mwt-even-photo' in r.url else None); pg.on('requestfailed', lambda r: got.append(r.failure) if 'mwt-even-photo' in r.url and 'ABORTED' not in str(r.failure) else None)
-            await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}"); await pg.goto(HACK + page, timeout=90000)
-            await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('sup')", timeout=90000); await pg.wait_for_timeout(4000); await pg.evaluate("window.__mwt.set({base:'satellite'})")
+            await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}"); await pg.goto(HACK + page, timeout=90000); await pg.wait_for_timeout(5000)
+            if not await pg.evaluate("!!window.__mwt"):   # the test page's host did not hand out the page: the same page, at the same address, from GitHub
+                print('the page host answered with:', (await pg.title())[:80], (await pg.inner_text('body'))[:160].replace('\n', ' '), flush=True)
+                body = urllib.request.urlopen('https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/' + page, timeout=60).read(); await pg.route(HACK + '**', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=body)); await pg.goto(HACK + page, timeout=90000)
+            await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('base-satellite-usgs')", timeout=90000); await pg.wait_for_timeout(4000); await pg.evaluate("window.__mwt.set({base:'satellite'})")
             for n, q in (('stamford', [-73.49, 40.985, 10.6]), ('bay', [-74.03, 40.545, 11]), ('hudson', [-73.965, 41.37, 11.6]), ('close', [-74.03, 40.52, 13.2])):
                 await pg.evaluate("([a,b,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:[a,b],zoom:z,duration:200,essential:true},{originalEvent:{}})})", q)
                 try: await pg.wait_for_function("window.__mwt.getMap().areTilesLoaded()", timeout=60000)
