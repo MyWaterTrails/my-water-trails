@@ -73,7 +73,8 @@ function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#
 /** The line under the place's name. While the phone gives your position, the starting launch says how far it is from you, in a straight line. */
 export function subOf(p) {
   const l = S.you && p === S.ref && p.kind === 'place' && placeById[p.id], d = l && nm(S.you, p);
-  return l && d <= AREA_NM ? `${l.waterway} · ${fmtDist(d)} from you` : p.sub || '';
+  const sub = l && d <= AREA_NM ? `${l.waterway} · ${fmtDist(d)} from you` : p.sub || '';
+  return S.unseen && p !== S.focus ? 'Not in view' + (sub ? ' · ' + sub : '') : sub; // the map has moved on and shows no water to read
 }
 /** The sheet's own "Use my location" while the phone looks for the paddler. */
 function askBusy(on) {
