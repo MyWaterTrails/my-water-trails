@@ -79,6 +79,35 @@ export function cached(key, maxMs, fn) {
   try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < maxMs) return Promise.resolve(c.d); } catch (e) {}
   return fn().then((d) => { try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), d })); } catch (e) {} return d; });
 }
+/** The same for answers worth having when the app is opened again within their age: NOAA's predictions and the harbor model. They stay
+ *  on the phone (IndexedDB, which has room for them), are read once at the start, and are thrown away when too old. Where the browser
+ *  gives no such storage, or is slow to open it, `cached` does the work. */
+const MAX_KEPT = 6 * HOUR;
+let room = null; // Promise of {db, had} or null
+function openRoom() {
+  if (room) return room;
+  return room = new Promise((done) => {
+    if (typeof indexedDB === 'undefined') { done(null); return; }
+    const slow = setTimeout(() => done(null), 700), no = () => { clearTimeout(slow); done(null); };
+    try {
+      const q = indexedDB.open('mwt14', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kept'); q.onerror = no; q.onblocked = no;
+      q.onsuccess = () => { try {
+        const db = q.result, had = new Map(), cur = db.transaction('kept', 'readwrite').objectStore('kept').openCursor();
+        cur.onerror = no;
+        cur.onsuccess = () => { const c = cur.result; if (!c) { clearTimeout(slow); done({ db, had }); return; } if (Date.now() - c.value.at < MAX_KEPT) had.set(c.key, c.value); else c.delete(); c.continue(); };
+      } catch (e) { no(); } };
+    } catch (e) { no(); }
+  });
+}
+export async function kept(key, maxMs, fn) {
+  const r = await openRoom(); if (!r) return cached(key, maxMs, fn);
+  const c = r.had.get(key); if (c && Date.now() - c.at < maxMs) return c.d;
+  const d = await fn(), v = { at: Date.now(), d }; if (Array.isArray(d) && !d.length) return d; // an empty answer is asked for again
+  r.had.set(key, v);
+  try { r.db.transaction('kept', 'readwrite').objectStore('kept').put(v, key); } catch (e) {}
+  return d;
+}
 export function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
 export function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 

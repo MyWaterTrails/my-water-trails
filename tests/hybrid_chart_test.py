@@ -1,8 +1,8 @@
 """Nautical Chart (MWT-039, brought into the app Dec 26, MWT-061): choosing Nautical Chart in Layers shows the MWT
 hybrid chart (NOAA ENC vector over a muted street map), not NOAA's chart images. Standard and Satellite hide it.
-Fixture data. Needs PMTILES_DIR (pmtiles.js) and MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
+Fixture data. Needs MWT_CHART_FILE (the chart .pmtiles) for the drawn-chart checks.
 Run: python3 tests/hybrid_chart_test.py"""
-import asyncio, sys, os
+import asyncio, base64, sys, os
 sys.path.insert(0, 'tests')
 import fixtures as F
 from playwright.async_api import async_playwright
@@ -14,7 +14,8 @@ def check(name, ok, got=''):
 
 STATE = """(()=>{const m=window.__mwt.getMap(); const ls=m?m.getStyle().layers:[]; const hc=ls.filter(l=>l.id.startsWith('hc-'));
   return {n: hc.length, vis: hc.filter(l=>(l.layout||{}).visibility==='visible').length, raster: ls.filter(l=>/^base-chart/.test(l.id)).length,
-    chart: window.__mwt.chartStatus(), badge: document.querySelector('#map-badge').hidden ? null : document.querySelector('#map-badge').innerText,
+    chart: window.__mwt.chartStatus(), nav: /not for navigation/i.test([...document.querySelectorAll('body *')].filter(e=>e.children.length<3&&e.offsetParent!==null&&e.getBoundingClientRect().bottom<200).map(e=>e.innerText||'').join(' ')),
+    line: document.querySelector('#depth').hidden?null:document.querySelector('#depth').innerText.trim(), net: document.querySelector('#net').hidden?null:document.querySelector('#net').innerText.trim(),
     sup: ls.findIndex(l=>l.id==='sup'), lastHc: ls.map(l=>l.id).lastIndexOf(hc.length?hc[hc.length-1].id:'-')}})()"""
 
 async def main():
@@ -29,19 +30,35 @@ async def main():
         check('no NOAA chart image layer in the app any more', s['raster'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
         s = await pg.evaluate(STATE)
-        drawn = bool(os.environ.get('MWT_CHART_FILE') and os.environ.get('PMTILES_DIR'))
+        drawn = bool(os.environ.get('MWT_CHART_FILE'))
         if drawn:
             check('Nautical Chart: hybrid chart layers built and visible', s['n'] > 30 and s['vis'] == s['n'] and s['chart'] == 'ok', s)
             check("chart sits below the app's own overlays (arrows, markers)", s['sup'] > s['lastHc'] >= 0, s)
         else:
             check('without the chart library: status says so, no crash', s['chart'] != 'ok', s)
-        check('chart badge: not for navigation, with the depth note', s['badge'] == 'NOAA chart · Not for navigation\nDepths in feet at low water (MLLW)', s['badge'])
+        LINE = 'Depths in feet at low water (MLLW)'
+        check('Nautical Chart: the depth line shows at the top, only with the chart drawn (owner, Dec 28)', s['line'] == (LINE if drawn else None), s)
+        check('no "Not for navigation" over the map', not s['nav'], s)
+        if drawn:
+            # the notice goes first, and the two never show together
+            await pg.evaluate("(()=>{const M=window.__mwt,S=M.S,c=M.getMap().getCenter(),s=[...S.cst].sort((a,b)=>Math.hypot(a.lon-c.lng,a.lat-c.lat)-Math.hypot(b.lon-c.lng,b.lat-c.lat))[0];window.__s=s.id;S.cgone[s.id]=M.dayStart();M.set({})})()"); await pg.wait_for_timeout(300)
+            s = await pg.evaluate(STATE); check('a missing reading: its notice shows alone, without the depth line', s['net'] and s['line'] is None, s)
+            print('PICTURE notice', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())
+            await pg.click('#net .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE)
+            check('with the notice closed, the depth line takes its place', s['net'] is None and s['line'] == LINE, s)
+            await pg.evaluate("(()=>{const M=window.__mwt;delete M.S.cgone[window.__s];M.set({})})()")
+            hit = await pg.evaluate("(()=>{const b=document.querySelector('#depth .tx'),r=b.getBoundingClientRect(),g=-parseFloat(getComputedStyle(b,'::after').top);return [r.width+2*g,r.height+2*g,b.getAttribute('aria-label')]})()")
+            check('its X has a finger-sized target and a name', hit[0] >= 44 and hit[1] >= 44 and hit[2], hit)
+            print('PICTURE depth line', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())  # small, so the top of the map can be looked at from the log
+            await pg.click('#depth .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE); check('the X closes it', s['line'] is None, s)
+            await pg.reload(); await pg.wait_for_timeout(4500); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
+            s = await pg.evaluate(STATE); check('closed once, it stays closed the next time the app opens', s['chart'] == 'ok' and s['line'] is None, s)
         await pg.evaluate("window.__mwt.set({base:'satellite'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
-        check('Satellite hides the chart', s['vis'] == 0 and s['badge'] is None, s)
+        check('Satellite hides the chart', s['vis'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
-        check('Standard hides the chart', s['vis'] == 0 and s['badge'] is None, s)
+        check('Standard hides the chart', s['vis'] == 0, s)
         await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(1500)
         s = await pg.evaluate(STATE)
         check('choosing Nautical Chart again reuses the layers (no duplicates)', (not drawn) or (s['vis'] == s['n'] and s['n'] < 400), s)
@@ -49,6 +66,11 @@ async def main():
         await pg.click('#c-layers'); await pg.wait_for_timeout(400)
         thumb = await pg.evaluate("(()=>{const i=[...document.querySelectorAll('#ov-layers img')].find(x=>x.src.startsWith('data:image/jpeg')); return i?i.src.length:0})()")
         check('Layers: Nautical Chart thumbnail is the built-in hybrid chart picture', thumb > 1000, thumb)
+        note = "(document.querySelector('#l-chart')||{innerText:null}).innerText"
+        t = await pg.evaluate(note)
+        check('Layers: with Nautical Chart on, what the depths mean', t == ('Depths in feet at low water (MLLW)' if drawn else None), t)
+        await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(500)
+        t = await pg.evaluate(note); check('Layers: the chart note is not there with Standard', t is None, t)
         check('no page errors', not errs, errs)
         await b.close()
     print('\nall checks passed' if not FAILS else f'\n{len(FAILS)} failed')

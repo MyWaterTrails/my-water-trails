@@ -3,9 +3,10 @@
 // comparison page (water-trail-explorer prototype/basemap-compare b802b7a). Beyond the chart cells the muted street
 // map continues (owner, Dec 26). The layers are built the first time Nautical Chart is chosen, then shown or hidden.
 // The Standard map stays loaded underneath, so water checks and arrow placement keep using its water geometry.
+import { noDepthSource, stripesAfterChart, drawStripes } from './nodepth.js';
 export const CHART_URL = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles';
 const LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
-let ids = [], built = null;
+let ids = [], built = null, stripes = [];
 // Street map water names that NOAA's chart does not name (checked against the NYC harbor charts, Dec 2026).
 // Water name tiers (from the size of each named NOAA area, with hand corrections). Tiers set size and placement priority only.
 // 0 = large bay (19 px, zoom 11 to 14.5); 1 = river or strait (19 px); 2 to 4 = channels, flats and local names (16 px, as before tiers).
@@ -15,7 +16,7 @@ const NAME_TIER = {"Ambrose Channel": 2, "Anchorage Channel": 2, "Arthur Kill": 
 const MWT_NAMES = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Upper Bay', tier: 0 }, geometry: { type: 'Point', coordinates: [-74.0450, 40.6600] } } ] };
 const OSM_WATER_NAMES = ["Barretto Cove", "Bashes Creek", "Bellmans Creek", "Betts Creek", "Black Bank Creek", "Bound Creek", "Bridge Creek", "Cornell Creek", "Deep Creek", "Doctor Creek", "East Creek", "Eleventh Street Basin", "Elizabeth River", "Goose Creek", "Goose Hill Channel", "Gowanus Canal", "Hammond Cove", "Hammond Creek", "Harlem River Ship Canal", "Harsimus Cove", "Hawtree Creek", "Head of Bay", "Kingsland Creek", "Little Basin", "Luyster Creek", "Marshes Creek", "Mitchell's Creek", "Mitchells Creek", "Monroe Inlet", "Moonachie Creek", "Morses Creek", "Neck Creek", "North Cove", "Old Place Creek", "Palmer Inlet", "Paunpeck Creek", "Pelham Bay", "Pierson's Creek", "Piles Creek", "Port Elizabeth Branch Reach", "Port Newark Inshore Reach East", "Pugsley's Creek", "Ralph\u2019s Creek", "Rum Creek", "Saw Mill Creek", "Sawmill Creek", "Secaucus Creek", "Seventh Street Basin", "Simonsons Creek", "Sixth Street Basin", "Sleight Creek", "Smiths Creek", "Spring Creek", "Spuyten Duyvil Creek", "The Lagoon", "Third River", "Wagner Cove", "West Creek"];
 
-function streetBase(m, libertyStyle, under) {
+function streetBase(m, libertyStyle, under, water) {
   const pre = 'hc-osm-', add = (L) => { L.layout = { ...(L.layout || {}), visibility: 'none' }; m.addLayer(L, under); ids.push(L.id); };
   let first = null;
   for (const l of libertyStyle.layers) {
@@ -60,12 +61,14 @@ function streetBase(m, libertyStyle, under) {
     }
     if (l.type === 'fill-extrusion') { add({ id: pre + l.id, type: 'fill', source: l.source, 'source-layer': l['source-layer'], minzoom: l.minzoom, filter: l.filter, paint: { 'fill-color': '#CBCABC', 'fill-outline-color': '#B5B4A6' } }); continue; }
     if (l.type === 'background') L.paint = { ...(l.paint || {}), 'background-color': '#DAD9CA' };
-    // Water the chart has no depths for (e.g. Gowanus Canal) uses the lightest chart blue, so blue means water everywhere.
+    // Under the chart, all water starts in the lightest chart blue. Inside the chart's area the stripes for water without a depth
+    // go over it (e.g. Gowanus Canal), and the chart's own depths over those.
     if (l.type === 'fill' && l['source-layer'] === 'water') L.paint = { ...(l.paint || {}), 'fill-color': '#D3E8F6' };
     if (l.type === 'line' && l['source-layer'] === 'waterway') L.paint = { ...(l.paint || {}), 'line-color': '#A9CCE6' };
     if (l.type === 'fill' && l['source-layer'] === 'landuse') L.paint = { ...(l.paint || {}), 'fill-color': '#D5D4C5', 'fill-opacity': 0.6 };
     if (l.type === 'fill' && l['source-layer'] === 'building') L.paint = { ...(l.paint || {}), 'fill-color': '#CBCABC', 'fill-outline-color': '#BDBCAE' };
     add(L);
+    if (water && l.type === 'fill' && l['source-layer'] === 'water') { const id = `hc-nodepth-${l.id}`; stripes.push(id); add({ id, type: 'fill', source: water, 'source-layer': 'water', filter: ['all', l.filter || true, ['!=', ['get', 'class'], 'swimming_pool']], paint: { 'fill-pattern': 'mwt-nodepth', 'fill-opacity': 0, 'fill-opacity-transition': { duration: 150 } } }); }
     if (!first && /^(tunnel|road|highway|bridge|aeroway|railway)/.test(l.id)) first = L.id;
   }
   // Island names (street map): large islands from zoom 11, named islands such as Governors Island from 12, marsh islands from 14.
@@ -76,8 +79,9 @@ function streetBase(m, libertyStyle, under) {
   return first;
 }
 
-/* Fill patterns drawn once per map: magenta diagonal hatch for restricted zones, blue ripples for rough water. */
+/* Fill patterns drawn once per map: pale stripes on blue for water without a depth, magenta diagonal hatch for restricted zones, blue ripples for rough water. */
 function chartPatterns(m) {
+  if (!m.hasImage('mwt-nodepth')) { const c = document.createElement('canvas'), n = 18; c.width = c.height = n; const g = c.getContext('2d'); drawStripes(g, n); m.addImage('mwt-nodepth', g.getImageData(0, 0, n, n), { pixelRatio: 2 }); }
   const mk = (id, draw) => { if (m.hasImage(id)) return; const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); draw(g); m.addImage(id, g.getImageData(0, 0, 16, 16), { pixelRatio: 2 }); };
   mk('mwt-hatch', (g) => { g.strokeStyle = 'rgba(194,24,91,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-4, 20); g.lineTo(20, -4); g.moveTo(-12, 12); g.lineTo(12, -12); g.moveTo(4, 28); g.lineTo(28, 4); g.stroke(); });
   if (!m.hasImage('mwt-light')) { const c = document.createElement('canvas'); c.width = 14; c.height = 22; const g = c.getContext('2d'); g.translate(3, 20); g.rotate(Math.PI / 6); g.fillStyle = 'rgba(176,48,110,0.9)'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -6, -3, -14, 0, -17); g.bezierCurveTo(3, -14, 4, -6, 0, 0); g.fill(); m.addImage('mwt-light', g.getImageData(0, 0, 14, 22), { pixelRatio: 2 }); }
@@ -86,7 +90,6 @@ function chartPatterns(m) {
 
 function pmtChart(m, before, top) {
   const src = 'hc-pmt', street = true;
-  chartPatterns(m);
   m.addSource(src, { type: 'vector', url: 'pmtiles://' + CHART_URL, attribution: 'NOAA ENC · Not for navigation' });
   // On the street map: no chart land, structure fills or place names (the street map has them); outlines and water only.
   const SKIP = new Set(['land']);
@@ -97,9 +100,13 @@ function pmtChart(m, before, top) {
   // Chart land colour under everything: areas with no water feature read as land or structure, never as a hole.
   if (!street) m.addLayer({ id: `${src}-base`, type: 'background', paint: { 'background-color': '#F2E6B8' } });
   // Water by charted depth (metres in the data): drying, 0–6 ft, 6–18 ft, 18–30 ft, deeper.
-  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C2D9AC', 0, '#7DB6E3', 1.8, '#A3CCEC', 5.4, '#BFDCF2', 9.1, '#D3E8F6'] });
-  L('dredged', 'fill', 'dredged', { 'fill-color': '#D3E8F6' });
-  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#D3DFE7' });
+  const DEPTH = ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C2D9AC', 0, '#7DB6E3', 1.8, '#A3CCEC', 5.4, '#BFDCF2', 9.1, '#D3E8F6'];
+  L('depth', 'fill', 'depth_area', { 'fill-color': DEPTH });
+  // A dredged channel gets the color of the depth NOAA lists for it, so a deep ship canal stays pale and a 2-foot channel does not
+  // look deep. Without a listed depth it is left to the stripes below.
+  L('dredged', 'fill', 'dredged', { 'fill-color': DEPTH }, { filter: ['has', 'DRVAL1'] });
+  // NOAA's own "unsurveyed" areas, mostly beside piers, have no depth either: the same stripes (owner's pick, Dec 27).
+  L('unsurv', 'fill', 'unsurveyed', { 'fill-pattern': 'mwt-nodepth' });
   L('dredgedl', 'line', 'dredged', { 'line-color': '#8A9BA8', 'line-width': 0.7, 'line-dasharray': [4, 2] }, { minzoom: 13 });
   L('land', 'fill', 'land', { 'fill-color': '#F2E6B8' });
   L('struct', 'fill', 'shoreline_construction', { 'fill-color': street ? '#D0CFC0' : '#D8CDA6' }, { filter: POLY });
@@ -190,15 +197,18 @@ function pmtChart(m, before, top) {
 export async function showChart(m, on, top) {
   if (on && !built) built = (async () => {
     if (!window.pmtiles) throw new Error('chart library not loaded');
-    if (!m.__mwtPmt) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); m.__mwtPmt = true; }
+    if (!m.__mwtPmt) maplibregl.addProtocol('pmtiles', (m.__mwtPmt = new pmtiles.Protocol()).tile);
+    const file = new pmtiles.PMTiles(CHART_URL); m.__mwtPmt.add(file);
+    await file.getHeader(); // no chart file, no chart: without this every depth would be missing and nothing would say so
     const res = await fetch(LIBERTY); if (!res.ok) throw new Error('street map style ' + res.status);
     const style = await res.json();
-    const first = streetBase(m, style, top);
-    pmtChart(m, first || top, top);
+    chartPatterns(m);
+    const first = streetBase(m, style, top, noDepthSource(m));
+    pmtChart(m, first || top, top); stripesAfterChart(m, stripes, 'hc-pmt');
   })().catch((e) => { // a partial build is removed, so the next try starts clean
     for (const id of ids) if (m.getLayer(id)) m.removeLayer(id);
-    for (const s of ['hc-pmt-mwt', 'hc-pmt']) if (m.getSource(s)) m.removeSource(s);
-    ids = []; built = null; throw e; });
+    for (const s of ['hc-pmt-mwt', 'hc-pmt', 'hc-water']) if (m.getSource(s)) m.removeSource(s);
+    ids = []; stripes = []; built = null; throw e; });
   if (built) await built;
   for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   return ids.length;

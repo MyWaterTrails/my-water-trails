@@ -22,6 +22,7 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await (await b.new_context(viewport={'width': 1280, 'height': 900}, timezone_id='America/New_York')).new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.add_init_script("try{localStorage.setItem('mwt14-intro','1');localStorage.setItem('mwt14-ref',JSON.stringify('pier-4-beach'))}catch(e){}")
         await pg.goto(pathlib.Path('index.html').resolve().as_uri() + '#explore'); await pg.wait_for_timeout(14000)
         ev = pg.evaluate
         have_model = await ev("!!window.__mwt.S.model")

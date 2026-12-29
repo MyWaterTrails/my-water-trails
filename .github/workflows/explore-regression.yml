@@ -33,12 +33,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install source-build and pinned map libraries
+      - name: Install the build tool
         run: |
           npm ci
-          npm install --no-save --package-lock=false maplibre-gl@5.6.2 pmtiles@4.3.0
-          test -s node_modules/maplibre-gl/dist/maplibre-gl.js
-          test -s node_modules/pmtiles/dist/pmtiles.js
 
       - name: Install Playwright Chromium
         run: |
@@ -52,15 +49,25 @@ jobs:
             'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' \
             -o tests/assets/mwt-enc-nyc-v8.pmtiles
           test -s tests/assets/mwt-enc-nyc-v8.pmtiles
-          echo "MAPLIBRE_DIR=$GITHUB_WORKSPACE/node_modules/maplibre-gl/dist" >> "$GITHUB_ENV"
-          echo "PMTILES_DIR=$GITHUB_WORKSPACE/node_modules/pmtiles/dist" >> "$GITHUB_ENV"
           echo "MWT_CHART_FILE=$GITHUB_WORKSPACE/tests/assets/mwt-enc-nyc-v8.pmtiles" >> "$GITHUB_ENV"
 
       - name: Confirm generated index.html matches committed application source
         run: npm run check-build
 
+      - name: The map starts with its old library site blocked, and says so only when it really fails
+        run: python tests/map_start_test.py
+
       - name: Full rendered 393px Explore browser suite (do not skip map tests)
         run: python tests/explore_test.py 393
+
+      - name: Intro screen, place search and your location
+        run: python tests/intro_test.py
+
+      - name: Offline, NOAA or NWS down, the notice at the top, far dates and renewed forecasts
+        run: python tests/explore_test.py data review refresh
+
+      - name: NWS answers with errors, then comes back
+        run: python tests/nws_retry_test.py
 
       - name: Rain Now cases
         run: python tests/rain_now_test.py

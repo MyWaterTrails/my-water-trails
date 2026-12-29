@@ -26,7 +26,11 @@ async function render(stamp) {
   // Inter (SIL Open Font License, src/fonts/Inter-OFL.txt), the Figma typeface, embedded so it works offline
   const inter = readFileSync('src/fonts/inter-latin-wght-normal.woff2').toString('base64');
   const css = `@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,${inter}) format('woff2')}\n` + readFileSync('src/styles.css', 'utf8');
-  return readFileSync('src/index.html', 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js);
+  // MapLibre GL JS and PMTiles come with the page, so the map never waits for another site's copy (owner, Dec 27). To update one,
+  // put the file from its npm package in src/vendor, change the name here and check src/vendor/LICENSES.txt.
+  const lib = (f) => { const s = readFileSync('src/vendor/' + f, 'utf8'); if (/<\/script|<!--/i.test(s)) fail(f + ' cannot be put inside the page.'); return s; };
+  const map = `/*!\n${lib('LICENSES.txt')}*/\n${lib('maplibre-gl-5.6.2.js')}`;
+  return readFileSync('src/index.html', 'utf8').replace('/*MAPCSS*/', () => lib('maplibre-gl-5.6.2.css')).replace('/*CSS*/', () => css).replace('/*MAPJS*/', () => map).replace('/*CHARTJS*/', () => lib('pmtiles-4.3.0.js')).replace('/*JS*/', () => js);
 }
 
 if (CHECK) {

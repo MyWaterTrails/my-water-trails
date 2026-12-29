@@ -1,11 +1,14 @@
 // Bottom sheet with three states (Full Map, Partial, Expanded). One element moved with a GPU transform; it follows
 // the finger while dragging and settles on the nearest state, or the next one in the direction of a fast flick.
-import { S, set } from '../store.js';
+import { S, set, asking } from '../store.js';
 import { $ } from '../util.js';
 import { I } from '../icons.js';
 
 const sheet = () => $('#sheet');
-const ORDER = ['map', 'partial', 'expanded'];
+const ALL = ['map', 'partial', 'expanded'];
+/** The sizes the sheet has now: no detailed conditions while no place is chosen. */
+const order = () => (asking() ? ALL.slice(0, 2) : ALL);
+const step = (d) => { const o = order(); return o[Math.max(0, Math.min(o.length - 1, o.indexOf(S.sheet) + d))]; };
 let dragging = null, onChange = () => {};
 
 const navH = () => (innerWidth >= 900 ? 0 : $('#nav').offsetHeight || 72);
@@ -13,10 +16,11 @@ function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getC
 /** Visible height of the sheet for a state, measured from the content so it fits any width or text size. */
 export function visible(state) {
   const H = innerHeight, grab = 28;
-  if (state === 'expanded') return H - Math.max(10, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 10);
+  if (state === 'expanded') return H; // the full height of the screen (owner, Dec 27)
   const time = h('#dock .timerow') + h('#dock .scrub') + 10;
-  if (state === 'map') return grab + time + 6 + navH();
-  return Math.min(H * 0.62, grab + h('#dock .locrow') + time + h('#dock .readings') + 16 + navH());
+  if (state === 'map') return grab + time - 10 + navH(); // the slider sits as far from the navigation as from the readings in Partial (owner, Dec 22)
+  return Math.min(H * (asking() ? 0.75 : 0.62), // the question's buttons are nowhere else, so they always fit
+     grab + h('#dock .locrow') + time + h('#dock .readings:not([hidden])') + 16 + navH());
 }
 const yFor = (state) => innerHeight - visible(state);
 
@@ -27,10 +31,10 @@ export function place(state, animate = true) {
   // desktop: the panel keeps its place at the top left and changes size (full, summary, slim bar); no sliding
   requestAnimationFrame(() => { if (!desk) el.style.setProperty('--y', yFor(state) + 'px'); onChange(state, desk ? 0 : visible(state)); });
   const grab = $('#grab');
-  grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' ? 'Show detailed conditions' : 'Show the map');
+  grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' && !asking() ? 'Show detailed conditions' : 'Show the map');
   // Less on the left, More on the right, one step each (decision, Dec 18); dragging still works
   const less = $('#s-less'), more = $('#s-more');
-  less.hidden = state === 'map'; more.hidden = state === 'expanded';
+  less.hidden = state === 'map'; more.hidden = state === order().at(-1);
   less.setAttribute('aria-label', state === 'expanded' ? 'Show less: back to the summary' : 'Show less: map only');
   more.setAttribute('aria-label', state === 'map' ? 'Show more: conditions summary' : 'Show more: detailed conditions');
 }
@@ -38,15 +42,15 @@ export function place(state, animate = true) {
 export function initSheet(changed) {
   onChange = changed;
   const el = sheet(), grab = $('#grab');
-  grab.addEventListener('click', () => { if (dragging?.moved) return; const i = ORDER.indexOf(S.sheet); set({ sheet: S.sheet === 'expanded' ? 'partial' : ORDER[i + 1] }); });
+  grab.addEventListener('click', () => { if (dragging?.moved) return; set({ sheet: S.sheet === order().at(-1) ? step(-1) : step(1) }); });
   grab.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp') { e.preventDefault(); set({ sheet: ORDER[Math.min(2, ORDER.indexOf(S.sheet) + 1)] }); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); set({ sheet: ORDER[Math.max(0, ORDER.indexOf(S.sheet) - 1)] }); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); set({ sheet: step(1) }); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); set({ sheet: step(-1) }); }
   });
   const less = $('#s-less'), more = $('#s-more');
   less.innerHTML = `${I.down}<span>Less</span>`; more.innerHTML = `<span>More</span>${I.up}`;
-  less.onclick = () => set({ sheet: ORDER[Math.max(0, ORDER.indexOf(S.sheet) - 1)] });
-  more.onclick = () => set({ sheet: ORDER[Math.min(2, ORDER.indexOf(S.sheet) + 1)] });
+  less.onclick = () => set({ sheet: step(-1) });
+  more.onclick = () => set({ sheet: step(1) });
 
   const start = (e, fromScroll) => {
     if (innerWidth >= 900) return;
@@ -59,7 +63,7 @@ export function initSheet(changed) {
     if (!dragging.moved && Math.abs(dy) < 6) return false;
     if (!dragging.moved) { dragging.moved = true; el.classList.remove('anim'); }
     const now = performance.now(); dragging.v = (clientY - dragging.last) / Math.max(1, now - dragging.t); dragging.t = now; dragging.last = clientY;
-    const minY = yFor('expanded'), maxY = yFor('map');
+    const minY = yFor(order().at(-1)), maxY = yFor('map');
     let y = dragging.y0 + dy; if (y < minY) y = minY - (minY - y) * 0.25; if (y > maxY) y = maxY + (y - maxY) * 0.25;
     el.style.setProperty('--y', y + 'px');
     return true;
@@ -68,9 +72,9 @@ export function initSheet(changed) {
     if (!dragging) return; const d = dragging; setTimeout(() => { if (dragging === d) dragging = null; }, 0);
     if (!d.moved) return;
     const y = parseFloat(getComputedStyle(el).getPropertyValue('--y'));
-    const ys = ORDER.map((s) => ({ s, y: yFor(s) }));
+    const ys = order().map((s) => ({ s, y: yFor(s) }));
     let target = ys.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a)).s;
-    if (Math.abs(d.v) > 0.5) { const i = ORDER.indexOf(S.sheet); target = ORDER[Math.max(0, Math.min(2, d.v < 0 ? i + 1 : i - 1))]; }
+    if (Math.abs(d.v) > 0.5) target = step(d.v < 0 ? 1 : -1);
     if (target === S.sheet) place(target); else set({ sheet: target });
   };
   // Drag from the handle or the dock (not from its controls), and from the expanded content when scrolled to the top.

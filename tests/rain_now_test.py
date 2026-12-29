@@ -36,7 +36,7 @@ async def read(pg):
               sfs: src?getComputedStyle(src).fontSize:null, nfs: '11px'};
     })()""")
 
-def first(r): return (r and r['wline'] or '').split('. ')[0].rstrip('.')
+def first(r): return (r and r['wline'] or '').split('. ')[0].rstrip('.')  # after 11 PM the sentence stands alone, with its full stop
 
 async def main():
     async with async_playwright() as p:
