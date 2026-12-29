@@ -17,25 +17,41 @@ const handlers = {};
 export const getMap = () => map;
 export const onMap = (name, fn) => { handlers[name] = fn; };
 
-function restyle() {
-  for (const l of map.getStyle().layers || []) {
+/** The street map in our colors, put into its style before anything is drawn, so its own colors never show, not even for a moment
+ *  (owner, Dec 29: "an underlying map loaded first"). With Nautical Chart as the saved map, the wait for the chart looks like the chart's
+ *  own street map, pale water and all; once the chart is there, or can't come, the street map underneath gets its Standard colors. */
+const LOOK = {
+  standard: { land: '#E5EAE5', water: '#306686', stream: '#306686', building: '#D0D9D7', edge: '#C3CFCC', park: '#C4D9C0', road: '#FFFFFF', casing: '#C3CECA', name: '#4F636B', halo: '#F7F7F2' },
+  chart: { land: '#DAD9CA', water: '#D3E8F6', stream: '#A9CCE6', building: '#CBCABC', edge: '#BDBCAE', road: '#EEEDE6', casing: '#C3C2B4', name: '#2A2F32', halo: '#FFFFFF' },
+};
+function colored(style, look) {
+  const c = LOOK[look], chart = look === 'chart';
+  return { ...style, layers: style.layers.map((l) => {
     const src = l['source-layer'] || '', id = l.id.toLowerCase(), paint = {}, layout = {};
-    if (l.type === 'background') paint['background-color'] = '#E5EAE5';
-    if (l.type === 'fill' && src === 'water') paint['fill-color'] = '#306686';
-    if (l.type === 'line' && src === 'waterway') paint['line-color'] = '#306686';
-    if (l.type === 'fill' && src === 'building') { paint['fill-color'] = '#D0D9D7'; paint['fill-outline-color'] = '#C3CFCC'; }
+    if (l.type === 'background') paint['background-color'] = c.land;
+    if (l.type === 'fill' && src === 'water') paint['fill-color'] = c.water;
+    if (l.type === 'line' && src === 'waterway') paint['line-color'] = c.stream;
+    if (l.type === 'fill' && src === 'building') { paint['fill-color'] = c.building; paint['fill-outline-color'] = c.edge; }
     if (l.type === 'fill-extrusion') layout.visibility = 'none';
-    if (l.type === 'fill' && (src === 'park' || (src === 'landcover' && /grass|wood|forest|park/.test(id)))) paint['fill-color'] = '#C4D9C0';
-    if (l.type === 'line' && src === 'transportation' && /road|bridge|street|highway/.test(id)) paint['line-color'] = /casing|outline/.test(id) ? '#C3CECA' : '#FFFFFF';
+    if (c.park && l.type === 'fill' && (src === 'park' || (src === 'landcover' && /grass|wood|forest|park/.test(id)))) paint['fill-color'] = c.park;
+    if (l.type === 'line' && src === 'transportation' && /road|bridge|street|highway/.test(id)) paint['line-color'] = /casing|outline/.test(id) ? c.casing : c.road;
     if (l.type === 'symbol') {
       if (src === 'poi' || src === 'housenumber') layout.visibility = 'none';
       // water names sit on the water colour itself, so a light halo reads as a stroke; keep the halo the water colour
-      if (src === 'water_name' || src === 'waterway') { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = '#306686'; paint['text-halo-width'] = 1; paint['text-halo-blur'] = 0; }
-      else if (src === 'place' || src === 'transportation_name') { paint['text-color'] = '#4F636B'; paint['text-halo-color'] = '#F7F7F2'; paint['text-halo-width'] = 1.1; }
+      if (src === 'water_name' || src === 'waterway') { if (chart) layout.visibility = 'none'; else { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = c.water; paint['text-halo-width'] = 1; paint['text-halo-blur'] = 0; } }
+      else if (src === 'place' || src === 'transportation_name') { if (chart && src !== 'place') layout.visibility = 'none'; paint['text-color'] = c.name; paint['text-halo-color'] = c.halo; paint['text-halo-width'] = 1.1; }
     }
-    for (const [k, v] of Object.entries(paint)) try { map.setPaintProperty(l.id, k, v); } catch (e) {}
-    for (const [k, v] of Object.entries(layout)) try { map.setLayoutProperty(l.id, k, v); } catch (e) {}
-  }
+    return { ...l, paint: { ...l.paint, ...paint }, layout: { ...l.layout, ...layout } };
+  }) };
+}
+let waitLook = null; // the street map as it looks while the chart is on its way, and as it should look: [now, standard]
+function ownColors(style) {
+  try { const own = colored(style, 'standard'); waitLook = S.base === 'chart' ? [colored(style, 'chart'), own] : null; return waitLook ? waitLook[0] : own; } catch (e) { waitLook = null; return style; } // a map in other colors is better than no map
+}
+/** Gives the street map its Standard colors back after a start with Nautical Chart. */
+function standardColors() {
+  if (!waitLook || !map || !ready) return; const [now, own] = waitLook; waitLook = null;
+  now.layers.forEach((l, i) => { const o = own.layers[i]; for (const [part, setIt] of [['paint', 'setPaintProperty'], ['layout', 'setLayoutProperty']]) for (const k of new Set([...Object.keys(l[part]), ...Object.keys(o[part])])) if (l[part][k] !== o[part][k]) try { map[setIt](l.id, k, o[part][k] ?? (k === 'visibility' ? 'visible' : undefined)); } catch (e) {} });
 }
 
 /** Spatial arrow image (decisions, Dec 18): thin open arrow, soft 0.9 px blur, drawn once at 2x.
@@ -71,7 +87,8 @@ function addBases() {
 export function applyBase() {
   if (!map || !ready) return;
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
-  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
+  if (S.base !== 'chart') standardColors();
+  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup', standardColors).then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { standardColors(); chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
 export const chartStatus = () => chartState;
@@ -92,7 +109,7 @@ export function initMap(status, fails = 0) {
   };
   const r = S.ref;
   try {
-    map = new maplibregl.Map({ container: 'map', style: STREET, center: [r.lon, r.lat], zoom: r.zoom || 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+    map = new maplibregl.Map({ container: 'map', center: [r.lon, r.lat], zoom: r.zoom || 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
   } catch (e) { map = null; status('This browser could not draw the map. Conditions below still work.'); return; }
   if (fails) map.setPadding(padFor(sheetPad)); // a new try: the sheet has already taken its place
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
@@ -102,7 +119,7 @@ export function initMap(status, fails = 0) {
   map.on('error', (e) => { if (ready || over) return; if (e.tile) { if (lost >= 0) lost++; map.triggerRepaint(); } else if (!map.getStyle() || e.sourceId === 'openmaptiles') fail(); });
   map.on('load', () => {
     if (over) return; if (lost > 0) { fail(); return; } // every tile of the street map was lost: not a map
-    clearInterval(watch); ready = true; status(null); restyle();
+    clearInterval(watch); ready = true; status(null);
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
@@ -111,6 +128,7 @@ export function initMap(status, fails = 0) {
     addBases();
     renderMap(); loadVisible();
   });
+  map.setStyle(STREET, { transformStyle: (_, style) => ownColors(style) });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', () => { probeMemo = null; declutter(); });
   // while the zoom changes arrows close in on each other: speeds that would overlap are put away as it happens
@@ -126,7 +144,7 @@ export function initMap(status, fails = 0) {
   map.on('moveend', () => { handlers.moved && handlers.moved(); viewSoon(); loadVisible(); stale = true; movedAt = Date.now(); clearTimeout(dueT); dueT = 0; drawSoon(); });
   map.on('data', (e) => { if (e.tile && e.sourceId === 'openmaptiles') fresh = true; });
   map.on('render', () => { stale = false; if (fresh) { fresh = false; probeMemo = null; } if (due && !map.isMoving() && streetDrawn()) drawNow(); });
-  map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
+  map.on('click', (e) => { if (!e.originalEvent.__mk) tapped(e.lngLat); }); map.on('movestart', () => clearTimeout(tapT));
 }
 
 /** Load the shown day's predictions for current stations in view, nearest the center first, 30 at a time. `more` goes on with
@@ -199,6 +217,41 @@ function middleWater() {
   }
   return null;
 }
+/** What a tap means (owner, Dec 28: Downtown Brooklyn read "Upper New York Bay"). On open water it is that very spot, under a bridge too. On land or a
+ *  pier by the shore it is the nearest open water you can see, within a finger's width of the tap (TAP_PX) but never less than 150 m or more
+ *  than 500 m away. Farther inland, or on a park's lake, it is no water at all: null. A tap made before the street map is there waits for it. */
+const TAP_PX = 24, TAP_M = [150, 500], TAP_WAIT = 8000;
+let tapT = 0;
+function tapped(at, t0 = Date.now()) {
+  clearTimeout(tapT);
+  if ((!streetDrawn() || stale) && Date.now() - t0 < TAP_WAIT) { tapT = setTimeout(() => tapped(at, t0), 150); return; }
+  handlers.water && handlers.water(tapWater(at));
+}
+function tapWater(at) {
+  const here = { lat: at.lat, lon: at.lng }, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+  const wet = waterMask(W, H, openWater()); if (!wet || !anyStreet()) return here; // no street map to say where the shore is
+  // only what is drawn on top of the water, as either map draws it: piers, docks, buildings. A riverside park reaches far out under the Hudson
+  const ls = map.getStyle().layers || [], over = ls.map((l) => l['source-layer'] === 'water' && l.type === 'fill' && !l.id.startsWith('hc-')).lastIndexOf(true), land = new Set(landIds());
+  const top = ls.filter((l, i) => (land.has(l.id) && i > over && !l.id.startsWith('hc-')) || /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map((l) => l.id);
+  const open = (x, y) => wet(x, y) && !(top.length && map.queryRenderedFeatures([x, y], { layers: top }).some((f) => f.properties.class !== 'bridge' && f.properties.brunnel !== 'bridge')); // a boat passes under a bridge
+  const q = map.project(at); if (open(q.x, q.y)) return here;
+  const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
+  const far = Math.min(TAP_M[1], Math.max(TAP_M[0], TAP_PX * mpp)) / mpp;
+  const room = (x, y, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([i, j]) => open(x + i, y + j));
+  // the picture of the water skips a pier or slip thinner than a pixel; the map itself, asked for the one spot, does not
+  const ids = waterIds(), sure = (x, y) => !ids.length || map.queryRenderedFeatures([x, y], { layers: ids }).length > 0;
+  let best = null, had = 0, end = far; // the first water met, kept unless there is some with more room around it just beyond
+  for (let r = 2; r <= end; r += 2) for (let k = 0, n = Math.max(12, Math.round(r)); k < n; k++) {
+    const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a);
+    if (x < left + 6 || y < 6 || x > W - 6 || y > low - 6 || !open(x, y)) continue;
+    const k5 = room(x, y, 5), k2 = k5 || room(x, y, 2), g = map.unproject([x, y]), pt = { lat: g.lat, lon: g.lng };
+    if (!(k5 || !best || (k2 && had < 2)) || !sure(x, y)) continue; if (k5) return pt;
+    if (!best) end = Math.min(far, r + 10); best = pt; had = k2 ? 2 : 1;
+  }
+  return best;
+}
+/** Whether any of the street map came at all: with none of it, every spot would look like land. */
+const anyStreet = () => { try { return ['water', 'transportation', 'landcover', 'landuse'].some((l) => map.querySourceFeatures('openmaptiles', { sourceLayer: l }).length); } catch (e) { return false; } };
 function drawNow() { due = streetDrawn() ? 0 : 1; // arrows near the shore are still to come
   clearTimeout(dueT); dueT = 0; placeStations(); drawModelArrows(); layoutSpeeds(); declutter(); }
 
