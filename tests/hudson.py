@@ -5,6 +5,12 @@ Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths|names 
 import asyncio, json, random, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 
+# where NOAA gives the Ebb's speed and no direction, the direction is ours (EBB_BY_RIVER in src/data/noaa.js): it is put beside NOAA's speed here
+EBB = {'ACT3681': 190, 'ACT3691': 180, 'ACT3696': 140, 'ACT3711': 180, 'ACT3726': 190}
+def ours(s, pub):
+    if not pub or s['id'] not in EBB: return pub
+    return [(x, k, v, EBB[s['id']] if k == 'ebb' and d is None else d) for x, k, v, d in pub[0]], pub[1]
+
 ARGS = ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']
 SOUTH, NORTH = 40.95, 41.55
 # the river's middle, south to north: [lat, lon, half its width in degrees of longitude]
@@ -40,7 +46,7 @@ async def arrows():
         st = [s for s in await pg.evaluate("()=>(window.__mwt.S.cst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>({id:s.id,bin:s.bin,type:s.type,name:s.name,lat:s.lat,depth:s.depth}))")]
         tide = await pg.evaluate("()=>(window.__mwt.S.tst||[]).filter(s=>s.lat>40.95&&s.lon<-73.8).map(s=>s.id+' '+s.name)"); print(len(st), 'current stations,', len(tide), 'tide stations:', tide)
         for d in (0, 1, 2, 3, 4, 12, 45):
-            t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]); await pg.evaluate(SET, [d, None]); ok = m = 0
+            t0 = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); pubs = [ours(s, x) for s, x in zip(st, await asyncio.gather(*[asyncio.to_thread(published, s, t0, 1) for s in st]))]; await pg.evaluate(SET, [d, None]); ok = m = 0
             for _ in range(25):  # NOAA is asked for the day when it is picked: read the map once every station has its answer
                 await pg.wait_for_timeout(1500)
                 if await pg.evaluate("([ids,d])=>{const S=window.__mwt.S,f=window.__mwt.dayStart(d);return ids.every(i=>['ok','error'].includes(S.dload['c'+i+'|'+f]))}", [[s['id'] for s in st], d]): break
@@ -61,7 +67,7 @@ async def arrows():
         await pg.evaluate("window.__mwt.set({day:0,t:null})"); print('could not load:', {k: v for k, v in (await pg.evaluate("window.__mwt.S.cfail")).items() if k in [s['id'] for s in st]}); await b.close()
     print('NOAA GIVES A SPEED BUT NO DIRECTION for', {k: ('arrow' if True in v else 'no arrow') for k, v in nodir.items()})
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {skipped} have no published basis. Page errors: {errs or "none"}'); print('\n'.join('  DIFFERS ' + w for w in wrong[:60]))
-    return bool(wrong or errs or len(st) < 11 or n < 400)
+    return bool(wrong or errs or any(False in v for v in nodir.values()) or len(st) < 11 or n < 400)
 
 async def names():
     """In the middle of the river the sheet says Hudson River, or the bay's own name, never a creek or pond beside it."""

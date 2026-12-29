@@ -220,7 +220,7 @@ export function renderMap() {
       size = Math.round(32 + 14 * Math.min(1, c.kt / 3.5)); // 32 px at slack-ish speeds up to 46 px at 3.5 kt and over (decision, Dec 17)
       const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
       html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${sp}</span>`;
-      label = `${nmS}: ${c.type ? c.type + ' ' : ''}${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
+      label = `${nmS}: ${c.type ? c.type + ' ' : ''}${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}${c.ownDir ? ', direction from the river\'s course' : ''}`;
     }
     setSize(el, size);
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }

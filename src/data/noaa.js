@@ -165,7 +165,12 @@ function flowAt(series, t) {
 // At a published Slack the flow along the channel stops, but water can still move across it. NOAA calls a quarter knot or less
 // weak and variable, so above that the arrow and its speed stay on the map instead of a Slack bar.
 const SLACK_MAX_KT = 0.25;
-/** Current at time t for a station: {kt, type: flood|ebb|slack, or null when it runs across the channel, dir (TO), estimated, source, axis} or null. kt and dir are NOAA's
+/** Stations on the Hudson where NOAA gives the Ebb's speed and no direction for it, so there was no arrow through every Ebb. The direction is
+ *  My Water Trails' own: the reverse of NOAA's Flood direction there, which follows the river's course on the chart within 25 degrees. At the
+ *  ten Hudson stations where NOAA gives both, the reverse is at most 14 degrees from NOAA's Ebb. NOAA's STOFS-3D model agrees within
+ *  4 degrees at all but West Point, where NOAA's rounded position is just past the bend: see arrowSpots.js (checked Dec 29). */
+export const EBB_BY_RIVER = { ACT3681: 190, ACT3691: 180, ACT3696: 140, ACT3711: 180, ACT3726: 190 }; // Dobbs Ferry, Tarrytown, Ossining, Peekskill, West Point
+/** Current at time t for a station: {kt, type: flood|ebb|slack, or null when it runs across the channel, dir (TO), ownDir when that direction is ours, estimated, source, axis} or null. kt and dir are NOAA's
  *  own speed and direction where NOAA gives them; axis is the signed flood and ebb part, which the chart line draws.
  *  Order: a published Slack within this 15-minute step; NOAA's 6-minute series; the Table 3 estimate between events. */
 export function currentAt(s, pred, t) {
@@ -197,8 +202,9 @@ export function currentAt(s, pred, t) {
   const type = flow && Math.abs(v) < 0.5 * flow.kt ? null : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
-  if (dir == null) return null;
-  return { kt: Math.abs(v), type, dir: dir % 360, estimated: estimated || s.type === 'H', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
+  const own = dir == null && type === 'ebb' ? EBB_BY_RIVER[s.id] : null; // ours, and only where NOAA gives none
+  if (dir == null && own == null) return null;
+  return { kt: Math.abs(v), type, dir: (dir ?? own) % 360, ...(own != null ? { ownDir: true } : {}), estimated: estimated || s.type === 'H', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
 }
 export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
 
