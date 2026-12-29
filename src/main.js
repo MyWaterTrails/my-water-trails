@@ -364,11 +364,11 @@ const SECTION_INFO = {
     'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
   weather: ['About Weather Conditions', [
     'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast.',
-    'Wind is named by the direction it comes from. G13 kt is the strongest gust expected, a short burst above the steady wind.',
     'Feels like is the NWS apparent temperature: how cold or warm it feels with wind chill or humidity.',
-    'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
-    'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total. A dash means no value, not zero.',
-    'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.']],
+    'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.',
+    'Wind is named by the direction it comes from. A gust is a short burst above the steady wind; G15 means gusts to 15 kt.',
+    'Weather: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
+    'Precipitation: rain now is NOAA radar at this place. The next 36 hours are NOAA\'s hourly blend for each launch, and later hours the NWS forecast. A dash means no value, not zero.']],
   swell: ['About Swell & Wave Energy', [
     'Here is the NWS marine forecast for the zone that covers this water, written by NWS forecasters in New York. It gives one range for the whole zone, so sheltered water near the shore is often calmer.',
     'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',

@@ -1,5 +1,5 @@
 // Small SVG time-series charts with a local cursor (independent of the global scrubber), from the v13 chart study.
-import { timeLabel, hourLabel, clamp, HOUR } from '../util.js';
+import { timeLabel, hourLabel, clamp, HOUR, parts } from '../util.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 344, PADR = 10;
@@ -29,12 +29,14 @@ function el(tag, attrs, parent, text) {
  * opts: { t0, t1, height, yMin, yMax, yStep, yFmt, unit, lines:[{pts:[{t,v}], color, width, dash, fill, split0}],
  *         bars:[{pts:[{t,v,w}], color, yMax, top, bottom}], dots:[{t,v,color,label}], nowT, readout(t)->{a,b,top}, label, aria,
  *         padL, bands:[{from,to,label,cls}] (named value ranges drawn behind the data, label in the left margin),
- *         foot:[{t,text}] (a row of small labels under the time axis) }
+ *         foot:[{t,text}] (a row of small labels under the time axis), footLabel (its name in the left margin),
+ *         head(t)->html (Weather Conditions: touching the chart shows the hour in the header above it, in place of a
+ *         floating label; lifting the finger returns the header to summary()) }
  */
 export function timeChart(host, o) {
   host.innerHTML = '';
-  const PADL = o.padL ?? 28, FOOT = o.foot ? 16 : 0;
-  const H = (o.height || 190) + BAND + FOOT, top = 26 + BAND, bot = H - 22 - FOOT;
+  const PADL = o.padL ?? 28, FOOT = o.foot ? 20 : 0, BND = o.head ? 0 : BAND;
+  const H = (o.height || 190) + BND + FOOT, top = (o.head ? 24 : 26) + BND, bot = H - 22 - FOOT;
   const svg = el('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'slider', tabindex: '0', 'aria-label': o.aria || 'Inspect chart by time', 'aria-valuemin': o.t0, 'aria-valuemax': o.t1 }, host);
   const X = (t) => PADL + ((t - o.t0) / (o.t1 - o.t0)) * (W - PADL - PADR);
   const Y = (v) => bot - ((v - o.yMin) / (o.yMax - o.yMin)) * (bot - top);
@@ -85,8 +87,14 @@ export function timeChart(host, o) {
     }
   }
   // today's past: dimmed, still scrubbable (decision, Dec 17)
-  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('rect', { x: PADL, y: top - 6, width: X(o.nowT) - PADL, height: bot - top + 6, fill: 'var(--surface)', opacity: 0.5, class: 'past', 'pointer-events': 'none' }, svg);
-  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('line', { x1: X(o.nowT), x2: X(o.nowT), y1: top - 6, y2: bot, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0.55, class: 'nowline' }, svg);
+  // setNow moves them as the day goes on, without rebuilding the chart
+  const pastR = o.nowT ? el('rect', { x: PADL, y: top - 6, width: 0, height: bot - top + 6, fill: 'var(--surface)', opacity: 0.5, class: 'past', 'pointer-events': 'none' }, svg) : null;
+  const nowL = o.nowT ? el('line', { y1: top - 6, y2: bot, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0.55, class: 'nowline' }, svg) : null;
+  const placeNow = () => { if (!pastR) return; const on = o.nowT > o.t0 && o.nowT < o.t1, x = on ? X(o.nowT) : PADL;
+    pastR.setAttribute('width', Math.max(0, x - PADL)); pastR.setAttribute('visibility', on ? 'visible' : 'hidden');
+    nowL.setAttribute('x1', x); nowL.setAttribute('x2', x); nowL.setAttribute('visibility', on ? 'visible' : 'hidden'); };
+  placeNow();
+  const dim = []; // event dots and their labels, dimmed once their time has passed
   // event dots, then their labels. Labels never overlap (feedback, Dec 19; review "event label collisions"): each
   // label is placed in time order and, if it would touch one already placed, moves a row further from its dot.
   const labels = [];
@@ -99,8 +107,9 @@ export function timeChart(host, o) {
     if (o.eventTimes && d.time) {
       const up = d.up ?? d.v >= 0, past = o.nowT && d.t < o.nowT ? { opacity: 0.5 } : {};
       if (past.opacity) c.setAttribute('opacity', 0.5);
-      labels.push({ cx, cy, out: up ? -1 : 1, text: d.time, cls: 'evt', fs: 12, past });
-      if (d.val) labels.push({ cx, cy, out: up ? 1 : -1, text: d.val, cls: 'evv', fs: 11, past });
+      dim.push({ t: d.t, n: c });
+      labels.push({ t: d.t, cx, cy, out: up ? -1 : 1, text: d.time, cls: 'evt', fs: 12, past });
+      if (d.val) labels.push({ t: d.t, cx, cy, out: up ? 1 : -1, text: d.val, cls: 'evv', fs: 11, past });
     }
   }
   const placed = [], ROW = 14, GAP = 3, cw = (t, fs) => t.length * fs * 0.64 + 2;
@@ -117,20 +126,23 @@ export function timeChart(host, o) {
     for (const [side, lane] of tries) { const b = at(side, lane); if (b.y0 >= 0 && b.y1 <= H && free(b)) { box = b; break; } }
     box = box || at(L.out, 0);
     placed.push(box);
-    el('text', { x, y: box.base, 'text-anchor': 'middle', class: L.cls, ...L.past }, svg, L.text);
+    dim.push({ t: L.t, n: el('text', { x, y: box.base, 'text-anchor': 'middle', class: L.cls, ...L.past }, svg, L.text) });
   }
   // time axis (charts without event times: wind, rain, weather)
   if (!o.eventTimes) {
-    const span = o.t1 - o.t0, step = span > 20 * HOUR ? 6 * HOUR : 3 * HOUR;
-    for (let t = Math.ceil(o.t0 / step) * step; t <= o.t1; t += step) {
+    const span = o.t1 - o.t0, every = span > 20 * HOUR ? 6 : 3;
+    // ticks on local clock hours (12 AM, 6 AM, 12 PM, 6 PM), also on the days the clocks change
+    for (let t = Math.ceil(o.t0 / HOUR) * HOUR; t < o.t1; t += HOUR) {
+      if (parts(t).hour % every) continue;
       el('line', { x1: X(t), x2: X(t), y1: bot, y2: bot + 4, stroke: 'var(--axis)' }, svg);
       el('text', { x: X(t), y: H - 6 - FOOT, 'text-anchor': 'middle' }, svg, hourLabel(t));
     }
   }
   for (const f of o.foot || []) if (f.t >= o.t0 && f.t <= o.t1 && f.text) el('text', { x: X(f.t), y: H - 4, 'text-anchor': 'middle', class: 'foot' }, svg, f.text);
+  if (o.footLabel && (o.foot || []).some((f) => f.text && f.t >= o.t0 && f.t <= o.t1)) el('text', { x: 2, y: H - 4, class: 'footname' }, svg, o.footLabel);
   // cursor
   const cur = el('g', { visibility: 'hidden' }, svg);
-  const rule = el('line', { y1: BAND - 4, y2: bot, stroke: 'var(--cursor)', 'stroke-width': 1.2 }, cur);
+  const rule = el('line', { y1: o.head ? top - 8 : BAND - 4, y2: bot, stroke: 'var(--cursor)', 'stroke-width': 1.2 }, cur);
   const dot = el('circle', { r: 4.6, fill: 'var(--lime)', stroke: 'var(--cursor)', 'stroke-width': 1.3 }, cur);
   let sel = null, drag = false;
   const out = host.parentElement.querySelector('.readout');
@@ -139,8 +151,8 @@ export function timeChart(host, o) {
   host.style.position = 'relative';
   const tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); host.appendChild(tip);
   function select(t, announce) {
-    if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview');
-      // line charts: the ring rests at Now when nothing is selected (owner, Dec 26); bar charts have none
+    if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) { out.innerHTML = o.summary ? o.summary() : ''; out.classList.remove('touch'); } svg.setAttribute('aria-valuetext', 'Overview');
+      // line charts: the ring rests at Now when nothing is selected (decision, Dec 26); bar charts have none
       const rv = !o.bars && o.nowT && o.nowT > o.t0 && o.nowT < o.t1 ? (o.readout(o.nowT) || {}).v : null;
       if (rv != null) { cur.setAttribute('visibility', 'visible'); rule.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', X(o.nowT)); dot.setAttribute('cy', Y(clamp(rv, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); }
       return; }
@@ -150,22 +162,38 @@ export function timeChart(host, o) {
     rule.setAttribute('x1', x); rule.setAttribute('x2', x);
     if (r.v != null && !o.bars) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
     cur.setAttribute('visibility', 'visible');
+    if (o.head) { if (out) { out.innerHTML = o.head(sel); out.classList.add('touch'); } }
+    else {
     if (out) out.innerHTML = o.summary ? o.summary() : '';
     tip.innerHTML = `<span>${r.top ?? timeLabel(sel)}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false; // time and value only
     const hw = host.clientWidth || W, px = (x / W) * hw, tw = tip.offsetWidth || 90;
     tip.style.left = clamp(px - tw / 2, 0, Math.max(0, hw - tw)) + 'px'; tip.style.top = '0px';
+    }
     svg.setAttribute('aria-valuenow', sel); svg.setAttribute('aria-valuetext', `${r.top ?? timeLabel(sel)}, ${r.text || r.a || ''}`);
   }
   const snap = o.snap || 6 * 60e3;
   const at = (e) => { const b = svg.getBoundingClientRect(); const t = o.t0 + (((e.clientX - b.left) * (W / b.width) - PADL) / (W - PADL - PADR)) * (o.t1 - o.t0); select(Math.round(t / snap) * snap); };
   svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); at(e); });
+  // a long press or drag on the chart must never select text or open the iOS callout (decision, Dec 28)
+  if (!host.dataset.nosel) { host.dataset.nosel = '1'; for (const n of ['selectstart', 'contextmenu', 'dragstart']) host.addEventListener(n, (e) => e.preventDefault()); }
   svg.addEventListener('pointermove', (e) => { if (drag) at(e); });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(n, () => { drag = false; });
+  // with a header readout, lifting the finger returns the header to the day's figures (decision, Dec 27)
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(n, () => { const was = drag; drag = false; if (o.head && was) select(null); });
+  if (o.head) svg.addEventListener('blur', () => { if (!drag) select(null); });
   svg.addEventListener('keydown', (e) => {
     const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(k)) return; e.preventDefault();
     const base = sel ?? o.initial ?? o.t0;
     select(k === 'Escape' ? null : k === 'Home' ? o.t0 : k === 'End' ? o.t1 : base + (k === 'ArrowRight' ? HOUR : -HOUR));
   });
   select(o.initial ?? null);
-  return { select };
+  /** Move Now to t: the dimmed past, the Now line, past events, and the resting reading (unless a finger or a tap holds one). */
+  function setNow(t) {
+    if (!o.nowT || t == null) return;
+    o.nowT = t; placeNow();
+    for (const d of dim) { if (d.t < t) d.n.setAttribute('opacity', 0.5); else d.n.removeAttribute('opacity'); }
+    if (!drag && sel == null) select(null);
+  }
+  /** Recompute the resting summary (a time was chosen elsewhere), unless a finger or a tap holds a reading. */
+  const refresh = () => { if (!drag && sel == null) select(null); };
+  return { select, setNow, refresh };
 }
