@@ -17,25 +17,41 @@ const handlers = {};
 export const getMap = () => map;
 export const onMap = (name, fn) => { handlers[name] = fn; };
 
-function restyle() {
-  for (const l of map.getStyle().layers || []) {
+/** The street map in our colors, put into its style before anything is drawn, so its own colors never show, not even for a moment
+ *  (owner, Dec 29: "an underlying map loaded first"). With Nautical Chart as the saved map, the wait for the chart looks like the chart's
+ *  own street map, pale water and all; once the chart is there, or can't come, the street map underneath gets its Standard colors. */
+const LOOK = {
+  standard: { land: '#E5EAE5', water: '#306686', stream: '#306686', building: '#D0D9D7', edge: '#C3CFCC', park: '#C4D9C0', road: '#FFFFFF', casing: '#C3CECA', name: '#4F636B', halo: '#F7F7F2' },
+  chart: { land: '#DAD9CA', water: '#D3E8F6', stream: '#A9CCE6', building: '#CBCABC', edge: '#BDBCAE', road: '#EEEDE6', casing: '#C3C2B4', name: '#2A2F32', halo: '#FFFFFF' },
+};
+function colored(style, look) {
+  const c = LOOK[look], chart = look === 'chart';
+  return { ...style, layers: style.layers.map((l) => {
     const src = l['source-layer'] || '', id = l.id.toLowerCase(), paint = {}, layout = {};
-    if (l.type === 'background') paint['background-color'] = '#E5EAE5';
-    if (l.type === 'fill' && src === 'water') paint['fill-color'] = '#306686';
-    if (l.type === 'line' && src === 'waterway') paint['line-color'] = '#306686';
-    if (l.type === 'fill' && src === 'building') { paint['fill-color'] = '#D0D9D7'; paint['fill-outline-color'] = '#C3CFCC'; }
+    if (l.type === 'background') paint['background-color'] = c.land;
+    if (l.type === 'fill' && src === 'water') paint['fill-color'] = c.water;
+    if (l.type === 'line' && src === 'waterway') paint['line-color'] = c.stream;
+    if (l.type === 'fill' && src === 'building') { paint['fill-color'] = c.building; paint['fill-outline-color'] = c.edge; }
     if (l.type === 'fill-extrusion') layout.visibility = 'none';
-    if (l.type === 'fill' && (src === 'park' || (src === 'landcover' && /grass|wood|forest|park/.test(id)))) paint['fill-color'] = '#C4D9C0';
-    if (l.type === 'line' && src === 'transportation' && /road|bridge|street|highway/.test(id)) paint['line-color'] = /casing|outline/.test(id) ? '#C3CECA' : '#FFFFFF';
+    if (c.park && l.type === 'fill' && (src === 'park' || (src === 'landcover' && /grass|wood|forest|park/.test(id)))) paint['fill-color'] = c.park;
+    if (l.type === 'line' && src === 'transportation' && /road|bridge|street|highway/.test(id)) paint['line-color'] = /casing|outline/.test(id) ? c.casing : c.road;
     if (l.type === 'symbol') {
       if (src === 'poi' || src === 'housenumber') layout.visibility = 'none';
       // water names sit on the water colour itself, so a light halo reads as a stroke; keep the halo the water colour
-      if (src === 'water_name' || src === 'waterway') { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = '#306686'; paint['text-halo-width'] = 1; paint['text-halo-blur'] = 0; }
-      else if (src === 'place' || src === 'transportation_name') { paint['text-color'] = '#4F636B'; paint['text-halo-color'] = '#F7F7F2'; paint['text-halo-width'] = 1.1; }
+      if (src === 'water_name' || src === 'waterway') { if (chart) layout.visibility = 'none'; else { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = c.water; paint['text-halo-width'] = 1; paint['text-halo-blur'] = 0; } }
+      else if (src === 'place' || src === 'transportation_name') { if (chart && src !== 'place') layout.visibility = 'none'; paint['text-color'] = c.name; paint['text-halo-color'] = c.halo; paint['text-halo-width'] = 1.1; }
     }
-    for (const [k, v] of Object.entries(paint)) try { map.setPaintProperty(l.id, k, v); } catch (e) {}
-    for (const [k, v] of Object.entries(layout)) try { map.setLayoutProperty(l.id, k, v); } catch (e) {}
-  }
+    return { ...l, paint: { ...l.paint, ...paint }, layout: { ...l.layout, ...layout } };
+  }) };
+}
+let waitLook = null; // the street map as it looks while the chart is on its way, and as it should look: [now, standard]
+function ownColors(style) {
+  try { const own = colored(style, 'standard'); waitLook = S.base === 'chart' ? [colored(style, 'chart'), own] : null; return waitLook ? waitLook[0] : own; } catch (e) { waitLook = null; return style; } // a map in other colors is better than no map
+}
+/** Gives the street map its Standard colors back after a start with Nautical Chart. */
+function standardColors() {
+  if (!waitLook || !map || !ready) return; const [now, own] = waitLook; waitLook = null;
+  now.layers.forEach((l, i) => { const o = own.layers[i]; for (const [part, setIt] of [['paint', 'setPaintProperty'], ['layout', 'setLayoutProperty']]) for (const k of new Set([...Object.keys(l[part]), ...Object.keys(o[part])])) if (l[part][k] !== o[part][k]) try { map[setIt](l.id, k, o[part][k] ?? (k === 'visibility' ? 'visible' : undefined)); } catch (e) {} });
 }
 
 /** Spatial arrow image (decisions, Dec 18): thin open arrow, soft 0.9 px blur, drawn once at 2x.
@@ -71,7 +87,8 @@ function addBases() {
 export function applyBase() {
   if (!map || !ready) return;
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
-  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
+  if (S.base !== 'chart') standardColors();
+  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup', standardColors).then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { standardColors(); chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
 export const chartStatus = () => chartState;
@@ -92,7 +109,7 @@ export function initMap(status, fails = 0) {
   };
   const r = S.ref;
   try {
-    map = new maplibregl.Map({ container: 'map', style: STREET, center: [r.lon, r.lat], zoom: r.zoom || 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+    map = new maplibregl.Map({ container: 'map', center: [r.lon, r.lat], zoom: r.zoom || 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
   } catch (e) { map = null; status('This browser could not draw the map. Conditions below still work.'); return; }
   if (fails) map.setPadding(padFor(sheetPad)); // a new try: the sheet has already taken its place
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
@@ -102,7 +119,7 @@ export function initMap(status, fails = 0) {
   map.on('error', (e) => { if (ready || over) return; if (e.tile) { if (lost >= 0) lost++; map.triggerRepaint(); } else if (!map.getStyle() || e.sourceId === 'openmaptiles') fail(); });
   map.on('load', () => {
     if (over) return; if (lost > 0) { fail(); return; } // every tile of the street map was lost: not a map
-    clearInterval(watch); ready = true; status(null); restyle();
+    clearInterval(watch); ready = true; status(null);
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
@@ -111,6 +128,7 @@ export function initMap(status, fails = 0) {
     addBases();
     renderMap(); loadVisible();
   });
+  map.setStyle(STREET, { transformStyle: (_, style) => ownColors(style) });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', () => { probeMemo = null; declutter(); });
   // while the zoom changes arrows close in on each other: speeds that would overlap are put away as it happens

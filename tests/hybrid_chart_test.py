@@ -36,7 +36,7 @@ async def main():
         s = await pg.evaluate(STATE)
         check('Standard: no chart layers built yet (built on first use)', s['n'] == 0, s)
         check('no NOAA chart image layer in the app any more', s['raster'] == 0, s)
-        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
+        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(7500)  # its land color comes last, once its shapes are in: the sample street map sends none, and it waits 6 s at most
         s = await pg.evaluate(STATE)
         drawn = bool(os.environ.get('MWT_CHART_FILE'))
         if drawn:
@@ -59,7 +59,7 @@ async def main():
             check('its X has a finger-sized target and a name', hit[0] >= 44 and hit[1] >= 44 and hit[2], hit)
             print('PICTURE depth line', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())  # small, so the top of the map can be looked at from the log
             await pg.click('#depth .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE); check('the X closes it', s['line'] is None, s)
-            await pg.reload(); await pg.wait_for_timeout(4500); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(3500)
+            await pg.reload(); await pg.wait_for_timeout(4500); await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(7500)
             s = await pg.evaluate(STATE); check('closed once, it stays closed the next time the app opens', s['chart'] == 'ok' and s['line'] is None, s)
         await pg.evaluate("window.__mwt.set({base:'satellite'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
@@ -67,7 +67,7 @@ async def main():
         await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(1200)
         s = await pg.evaluate(STATE)
         check('Standard hides the chart', s['vis'] == 0, s)
-        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("window.__mwt.set({base:'chart'})"); await pg.wait_for_timeout(7500)
         s = await pg.evaluate(STATE)
         check('choosing Nautical Chart again reuses the layers (no duplicates)', (not drawn) or (s['vis'] == s['n'] and s['n'] < 400), s)
         check('NOAA chart image service never requested', not noaa, noaa[:2])
