@@ -118,7 +118,7 @@ def rain_now_fixture(rates=None, age_min=4):
 # The intro screen shows on a first visit only, and the app has no starting place until one is chosen. The other tests are about Explore
 # at a place, so for them it has been answered before, with Pier 4 Beach.
 SEEN = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
-CHOSE = '''try{if(!localStorage.getItem('mwt14-ref'))localStorage.setItem('mwt14-ref','"pier-4-beach"')}catch(e){}'''
+CHOSE = "window.__mwtPlace='pier-4-beach'"  # picked for the test: the app itself never opens with a place selected
 
 
 async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, place=True):
