@@ -1,0 +1,706 @@
+[
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "NLHC3",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/ofsmapoffsets.json"
+},
+"state": "CT",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/nearby.json"
+},
+"forecast": false,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8461490",
+"name": "New London",
+"lat": 41.371666,
+"lng": -72.09556,
+"affiliations": "NWLORTS,NWLON",
+"portscode": "nl",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8461490.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "NWHC3",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/ofsmapoffsets.json"
+},
+"state": "CT",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/nearby.json"
+},
+"forecast": false,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8465705",
+"name": "New Haven",
+"lat": 41.2833,
+"lng": -72.9083,
+"affiliations": "PORTS",
+"portscode": "nh",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8465705.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "BRHC3",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/ofsmapoffsets.json"
+},
+"state": "CT",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/nearby.json"
+},
+"forecast": false,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": true,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8467150",
+"name": "Bridgeport",
+"lat": 41.17582,
+"lng": -73.18397,
+"affiliations": "NWLON",
+"portscode": null,
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8467150.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "MTKN6",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/ofsmapoffsets.json"
+},
+"state": "NY",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/nearby.json"
+},
+"forecast": false,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8510560",
+"name": "Montauk",
+"lat": 41.048332,
+"lng": -71.95944,
+"affiliations": "NWLON",
+"portscode": null,
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8510560.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "KPTN6",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/ofsmapoffsets.json"
+},
+"state": "NY",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/nearby.json"
+},
+"forecast": true,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": true,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8516945",
+"name": "Kings Point",
+"lat": 40.8103,
+"lng": -73.7649,
+"affiliations": "NWLORTS,PORTS,NWLON",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516945.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "BATN6",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/ofsmapoffsets.json"
+},
+"state": "NY",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/nearby.json"
+},
+"forecast": true,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": true,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8518750",
+"name": "The Battery",
+"lat": 40.700554,
+"lng": -74.01417,
+"affiliations": "NWLORTS,PORTS,NWLON",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518750.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "TKPN6",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/ofsmapoffsets.json"
+},
+"state": "NY",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": false,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/nearby.json"
+},
+"forecast": false,
+"outlook": false,
+"HTFhistorical": false,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8518962",
+"name": "Turkey Point Hudson River NERRS",
+"lat": 42.0139,
+"lng": -73.9392,
+"affiliations": "PORTS",
+"portscode": "hr",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518962.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "CXHN6",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/ofsmapoffsets.json"
+},
+"state": "NY",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": false,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/nearby.json"
+},
+"forecast": false,
+"outlook": false,
+"HTFhistorical": false,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8518979",
+"name": "Coxsackie, Hudson River",
+"lat": 42.35264,
+"lng": -73.79486,
+"affiliations": "PORTS",
+"portscode": "hr",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8518979.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "SDHN4",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/ofsmapoffsets.json"
+},
+"state": "NJ",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/nearby.json"
+},
+"forecast": true,
+"outlook": true,
+"HTFhistorical": true,
+"HTFmonthly": true,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8531680",
+"name": "Sandy Hook",
+"lat": 40.4669,
+"lng": -74.0094,
+"affiliations": "NWLON,PORTS,NWLORTS",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8531680.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "BDRN4",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/ofsmapoffsets.json"
+},
+"state": "NJ",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/nearby.json"
+},
+"forecast": true,
+"outlook": false,
+"HTFhistorical": false,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8539094",
+"name": "Burlington, Delaware River",
+"lat": 40.0817,
+"lng": -74.8697,
+"affiliations": "PORTS",
+"portscode": "db",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8539094.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+},
+{
+"tidal": true,
+"greatlakes": false,
+"shefcode": "NBLP1",
+"details": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/details.json"
+},
+"sensors": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/sensors.json"
+},
+"floodlevels": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/floodlevels.json"
+},
+"datums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/datums.json"
+},
+"supersededdatums": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/supersededdatums.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/harcon.json"
+},
+"benchmarks": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/benchmarks.json"
+},
+"tidePredOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/tidepredoffsets.json"
+},
+"ofsMapOffsets": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/ofsmapoffsets.json"
+},
+"state": "PA",
+"timezone": "EST",
+"timezonecorr": -5,
+"observedst": true,
+"stormsurge": true,
+"nearby": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/nearby.json"
+},
+"forecast": false,
+"outlook": false,
+"HTFhistorical": false,
+"HTFmonthly": false,
+"nonNavigational": false,
+"inundationdb": true,
+"id": "8548989",
+"name": "Newbold",
+"lat": 40.137333,
+"lng": -74.75183,
+"affiliations": "PORTS",
+"portscode": "db",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/products.json"
+},
+"disclaimers": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/disclaimers.json"
+},
+"notices": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989/notices.json"
+},
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8548989.json",
+"expand": "details,sensors,floodlevels,datums,harcon,tidepredoffsets,ofsmapoffsets,products,disclaimers,notices",
+"tideType": "Mixed"
+}
+]

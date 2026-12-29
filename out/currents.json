@@ -1,0 +1,138 @@
+[
+{
+"project": "New York/New Jersey Harbor PORTS",
+"deployed": "2023-04-04 00:00:00",
+"retrieved": "",
+"timezone_offset": "-5",
+"observedst": true,
+"project_type": "PORTS",
+"noaachart": 12327,
+"deployments": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n03020/deployments.json"
+},
+"bins": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n03020/bins.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n03020/harcon.json"
+},
+"height_from_bottom": 0.9,
+"center_bin_1_dist": 1.88,
+"id": "n03020",
+"name": "The Narrows",
+"lat": 40.60639953613281,
+"lng": -74.03800201416016,
+"affiliations": "",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n03020/products.json"
+},
+"disclaimers": null,
+"notices": null,
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n03020.json",
+"expand": "deployments,bins,harcon",
+"tideType": ""
+},
+{
+"project": "New York/New Jersey Harbor PORTS",
+"deployed": "2024-09-04 13:00:00",
+"retrieved": "",
+"timezone_offset": "-5",
+"observedst": true,
+"project_type": "PORTS",
+"noaachart": null,
+"deployments": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n06010/deployments.json"
+},
+"bins": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n06010/bins.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n06010/harcon.json"
+},
+"height_from_bottom": 17.858,
+"center_bin_1_dist": 1.4,
+"id": "n06010",
+"name": "Kill Van Kull LB 14",
+"lat": 40.64358,
+"lng": -74.13889,
+"affiliations": "",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n06010/products.json"
+},
+"disclaimers": null,
+"notices": null,
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n06010.json",
+"expand": "deployments,bins,harcon",
+"tideType": ""
+},
+{
+"project": "New York/New Jersey Harbor PORTS",
+"deployed": "2024-09-04 15:00:00",
+"retrieved": "",
+"timezone_offset": "-5",
+"observedst": true,
+"project_type": "PORTS",
+"noaachart": null,
+"deployments": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n07010/deployments.json"
+},
+"bins": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n07010/bins.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n07010/harcon.json"
+},
+"height_from_bottom": 18.1,
+"center_bin_1_dist": 1.4,
+"id": "n07010",
+"name": "Newark Bay Entrance LB 18",
+"lat": 40.64708,
+"lng": -74.1555,
+"affiliations": "",
+"portscode": "ny",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n07010/products.json"
+},
+"disclaimers": null,
+"notices": null,
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/n07010.json",
+"expand": "deployments,bins,harcon",
+"tideType": ""
+},
+{
+"project": "New London PORTS",
+"deployed": "2026-12-08 00:01:00",
+"retrieved": "",
+"timezone_offset": "-5",
+"observedst": true,
+"project_type": "PORTS",
+"noaachart": null,
+"deployments": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/nl0101/deployments.json"
+},
+"bins": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/nl0101/bins.json"
+},
+"harmonicConstituents": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/nl0101/harcon.json"
+},
+"height_from_bottom": 8.17,
+"center_bin_1_dist": 5.5,
+"id": "nl0101",
+"name": "Groton, Thames River, Pier 6",
+"lat": 41.39175033569336,
+"lng": -72.09230041503906,
+"affiliations": "",
+"portscode": "nl",
+"products": {
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/nl0101/products.json"
+},
+"disclaimers": null,
+"notices": null,
+"self": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/nl0101.json",
+"expand": "deployments,bins,harcon",
+"tideType": ""
+}
+]
