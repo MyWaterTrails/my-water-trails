@@ -3,8 +3,8 @@ import asyncio, base64, json, sys
 from playwright.async_api import async_playwright
 from live import open_app
 from water import jump
-ARGS = ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']
-tag, a = sys.argv[1], sys.argv[2:]; VIEWS = [(float(a[i]), float(a[i + 1]), float(a[i + 2]), a[i + 3]) for i in range(0, len(a), 4)]
+ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader']
+tag, a = (sys.argv + ['x'])[1], sys.argv[2:]; VIEWS = [(float(a[i]), float(a[i + 1]), float(a[i + 2]), a[i + 3]) for i in range(0, len(a), 4)]
 async def send(name, raw):
     d = base64.b64encode(raw).decode(); print(f'P|START {tag}-{name}')
     for i in range(0, len(d), 4000): print('P|' + d[i:i + 4000], flush=True); await asyncio.sleep(0.06)
@@ -23,4 +23,4 @@ async def main():
                 ok = await pg.evaluate("i=>{try{window.__mwt.openPlace(i);window.__mwt.set({sheet:'expanded'});return true}catch(e){return String(e)}}", i); await pg.wait_for_timeout(9000)
                 print('PLACE', i, ok, json.dumps(await pg.evaluate("()=>document.querySelector('#sheet').innerText.replace(/\\s+/g,' ').slice(0,2600)")), flush=True)
         await b.close()
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

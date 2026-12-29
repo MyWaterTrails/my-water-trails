@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: import/app, run: 'python -u ../look/tests/review_pictures.py now -73.9500 40.7625 14.0 roosevelt -73.9355 40.7850 13.8 harlem-south -74.1470 40.6435 13.8 bayonne -73.9225 40.8765 14.0 harlem-north -73.95 40.76 12 east-river'}
-          - {ref: import/app, near: '0.2', run: 'python -u ../look/tests/review_pictures.py closer -73.9500 40.7625 14.0 roosevelt -73.9355 40.7850 13.8 harlem-south -74.1470 40.6435 13.8 bayonne -73.9225 40.8765 14.0 harlem-north -73.95 40.76 12 east-river'}
+          - {ref: import/app, run: 'python -u ../look/tests/sheet_station.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -28,7 +27,7 @@ jobs:
       - run: curl --fail --location --retry 3 --max-time 120 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' -o "$RUNNER_TEMP/chart.pmtiles"
       - working-directory: app
         run: |
-          export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests
+          export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests:$PWD/../look/tests
           git log -1 --format=%h
           NEAR='${{ matrix.near }}' bash ../look/tests/review_hook.sh
           # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
