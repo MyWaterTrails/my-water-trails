@@ -17,7 +17,7 @@ const SPOTS = {
   ACT3491: [-73.93411, 40.82869], // Macombs Dam Bridge: 87 m
   ACT3496: [-73.9308, 40.8417], // High Bridge: 76 m
   ACT3506: [-73.9117, 40.87398], // Broadway Bridge: 76 m
-  ACT3596: [-73.81601, 40.58193], // Beach Channel (bridge): 163 m
+  ACT3596: [-73.8206, 40.5905], // Beach Channel (bridge): 860 m, set by hand. NOAA's rounded position is on the ocean beach; the channel is on the bay side, at the Cross Bay Bridge
   ACT3656: [-73.96954, 40.80866], // Grants Tomb: 174 m
   ACT3676: [-73.91314, 40.90827], // Mount St. Vincent College, SW of: 456 m
   ACT3956: [-74.12496, 40.64064], // Bergen Point, East Reach: 43 m
