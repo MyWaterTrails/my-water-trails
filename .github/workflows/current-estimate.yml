@@ -12,7 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/arrow-stations, hook: pace_hook, run: 'python -u ../look/tests/pair_pictures.py'}
+          - {ref: change/arrow-stations, hook: pace_hook, run: 'python -u ../look/tests/pace2.py'}
+          - {ref: change/arrow-stations, hook: pace_hook, run: 'python -u ../look/tests/spots_same.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
