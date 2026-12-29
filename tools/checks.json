@@ -1,1 +1,1 @@
-["python -u tests/hudson.py names","python -u tests/start_view.py","python -u tests/water.py","python -u tests/explore_test.py 393"]
+["python -u tests/hudson.py names 0","cp $CHART/preview/index.html index.html; python -u tests/hudson.py names 0","cp $CHART/preview/index.html index.html; python -u tests/hudson.py names 1","cp $CHART/preview/index.html index.html; python -u tests/hudson.py names 2","cp $CHART/preview/index.html index.html; python -u tests/hudson.py names 3","python -u tests/water.py; python -u tests/start_view.py","python -u tests/explore_test.py 393"]
