@@ -4,7 +4,7 @@ import asyncio, sys
 sys.path.insert(0, 'tests')
 from live import open_app
 from playwright.async_api import async_playwright
-BASE = sys.argv[1] if len(sys.argv) > 1 else 'standard'
+BASE = "chart"
 STOPS = [('Dyckman Street', -73.9400, 40.8700), ('Spuyten Duyvil', -73.9290, 40.8850), ('Riverdale', -73.9185, 40.9040), ('Yonkers', -73.9095, 40.9350), ('Alpine', -73.9070, 40.9500), ('north of Alpine', -73.9000, 40.9700), ('where the lake ends', -73.8970, 40.9850), ('Hastings', -73.8940, 40.9950), ('Tappan Zee', -73.8850, 41.0650)]
 TAPS = [('the Hudson at Alpine', -73.9123, 40.9452, 'Hudson River'), ('the Hudson off Midtown', -74.0085, 40.7660, 'Hudson River'), ('the East River off Midtown', -73.9640, 40.7480, 'East River'), ('the Harlem River', -73.9330, 40.8230, 'Harlem River')]
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:400,essential:true},{originalEvent:{}})})"
@@ -15,7 +15,7 @@ def about(s, lat, lon, by=.006): return abs(s['at'][0] - lat) < by and abs(s['at
 async def until(pg, good, s=12):
     for _ in range(int(s * 4)):
         n = await pg.evaluate(NOW)
-        if good(n): return n
+        if good(n): await pg.wait_for_timeout(200); return await pg.evaluate(NOW)  # the words are drawn a moment after the app has the place
         await pg.wait_for_timeout(250)
     return n
 async def main():
@@ -56,4 +56,4 @@ async def main():
         s = await until(pg, lambda n: about(n, 41.065, -73.885), 45); ok('and the sheet moves once it is there, with no new touch', about(s, 41.065, -73.885) and not s['unseen'], s['name'] + ' · ' + s['sub'])
         await b.close()
     print(f'{len(bad)} failed: {bad}' if bad else 'all checks passed'); sys.exit(1 if bad else 0)
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

@@ -83,7 +83,7 @@ async def main():
         await pg.evaluate(MOVE, [PARK, 12.6, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(SHEET); print(s)
         ok('with Central Park in the middle, the sheet reads the nearest river, not the lake', s['name'] in ('Hudson River', 'East River', 'Harlem River & Spuyten Duyvil', 'Harlem River'), s['name'] + ' · ' + s['sub']); before = s
         await pg.evaluate(MOVE, [LAKE, 15.6, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(SHEET); print(s)
-        ok('with no river or bay on screen, the sheet keeps the last water, name and readings together', (s['name'], s['sub'], s['at']) == (before['name'], before['sub'], before['at']), s['name'] + ' · ' + s['sub'])
+        ok('with no river or bay on screen, the sheet keeps the last water, name and readings together, and says it is not in view', (s['name'], s['sub'], s['at']) == (before['name'], 'Not in view · ' + before['sub'], before['at']), s['name'] + ' · ' + s['sub'])
         for where, c in (('the sea off Long Island', SEA), ('the Hudson above the app\'s stations', UPRIVER)):
             await pg.evaluate(MOVE, [c, 12, 400]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); print(s)
             d = await pg.evaluate("()=>{const S=window.__mwt.S,p=S.view||S.ref;return Math.min(...S.cst.map(s=>Math.hypot((s.lon-p.lon)*45.5,(s.lat-p.lat)*60)))}")
