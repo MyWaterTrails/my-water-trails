@@ -622,6 +622,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   li.push('Satellite photos: USDA, USGS The National Map; in New York State when zoomed in, NYS ITS Geospatial Services.');
   li.push('Sunset and sunrise: calculated from the sun position.');
   li.push('Moon: calculated (Meeus, Astronomical Algorithms), about a minute from the U.S. Naval Observatory. Full and new moon bring the month\'s largest tides and strongest currents (spring tides), most of all when the moon is also closest to Earth.');
+  li.push('Satellite, zoomed out and over open water: one photo from September 3, 2024. Contains modified Copernicus Sentinel data 2024.');
   return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
     ${glossaryHTML(`<h3 class="acch">Sources</h3><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul>`)}</details><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
 }
