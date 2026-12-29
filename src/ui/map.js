@@ -63,22 +63,21 @@ export const EVEN_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-wate
 const EVEN = [-74.531, 40.179, -73.125, 41.508], CLOSE = 13, CREDIT = 'Contains modified Copernicus Sentinel data 2024';
 export const BASES = {
   satellite: [
-    { id: 'usgs', layer: 'far', to: CLOSE, off: true, tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 },
     { id: 'even', tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], maxzoom: 13, bounds: EVEN, attribution: CREDIT },
-    { id: 'usgs', from: CLOSE },
+    { id: 'usgs', from: CLOSE, tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 },
     { id: 'patch', from: CLOSE, tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], minzoom: 14, maxzoom: 14, bounds: [-73.4985, 41.0463, -73.4327, 41.129] },
     { id: 'nys', from: CLOSE, tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
   ],
 };
-const layerId = (k, b) => `base-${k}-${b.layer || b.id}`;
 function addBase(k, b, before) {
-  const source = `base-${k}-${b.id}`, { id, layer, from, to, off, ...src } = b;
-  if (!map.getSource(source)) map.addSource(source, { type: 'raster', tileSize: 256, ...src });
-  map.addLayer({ id: layerId(k, b), type: 'raster', source, ...(from ? { minzoom: from } : {}), ...(to ? { maxzoom: to } : {}), layout: { visibility: 'none' } }, before);
+  const id = `base-${k}-${b.id}`, { id: _, from, ...src } = b;
+  map.addSource(id, { type: 'raster', tileSize: 256, ...src });
+  map.addLayer({ id, type: 'raster', source: id, ...(from ? { minzoom: from } : {}), layout: { visibility: 'none' } }, before);
 }
 function addBases() {
   if (window.pmtiles && !map.__mwtPmt) maplibregl.addProtocol('pmtiles', (map.__mwtPmt = new pmtiles.Protocol()).tile);
   for (const [k, list] of Object.entries(BASES)) for (const b of list) addBase(k, b, 'sup');
+  map.addLayer({ id: 'base-satellite-far', type: 'raster', source: 'base-satellite-usgs', maxzoom: CLOSE, layout: { visibility: 'none' } }, EVEN_ID);
   map.on('move', far);
   map.on('error', (e) => { if (e.sourceId === EVEN_ID && !evenAgain) { evenLost = true; far(); evenAgain = setTimeout(retryEven, 15e3); } });
   map.on('sourcedata', (e) => { if (evenLost && e.sourceId === EVEN_ID && e.tile && e.tile.state === 'loaded') { evenLost = false; far(); } });
@@ -95,13 +94,12 @@ function far() {
 function retryEven() {
   evenAgain = 0; if (!map || !evenLost) return; if (S.base !== 'satellite') { evenAgain = setTimeout(retryEven, 15e3); return; }
   map.__mwtPmt && map.__mwtPmt.tiles.delete(EVEN_URL); const list = BASES.satellite;
-  list.forEach((b, i) => { if (b.id !== 'even' && b.id !== 'patch') return; const id = layerId('satellite', b); map.removeLayer(id); map.removeSource(id); addBase('satellite', b, layerId('satellite', list[i + 1])); });
+  list.forEach((b, i) => { if (b.id !== 'even' && b.id !== 'patch') return; const id = `base-satellite-${b.id}`; map.removeLayer(id); map.removeSource(id); addBase('satellite', b, `base-satellite-${list[i + 1].id}`); });
   applyBase();
 }
 export function applyBase() {
-  if (!map || !ready) return;
-  for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = layerId(k, b); if (!b.off && map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
-  far();
+  if (!map || !ready) return; far();
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
   if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup').then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
