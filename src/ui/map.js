@@ -220,12 +220,15 @@ function tapWater(at) {
   const left = innerWidth >= 900 ? 450 : 0, low = H - (innerWidth >= 900 ? 0 : sheetPad), mpp = (78271.5 * Math.cos((at.lat * Math.PI) / 180)) / 2 ** map.getZoom();
   const far = Math.min(TAP_M[1], Math.max(TAP_M[0], TAP_PX * mpp)) / mpp;
   const room = (x, y, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([i, j]) => open(x + i, y + j));
+  // the picture of the water skips a pier or slip thinner than a pixel; the map itself, asked for the one spot, does not
+  const ids = waterIds(), sure = (x, y) => !ids.length || map.queryRenderedFeatures([x, y], { layers: ids }).length > 0;
   let best = null, had = 0, end = far; // the first water met, kept unless there is some with more room around it just beyond
   for (let r = 2; r <= end; r += 2) for (let k = 0, n = Math.max(12, Math.round(r)); k < n; k++) {
     const a = (k / n) * 2 * Math.PI, x = q.x + r * Math.cos(a), y = q.y + r * Math.sin(a);
     if (x < left + 6 || y < 6 || x > W - 6 || y > low - 6 || !open(x, y)) continue;
     const k5 = room(x, y, 5), k2 = k5 || room(x, y, 2), g = map.unproject([x, y]), pt = { lat: g.lat, lon: g.lng };
-    if (k5) return pt; if (!best) end = Math.min(far, r + 10); if (!best || (k2 && had < 2)) { best = pt; had = k2 ? 2 : 1; }
+    if (!(k5 || !best || (k2 && had < 2)) || !sure(x, y)) continue; if (k5) return pt;
+    if (!best) end = Math.min(far, r + 10); best = pt; had = k2 ? 2 : 1;
   }
   return best;
 }
