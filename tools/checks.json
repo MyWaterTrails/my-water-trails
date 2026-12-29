@@ -1,4 +1,4 @@
 [
-"look:python -u $CHART/tools/stored.py 4b699dae5140fcdf20e156a1163a2f81e321a2a4 e6897007829c869353834f47531adde6b6564560 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles",
+"look:python -u $CHART/tools/stored.py 62308e13a1a1754560cc498e4533151c5f259b5e 43e65bfa9cbbbe9c4e53777f326bda849e827597 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles",
 "look:python -u $CHART/tools/satcheck.py gaps after=$PWD/index.html"
 ]
