@@ -55,17 +55,17 @@ function supArrowImage() {
 // Satellite, zoomed out (below zoom 13): one even photo, made by the European satellite Sentinel-2 on Sep 3, 2024, with no gaps and no seams, from
 // north of Beacon to the ocean south of Sandy Hook to Bridgeport (EVEN). The federal aerial photos have none of the open water, and seams where days meet
 // (owner, Dec 29: "The satellite images are buggy"). Beyond the even photo, or without it, the aerial photos show there as before ('far').
-// Up close: USGS aerial photos everywhere (to source zoom 16), the even photo below them where they have a gap, and a piece of it above them ('patch')
-// where the federal photo near Stamford is tinted blue. New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers; 'jpgpng' is JPEG, and PNG only where part is clear, at 40% of the size.
+// Up close: USGS aerial photos everywhere (to source zoom 16), the even photo below them where they have a gap, and pieces of it above them ('patch'):
+// over open water, with a soft edge around the gaps, and where the federal photo near Stamford is tinted blue. New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers; 'jpgpng' is JPEG, and PNG only where part is clear, at 40% of the size.
 // Nautical Chart: the MWT hybrid chart (NOAA ENC vector over a muted street map, src/ui/hybrid.js), not a raster.
 // Test address: the photo waits on the branch change/hudson-chart-file. Before a merge it goes to the tiles bucket beside the chart, and this line changes.
-export const EVEN_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/7692aa57c56d9ef0a21a56afa7068e380dca064a/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
+export const EVEN_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/591d1d55bf6ff451e6195b0dc8b2928b146dd04a/mwt-even-photo-nyc-hudson-sound-v1.pmtiles';
 const EVEN = [-74.531, 40.179, -73.125, 41.508], CLOSE = 13, CREDIT = 'Contains modified Copernicus Sentinel data 2024';
 export const BASES = {
   satellite: [
     { id: 'even', tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], maxzoom: 13, bounds: EVEN, attribution: CREDIT },
     { id: 'usgs', from: CLOSE, tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 },
-    { id: 'patch', from: CLOSE, tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], minzoom: 14, maxzoom: 14, bounds: [-73.4985, 41.0463, -73.4327, 41.129] },
+    ...[[-73.8, 40.86, -73.126, 41.25], [-74.31, 40.18, -73.126, 40.62]].map((bounds, i) => ({ id: `patch${i}`, from: CLOSE, tiles: [`pmtiles://${EVEN_URL}/{z}/{x}/{y}`], minzoom: 14, maxzoom: 14, bounds })), // the Sound; Lower Bay and the ocean
     { id: 'nys', from: CLOSE, tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
   ],
 };
@@ -94,7 +94,7 @@ function far() {
 function retryEven() {
   evenAgain = 0; if (!map || !evenLost) return; if (S.base !== 'satellite') { evenAgain = setTimeout(retryEven, 15e3); return; }
   map.__mwtPmt && map.__mwtPmt.tiles.delete(EVEN_URL); const list = BASES.satellite;
-  list.forEach((b, i) => { if (b.id !== 'even' && b.id !== 'patch') return; const id = `base-satellite-${b.id}`; map.removeLayer(id); map.removeSource(id); addBase('satellite', b, `base-satellite-${list[i + 1].id}`); });
+  list.forEach((b, i) => { if (!/^(even|patch)/.test(b.id)) return; const id = `base-satellite-${b.id}`; map.removeLayer(id); map.removeSource(id); addBase('satellite', b, `base-satellite-${list[i + 1].id}`); });
   applyBase();
 }
 export function applyBase() {

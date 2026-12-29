@@ -16,7 +16,7 @@ def png(r, g, b, a=255):
     return b'\x89PNG\r\n\x1a\n' + c(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 6, 0, 0, 0)) + c(b'IDAT', zlib.compress(b''.join(b'\0' + bytes((r, g, b, a)) * 256 for _ in range(256)))) + c(b'IEND', b'')
 PINK, CLEAR = png(255, 0, 255), png(0, 0, 0, 0)  # the aerial photos are pink here, so they are easy to tell from the even photo
 PHOTO = open(os.environ['MWT_PHOTO_FILE'], 'rb').read() if os.environ.get('MWT_PHOTO_FILE') else None
-SHOWN = "(()=>{const m=window.__mwt.getMap();return Object.fromEntries(['far','even','usgs','patch','nys'].map(k=>[k,m.getLayoutProperty('base-satellite-'+k,'visibility')==='visible']))})()"
+SHOWN = "(()=>{const m=window.__mwt.getMap();return Object.fromEntries(['far','even','usgs','patch0','patch1','nys'].map(k=>[k,m.getLayoutProperty('base-satellite-'+k,'visibility')==='visible']))})()"
 GO = "([lon,lat,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>setTimeout(r,1500));m.jumpTo({center:[lon,lat],zoom:z})})"
 
 async def main():
@@ -47,6 +47,8 @@ async def main():
         if PHOTO:
             await pg.evaluate(GO, [-73.465, 41.10, 14]); v = await pink(); check('up close at the tinted square: the even photo covers it', v < .02, v)
             await pg.evaluate(GO, [-73.545, 41.05, 14]); v = await pink(); check('up close beside it, in Stamford: the aerial photos show', v > .8, v)
+        if PHOTO: await pg.evaluate(GO, [-73.50, 40.97, 14]); v = await pink(); check('up close on open water: the even photo, no aerial blocks', v < .02, v)
+        ok = await pg.evaluate("window.__mwt.getMap().areTilesLoaded()"); check('nothing is left loading', ok, ok)
         await pg.evaluate("window.__mwt.set({base:'standard'})"); await pg.wait_for_timeout(300); s = await pg.evaluate(SHOWN); check('Standard again: no photo shows', not any(s.values()), s)
         # the even photo can't be reached: the aerial photos take its place, and it comes back by itself
         up['photo'] = False; await pg.reload(); await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().getLayer('base-satellite-nys')", timeout=30000)
