@@ -397,7 +397,8 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .exp-head h1{font-size:21px;font-weight:700}.exp-head .locrow p{font-size:12px}
 .days .q button{font-size:11px;font-weight:700}
 .ghead h2{font-size:24px;font-weight:700}
-.phead h3{font-size:17px;font-weight:700}
+/* Sub-titles (Current, Tide Height) are the size of the key figures: titles 24, sub-titles and key figures 20 (owner, Dec 29) */
+.phead h3{font-size:20px;font-weight:700}.phead svg{width:20px;height:20px}
 .readout strong{font-size:14px;font-weight:700}
 .readout.wsum strong{font-size:16px}.readout.wsum span{font-size:11px;font-weight:500}
 .tabs-in button{font-size:12px;font-weight:500;min-height:44px}

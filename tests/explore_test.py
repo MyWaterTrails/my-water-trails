@@ -414,6 +414,8 @@ async def checks(p, w, h, dpr):
     kv = await ev("[...document.querySelectorAll('#g-weather .readout.wxhead .kv')].map(e=>getComputedStyle(e).fontSize)")
     ok(f'{tag} section titles 24 px, larger than the key figure at 20 px (owner, Dec 28)', fs[0] == '24px' and bool(kv) and all(x == '20px' for x in kv), str(fs[:1]) + str(kv))
     ok(f'{tag} no icon in a section title', await ev("document.querySelectorAll('#exp .ghead h2 svg').length") == 0)
+    ph = await ev("[...document.querySelectorAll('#exp .phead h3')].map(e=>e.textContent.trim()+' '+getComputedStyle(e).fontSize)")
+    ok(f'{tag} sub-titles Current and Tide Height are the size of the key figures, 20 px (owner, Dec 29)', ph == ['Current 20px', 'Tide Height 20px'] and all(x == '20px' for x in kv), str(ph) + str(kv))
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     swc = await ev("(()=>{const th=document.querySelector('#g-swell .swth th'),td=document.querySelector('#g-swell .swtd td');return th&&td?[getComputedStyle(th).color,getComputedStyle(td).color]:null})()")
     ok(f'{tag} swell row labels in the light text colour', bool(swc) and swc[0] == swc[1], str(swc))
