@@ -12,9 +12,9 @@ async def main():
         for tag, d in (('before', '../base'), ('after', '.')):
             review_pictures.tag = tag; ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg, 9000, url=pathlib.Path(d, 'index.html').resolve().as_uri() + '#explore', place=False)
             shot = lambda n: pg.screenshot(type='jpeg', quality=74)
-            await pg.evaluate("window.__mwt.set({sheet:'map'})")
+            await pg.evaluate("window.__mwt.set({sheet:'map'})"); await asyncio.sleep(9); await pg.evaluate(MOVE, [(-71.93, 41.075), 10.9, 200]); await asyncio.sleep(3)
             for base in ('standard', 'satellite', 'chart'):
-                await pg.evaluate("b=>window.__mwt.set({base:b,sheet:'map'})", base); await pg.evaluate(MOVE, [(-71.93, 41.075), 10.9, 200]); await asyncio.sleep(14); await send('map-' + base, await shot(0))
+                await pg.evaluate("b=>window.__mwt.set({base:b,sheet:'map'})", base); await pg.evaluate(MOVE, [(-71.93, 41.075), 9.9, 200]); await asyncio.sleep(14); await send('map-' + base, await shot(0))
             await pg.evaluate("window.__mwt.set({base:'standard',sheet:'partial'})"); await pg.evaluate(MOVE, [(-71.922, 41.065), 12.2, 380]); await asyncio.sleep(12); await send('sheet', await shot(0)); print('TEXT', tag, 'sheet', await pg.evaluate(TXT, '#sheet'))
             await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await asyncio.sleep(10); print('TEXT', tag, 'full', await pg.evaluate(TXT, '#exp'), flush=True)
             for k in range(5):
