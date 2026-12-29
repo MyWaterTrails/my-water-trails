@@ -1,9 +1,9 @@
 """NOAA's zipped charts for the names given, and the Coast Guard's buoys and lights in a box, kept for the next build."""
-import json, pathlib, sys, time, urllib.parse, urllib.request
+import gzip, json, pathlib, sys, time, urllib.parse, urllib.request
 K = pathlib.Path('tests/out/keep/zips'); K.mkdir(parents=True, exist_ok=True)
 def get(u):
     for k in range(4):
-        try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90).read()
+        try: b = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90).read(); return gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
         except Exception as e: last = e; time.sleep(3)
     print('FAILED', u, last)
 for c in sys.argv[2:]:

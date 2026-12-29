@@ -39,7 +39,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - working-directory: app
         run: |
-          export MWT_CHART_FILE=$GITHUB_WORKSPACE/chart/mwt-enc-nyc-hudson-v9.pmtiles CHART=$GITHUB_WORKSPACE/chart PYTHONPATH=$PWD/tests
+          export MWT_CHART_FILE=$GITHUB_WORKSPACE/chart/mwt-enc-nyc-hudson-sound-v10.pmtiles CHART=$GITHUB_WORKSPACE/chart PYTHONPATH=$PWD/tests
           mkdir -p tests/out/arrows; ${{ matrix.run }}
       - if: always()
         uses: actions/upload-artifact@v4

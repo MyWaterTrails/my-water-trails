@@ -1,12 +1,12 @@
 #!/bin/bash
-# Build the MWT NOAA ENC vector tile file (chart v9): IHO S-52 Display Base and Standard Display plus paddler promotions, from merged GeoJSON layers. Minzooms here are hints only; tippecanoe ignores them, so the page style sets them.
+# Build the MWT NOAA ENC vector tile file (chart v10): IHO S-52 Display Base and Standard Display plus paddler promotions, from merged GeoJSON layers. Minzooms here are hints only; tippecanoe ignores them, so the page style sets them.
 # Usage: build_pmtiles.sh <geojson dir> <output.pmtiles>
 set -e
 G="$1"; OUT="$2"
 L() { echo "-L{\"file\":\"$G/$1.geojson\",\"layer\":\"$2\"${3:+,\"minzoom\":$3}}"; }
 tippecanoe -q -o "$OUT" -Z9 -z16 --force --no-tile-size-limit --simplification=4 \
   --detect-shared-borders -r1 \
-  -n "MWT NOAA ENC New York Harbor and Hudson River to Newburgh" -A "NOAA ENC (public domain). Not for navigation." \
+  -n "MWT NOAA ENC New York Harbor, Hudson River to Newburgh, Long Island Sound to Stamford" -A "NOAA ENC (public domain). Not for navigation." \
   "$(L LNDARE land)" "$(L DEPARE depth_area)" "$(L DRGARE dredged)" "$(L UNSARE unsurveyed)" \
   "$(L HULKES hulk 12)" "$(L FLODOC floating_dock 12)" \
   "$(L DEPCNT contour 11)" "$(L COALNE coast)" "$(L SLCONS shoreline_construction 11)" \
