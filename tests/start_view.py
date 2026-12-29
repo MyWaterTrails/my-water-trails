@@ -5,7 +5,7 @@ import asyncio, base64, json, pathlib, sys, time, urllib.request
 from playwright.async_api import async_playwright
 from live import APP, open_app
 
-HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.30], [-73.8900, 41.1500]
+HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.30], [-73.9450, 41.7300]
 OUT = pathlib.Path('tests/out/arrows')
 bad = []
 def ok(name, good, seen=''):
