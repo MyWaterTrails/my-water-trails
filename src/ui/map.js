@@ -7,7 +7,7 @@ import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
 import { isPicked } from '../places.js';
-import { cellsOnLand, spotOf } from '../data/arrowSpots.js';
+import { cellsOnLand, spotOf, onIslet } from '../data/arrowSpots.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
 
@@ -300,7 +300,7 @@ export function renderMap() {
     // classList, never className: MapLibre's own marker classes position the element (replacing them stacked every
     // arrow after the first off screen, the cause of "only one arrow")
     el.classList.toggle('sel', !!(sel && sel.kind === 'station' && sel.id === s.id));
-    el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.peak = peakOf(p.events); el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
+    el.dataset.id = s.id; el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.peak = peakOf(p.events); el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
     el.setAttribute('aria-label', label);
   }
   drop(markers.cur, keepC);
@@ -692,7 +692,7 @@ function waterProbe() {
     memo.set(k, r); return r;
   };
   // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
-  probe.sure = (x, y) => { try { return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
+  probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng })) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
   // a first look in the picture alone: whether these points can be open water at all. It costs nothing, and in a narrow channel it settles most of them
   probe.might = (pts, x, y) => !mask || pts.every(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 2 || b < 2 || a > W - 2 || b > H - 2 || mask(a, b); });
   return probeMemo = probe;
