@@ -1,6 +1,3 @@
 [
-"look:python -u $CHART/tools/back_today.py satellite index.html 7",
-"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/b4be766/index.html -o /tmp/app.html; python -u $CHART/tools/back_today.py app /tmp/app.html 7",
-"look:python -u $CHART/tools/back_today.py satellite2 index.html 7",
-"look:curl -sfL https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/b4be766/index.html -o /tmp/app.html; python -u $CHART/tools/back_today.py app2 /tmp/app.html 7"
+"look:python -u $CHART/tools/stored.py 69157a0cd3178b89c75101b9207e16bd64d35ec9 08a96ffc56ff92cb3808fe1fcd02e731ac1e8c73 $CHART/mwt-even-photo-nyc-hudson-sound-v1.pmtiles"
 ]
