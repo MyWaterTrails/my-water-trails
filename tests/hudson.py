@@ -1,7 +1,7 @@
 """The Hudson from the Yonkers line to Newburgh and Beacon, on the real map with live NOAA data, at phone width.
   arrows: every current station there has an arrow, and its speed and direction are NOAA's, on seven dates. The tide stations too.
   depths: at points along the river, the depth area the Nautical Chart paints is the one NOAA's own chart server gives there.
-Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths   (needs network)"""
+Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths|names   (needs network)"""
 import asyncio, json, random, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 
@@ -63,6 +63,20 @@ async def arrows():
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {skipped} have no published basis. Page errors: {errs or "none"}'); print('\n'.join('  DIFFERS ' + w for w in wrong[:60]))
     return bool(wrong or errs or len(st) < 11 or n < 400)
 
+async def names():
+    """In the middle of the river the sheet says Hudson River, or the bay's own name, never a creek or pond beside it."""
+    from live import open_app
+    bad = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=ARGS); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); await open_app(pg)
+        for lat, lon, w in RIVER[::2]:
+            for side in (0, -.6, .6):
+                await pg.evaluate("c=>window.__mwt.getMap().easeTo({center:c,zoom:12.5,duration:100},{originalEvent:{}})", [lon + side * w, lat]); await pg.wait_for_timeout(1800)
+                n = await pg.evaluate("[document.querySelector('#loc-name').innerText,document.querySelector('#loc-sub').innerText]"); print(lat, side, n)
+                if n[0] not in ('Hudson River', 'Haverstraw Bay', 'Tappan Zee', 'Peekskill Bay', 'Newburgh Bay', 'Cornwall Bay', 'Croton Bay'): bad.append((lat, side, n))
+        await b.close()
+    print(len(bad), 'wrong', bad); return bool(bad)
+
 ENC = 'https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer'
 def ask(path, **q):
     for k in range(3):
@@ -98,4 +112,4 @@ async def depths():
         await b.close()
     print(f'{len(pts)} points: {same} show NOAA\'s own depth area, {dry} are land in both, {len(wrong)} differ'); [print('  DIFFERS', w) for w in wrong]; return bool(wrong or same < 12)
 
-if __name__ == '__main__': sys.exit(1 if asyncio.run({'arrows': arrows, 'depths': depths}[sys.argv[1]]()) else 0)
+if __name__ == '__main__': sys.exit(1 if asyncio.run({'arrows': arrows, 'depths': depths, 'names': names}[sys.argv[1]]()) else 0)

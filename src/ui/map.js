@@ -754,13 +754,14 @@ export function waterNames(pt) {
   if (!map) return out;
   const st = map.getStyle() || {}, src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
   if (!src) return out;
+  const aside = (name, d) => pt.lat > 40.95 && / (creek|brook|kill|pond|lake)$/i.test(name) && d > 0.15; // up the Hudson the street map names many creeks and ponds beside it: each names only its own water
   let feats = [];
   try { feats = map.querySourceFeatures(src, { sourceLayer: 'water_name' }); } catch (e) { return out; }
   for (const f of feats) {
     const name = (f.properties && (f.properties['name:en'] || f.properties['name:latin'] || f.properties.name)) || ''; if (!name) continue;
     const g = f.geometry, small = g.type === 'Point' || g.type === 'MultiPoint';
     const pts = g.type === 'Point' ? [g.coordinates] : g.type === 'MultiPoint' || g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : [];
-    for (const [lon, lat] of pts) { const d = nm(pt, { lat, lon }); const k = small ? 'small' : 'large'; if (d <= 2.5 && (!out[k] || d < out[k].d)) out[k] = { name, d }; }
+    for (const [lon, lat] of pts) { const d = nm(pt, { lat, lon }); const k = small ? 'small' : 'large'; if (d <= 2.5 && !aside(name, d) && (!out[k] || d < out[k].d)) out[k] = { name, d }; }
   }
   // the river whose middle line, on the street map, runs nearest: the Hudson has no other name on the map between its launches
   try { feats = map.querySourceFeatures(src, { sourceLayer: 'waterway' }); } catch (e) { feats = []; }
@@ -769,7 +770,7 @@ export function waterNames(pt) {
     const p = f.properties || {}, name = p['name:en'] || p['name:latin'] || p.name; if (!name || p.class !== 'river') continue;
     for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) for (let i = 1; i < line.length; i++) {
       const ax = (line[i - 1][0] - pt.lon) * kx, ay = (line[i - 1][1] - pt.lat) * ky, bx = (line[i][0] - pt.lon) * kx - ax, by = (line[i][1] - pt.lat) * ky - ay, t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1))), d = Math.hypot(ax + t * bx, ay + t * by);
-      if (d <= (/ (creek|brook)$/i.test(name) ? 0.1 : 1) && (!out.river || d < out.river.d)) out.river = { name, d }; // a creek names only its own water, not the bay it runs into
+      if (d <= 1 && !aside(name, d) && (!out.river || d < out.river.d)) out.river = { name, d };
     }
   }
   return out;
