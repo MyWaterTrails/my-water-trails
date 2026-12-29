@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: change/montauk-stations, run: 'python -u tests/montauk.py'}
-          - {ref: change/montauk-stations, hook: pace_hook, run: 'python -u ../look/tests/montauk_pics.py'}
+          - {ref: change/arrow-stations, hook: back_hook, run: 'python -u ../look/tests/back_today.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
