@@ -44,7 +44,7 @@ async def find(pg):
 MARKED = "[...document.querySelectorAll('.mk.place')].filter(e=>e.classList.contains('ref')||/reference/.test(e.getAttribute('aria-label'))||(!e.querySelector('.lbl').hidden&&window.__mwt.getMap().getZoom()<14.5)).map(e=>e.getAttribute('aria-label'))"
 
 RINGS = "document.querySelectorAll('.mk.sel,.mk.water').length"
-NOTHING = lambda s: not {'mwt14-ref', 'mwt14-area'} & set(s['saved']) and 'pier-' not in json.dumps({k: v for k, v in s['saved'].items() if k not in ('mwt14-cg2',)}).lower()  # no place kept on the phone
+NOTHING = lambda s: not {'mwt14-ref', 'mwt14-area'} & set(s['saved']) and 'pier-' not in json.dumps({k: v for k, v in s['saved'].items() if k not in ('mwt14-cg3',)}).lower()  # no place kept on the phone
 # the station nearest the place on the sheet, and the one nearest to you; W is NOAA's weak and variable, listed without predictions
 NEAREST = "(you)=>{const S=window.__mwt.S,p=you?S.you:S.focus||S.view||S.ref;return S.cst.filter(s=>s.type!=='W').map(s=>[Math.hypot(s.lat-p.lat,(s.lon-p.lon)*.758),s.id]).sort((a,b)=>a[0]-b[0])[0][1]}"
 

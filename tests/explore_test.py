@@ -937,6 +937,19 @@ async def notices_by_water(p):
     ok('Dyckman Street: no marine zone within 5 miles, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone within 5 miles of Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
     ok('water in view, nothing picked: no page errors', not errs, errs); await ctx.close()
 
+    # outside the harbor: near wherever it is; at a distance not known; and water the notices are not about (tests/notices_outside_test.mjs has the rest)
+    ctx, pg, errs = await start(False)
+    async def water(name, lat, lon):
+        await pg.evaluate("""([n,lat,lon])=>{const o={kind:'aid',src:'US Coast Guard',issued:new Date(Date.now()-864e5).toISOString(),starts:null,ends:null,retires:null,sureTime:true,type:'Aid to navigation',sum:'Reported off station.',text:[]};
+          window.__mwt.set({cg:{checked:Date.now(),bySource:[1,1],missing:false,items:[{...o,id:'bnm:1',title:'West Haven Channel Buoy 7 off station',pts:[[41.281,-72.925]],sure:true},{...o,id:'bnm:2',title:'Hudson River Lighted Buoy 158 off station',pts:null,outside:true,side:'hudson',from:41.64,sure:true}]},
+            focus:{kind:'water',id:'w'+lat,name:n,sub:'',lat,lon},sheet:'expanded'})}""", [name, lat, lon])
+        await known(pg); n = await count(pg); return n, (await page(pg))['t'].split('Coast Guard notices', 1)[1]
+    n, t = await water('New Haven Harbor', 41.27, -72.92); ok('New Haven Harbor: the notice there is counted and listed as nearby', n == '1' and 'West Haven Channel Buoy 7' in t.split('Rest of the region')[0] and 'No active Coast Guard' not in t, (n, t[:300]))
+    n, t = await water('Hudson River', 41.92, -73.96); ok('the Hudson at Kingston: a dash, and the notice is shown with its distance not known', n == '—' and "We can't tell which notices are within 5 miles of here." in t and 'Hudson River · distance not known' in t and 'Lighted Buoy 158' in t.split('Rest of the region')[0] and 'No active Coast Guard' not in t, (n, t[:300]))
+    await pg.evaluate("location.hash='notifications-marine'"); await pg.wait_for_timeout(500); await pg.screenshot(path='tests/out/t_notices_outside.png'); await pg.evaluate("document.getElementById('n-back').click()"); await pg.wait_for_timeout(400)
+    n, t = await water('Barnegat Bay', 40.04, -74.06); ok('Barnegat Bay: a dash, and the page says the app has no notices for it', n == '—' and 'Not available for Barnegat Bay' in t and 'Coast Guard notices online' in t and 'No active Coast Guard' not in t, (n, t[:300]))
+    ok('outside the harbor: no page errors', not errs, errs); await ctx.close()
+
     # Pier 4 Beach picked, Riis Landing in view
     ctx, pg, errs = await start(True)
     ok('Pier 4 Beach picked: none there', await count(pg) == '0', await count(pg)); bell0 = await belled(pg)

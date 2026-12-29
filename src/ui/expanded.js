@@ -576,7 +576,7 @@ export function placeSwellScroll() {
 const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs and towing vessels', 4], ['Cargo vessels', 3], ['Pleasure craft', 3], ['Other known vessels', 1], ['Unclassified', 1]] };
 function marineHTML(p) {
   const n = noticesNearby(p); // the same notices the Marine notices view lists for this place
-  const nState = n == null ? ['…', 'Notices nearby: loading'] : n === false ? ['—', 'Notices nearby: some could not be loaded'] : [String(n), `Notices nearby: ${n}`];
+  const nState = n == null ? ['…', 'Notices nearby: loading'] : n === false ? ['—', 'Notices nearby: some could not be loaded'] : n === 'unknown' ? ['—', 'Notices nearby: not known for this water'] : [String(n), `Notices nearby: ${n}`];
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
     <div class="mctx"><b>${esc(p.kind === 'place' && p.sub ? p.sub.split(' · ')[0] : p.name)}</b><span>Last 15 minutes</span></div>
     <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
