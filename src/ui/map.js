@@ -754,8 +754,9 @@ export function waterNames(pt) {
   if (!map) return out;
   const st = map.getStyle() || {}, src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
   if (!src) return out;
-  // up the Hudson the street map names many creeks, ponds and side rivers: each names only its own water, not the river it runs into
-  const upriver = pt.lat > 40.95 && pt.lon < -73.8, aside = (name, d) => upriver && d > 0.15 && !/^hudson river|^tappan zee| bay$/i.test(name);
+  // up the Hudson the street map names many creeks, ponds and side rivers, and draws their lines out to the middle of the Hudson. Each names
+  // only its own water: right on it, and with the middle of the Hudson over half a mile off.
+  const upriver = pt.lat > 40.95 && pt.lon < -73.8, side = (name) => upriver && !/^hudson river|^tappan zee| bay$/i.test(name), aside = (name, d) => d > 0.15 && side(name); let hudson = null;
   let feats = [];
   try { feats = map.querySourceFeatures(src, { sourceLayer: 'water_name' }); } catch (e) { return out; }
   for (const f of feats) {
@@ -771,9 +772,11 @@ export function waterNames(pt) {
     const p = f.properties || {}, name = p['name:en'] || p['name:latin'] || p.name; if (!name || p.class !== 'river') continue;
     for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) for (let i = 1; i < line.length; i++) {
       const ax = (line[i - 1][0] - pt.lon) * kx, ay = (line[i - 1][1] - pt.lat) * ky, bx = (line[i][0] - pt.lon) * kx - ax, by = (line[i][1] - pt.lat) * ky - ay, t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1))), d = Math.hypot(ax + t * bx, ay + t * by);
+      if (upriver && name === 'Hudson River' && d <= 2 && !(hudson && hudson.d <= d)) hudson = { name, d };
       if (d <= 1 && !aside(name, d) && (!out.river || d < out.river.d)) out.river = { name, d };
     }
   }
+  if (hudson && hudson.d <= 0.5) { out.river = hudson; if (out.small && side(out.small.name)) out.small = null; if (out.large && side(out.large.name)) out.large = null; } else if (!out.river) out.river = hudson;
   return out;
 }
 
