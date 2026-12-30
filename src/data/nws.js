@@ -165,11 +165,13 @@ export async function coastalZoneAt(lat, lon) {
     const here = await zoneAtPoint(lat, lon);
     if (here) return { ...here, dist: 0 };
     const kx = 1 / (60 * Math.cos((lat * Math.PI) / 180)), ky = 1 / 60;
+    let failed = 0; // an answer that did not come is not "no zone": then nothing is kept, and it is asked again
     for (const r of [0.25, 0.5]) {
       const tries = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => [lat + r * ky * Math.cos((a * Math.PI) / 180), lon + r * kx * Math.sin((a * Math.PI) / 180)]);
-      const got = (await Promise.all(tries.map(([a, b]) => zoneAtPoint(a, b).catch(() => null)))).find(Boolean);
+      const got = (await Promise.all(tries.map(([a, b]) => zoneAtPoint(a, b).catch(() => { failed++; return null; })))).find(Boolean);
       if (got) return { ...got, dist: r };
     }
+    if (failed) throw new Error('NWS did not say which zones are around this point');
     return null;
   });
 }

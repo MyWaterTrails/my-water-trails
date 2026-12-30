@@ -223,7 +223,7 @@ function alertsGapHTML(marineOnly, count, { gap, at }) {
 const ZONES = { ANZ338: 'New York Harbor', ANZ335: 'western Long Island Sound', ANZ355: 'the ocean from Sandy Hook to Fire Island' };
 function waterLine({ far, spot }) {
   const name = esc(spotName(loc()));
-  if (far?.length) return `NWS has no marine zone within ${NEAR_MI} miles of ${name}. These are for the nearest ${far.length > 1 ? 'ones' : 'one'}, ${far.map((z) => ZONES[z] || z).join(' and ')}.`;
+  if (far?.length) return `NWS has no marine zone for the water at ${name}. These are for the nearest ${far.length > 1 ? 'ones' : 'one'}, ${far.map((z) => ZONES[z] || z).join(' and ')}.`;
   return spot ? `NWS marine alerts for the water at ${name}` : `NWS marine alerts for water within ${NEAR_MI} miles of ${name}`;
 }
 function notificationsHTML(marineOnly = false) {
