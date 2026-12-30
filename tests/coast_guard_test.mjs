@@ -43,7 +43,7 @@ check('Pier 66: gone after Jan 20, 2029', noticeNow(p66, at('2029-01-21T05:00:00
 const fw = one('bnm:0609-26'), before = noticeNow(fw, T0), during = noticeNow(fw, at('2027-01-01T05:00:00Z'));
 check('fireworks before: amber, both dates in full', before.level === 'adv' && before.when.join(' / ') === 'Starts Thu, Dec 31, 11:59 PM / Ends Fri, Jan 1, 12:30 AM', before);
 check('fireworks before: 720 yards of the barge', /within 720 yards of the fireworks barge/.test(fw.sum), fw.sum);
-check('fireworks during: red, No entry', during.level === 'warn' && during.title === 'No entry: fireworks safety zone, Hudson River' && /^In effect now · ends Fri, Jan 1, 12:30 AM$/.test(during.when[0]), during);
+check('fireworks during: red, No entry', during.level === 'warn' && during.title === 'No entry: fireworks near Chelsea Piers' && /^In effect now · ends Fri, Jan 1, 12:30 AM$/.test(during.when[0]), during);
 check('fireworks one second before the start: still amber', noticeNow(fw, at(fw.starts) - 1000).level === 'adv');
 check('fireworks after: gone at 12:30 AM', noticeNow(fw, at(fw.ends)).gone && !noticeNow(fw, at(fw.ends) - 1000).gone);
 const vague = readNotice({ ...raw('bnm:0609-26'), starts: null, ends: null, message_ends: null, time_confirmed: false, text: 'CALL PAT EXAMPLE 212-555-0100. SAFETY ZONE ON DECEMBER 31, 2026, FROM 11:59 PM UNTIL 12:30 AM. PAT EXAMPLE AT 212-555-0100' }), vn = noticeNow(vague, T0);
@@ -113,6 +113,24 @@ const mail = noticeLines('CONTACT PAT EXAMPLE AT 212-555-0100 OR PAT@EXAMPLE.COM
 check('left out: a name, phone and email in the middle of a notice', !/pat|example|555|@/i.test(mail) && /BEFORE ENTERING THE SAFETY ZONE$/.test(mail), mail);
 check('no text: nothing to open, and no error', noticeLines(null).length === 0 && noticeLines('  ').length === 0);
 
+// ---------- the closed card: what, when and where in the notice's own words (owner, Dec 30) ----------
+const { namedPlace } = await import('../src/data/named.js');
+check('what and where in the title', noticeNow(fw, T0).title === 'Fireworks near Chelsea Piers', fw.title);
+check('one line says stay out and when, overnight on its first day', before.brief === 'No entry Thu, Dec 31, 11:59 PM to 12:30 AM' && during.brief === 'In effect now · ends Fri, Jan 1, 12:30 AM', [before.brief, during.brief]);
+const nye = readNotice({ id: 'bnm:0619-26', kind: 'zone', title: 'Safety Zone', place: 'New York, Ny - Hudson River', area: 'Sector New York', number: 'BNM 0619-26', no_entry: true, time_confirmed: true, points: [], starts: '2027-01-01T04:15:00Z', ends: '2027-01-01T04:45:00Z', checks: [],
+  text: 'DRONE DISPLAY SAFETY ZONE. THE DRONE DISPLY WILL BE IN APPROXIMATE POSITION 40° 76’ 84” N, 74° 18’ 72” W AND THE SAFETY ZONE ENCOMPASS ALL WATERS WITHIN A 200 YARD RADIUS FROM THE SHORELINE, IN THE VICINITY OF WEEHAWKEN STATE PARK. VESSELS MAY NOT ENTER.' }), nn = noticeNow(nye, T0);
+check('a position that cannot be: the named place is in the title, and the position is still said to be unknown', nn.title === 'Drone display near Weehawken State Park' && nn.brief === 'No entry Thu, Dec 31, 11:15 to 11:45 PM' && /200 yards of the shoreline/.test(nn.sum) && !nye.sure && sortNotices([nye], PIER4, T0).unplaced.length === 1, [nn, nye.sure]);
+const far = { ...raw('bnm:0609-26'), points: [[41.69, -74.045]], checks: ['position_not_at_place'], text: `${raw('bnm:0609-26').text} 41-41.4N 074-02.7W` };
+check('a printed position the collector turned down is not read again', !locate({ ...far, points: [] }).pts?.some(([a]) => a > 41.5) && !readNotice({ ...far, points: [] }).sure, locate({ ...far, points: [] }));
+check('hours not read: the closed card says so', vn.brief === 'Hours not confirmed. Read the notice.', vn.brief);
+check('a day after a day: both dates', noticeNow(zone({ starts: '2027-01-05T13:00:00Z', ends: '2027-01-06T22:00:00Z' }), T0).brief === 'No entry Tue, Jan 5, 8:00 AM to Wed, Jan 6, 5:00 PM', noticeNow(zone({ starts: '2027-01-05T13:00:00Z', ends: '2027-01-06T22:00:00Z' }), T0).brief);
+for (const [name, text, want] of [['with "the" and a direction', 'WATERS IN THE VICINITY OF THE NORTHERN LIBERTY ISLAND, NEW YORK', 'Liberty Island'], ['a pier with its number', 'IN THE VICINITY OF PIER 40 ON DECEMBER 31', 'Pier 40'], ['said twice', 'NEAR CHELSEA PIERS. IN THE VICINITY OF CHELSEA PIERS.', 'Chelsea Piers'],
+  ['two places: neither', 'NEAR LIBERTY ISLAND. IN THE VICINITY OF CHELSEA PIERS.', null], ['a person', 'IN THE VICINITY OF CAPTAIN PAT ROCK', null], ['a name that is no place', 'NEAR PAT EXAMPLE', null], ['a run of words', 'NEAR WHERE THE OLD FERRY USED TO LAND AT THE PIER', null], ['a vessel', 'NEAR YOUR VESSEL ISLAND QUEEN', null], ['no place', 'SAFETY ZONE IN EFFECT', null]])
+  check(`the place a notice names: ${name}`, namedPlace(text) === want, namedPlace(text));
+check('a zone that names no place keeps its general title', zone({}).title === 'Safety zone, East River' && readNotice({ ...raw('bnm:0609-26'), text: 'BARGE-BASED FIREWORKS DISPLAY.' }).title === 'Fireworks safety zone, Hudson River', zone({}).title);
+check('the office is on the source line, never where the place goes', nye.src === 'US Coast Guard Sector New York · BNM 0619-26' && items.every((x) => !/^sector /i.test(x.where)), nye.src);
+check('an exception only where a person read the full rule', items.filter((x) => x.exception).map((x) => x.id).join() === 'fr:2026-09145');
+
 // ---------- 4. where ----------
 const near = (id) => ids(sortNotices(items, placeById[id], T0).near);
 check('Pier 4 Beach: five, and which', near('pier-4-beach') === '0566-26 0573-26 0609-26 0614-26 2026-09145', near('pier-4-beach'));
@@ -150,7 +168,7 @@ net.calls = 0; const list0 = S.cg; await pass(15 * MIN);
 check('asked for again every 5 minutes; no change, no redraw', net.calls === 3 && S.cg === list0, net.calls);
 net.file = null; await pass(40 * MIN);
 check('checks fail: the list stays and is called late', S.cg === list0 && checkedAt(S.cg.checked).late && checkedAt(S.cg.checked).ago === '1 hr 15 min' && noticesNearby(PIER4) === 6, [checkedAt(S.cg.checked), noticesNearby(PIER4)]);
-check('the list is saved on the device without a reporter', !/example|555-0100/i.test(localStorage.getItem('mwt14-cg3')) && JSON.parse(localStorage.getItem('mwt14-cg3')).items.length === items.length);
+check('the list is saved on the device without a reporter', !/example|555-0100/i.test(localStorage.getItem('mwt14-cg4')) && JSON.parse(localStorage.getItem('mwt14-cg4')).items.length === items.length);
 const failed = structuredClone(FILE); failed.generated = new Date(Date.now()).toISOString(); failed.sources[1].ok = false; failed.notices = failed.notices.filter((n) => n.id.startsWith('fr:'));
 net.file = failed; await pass(5 * MIN);
 check('one source fails in a new file: its notices and its old time stay', S.cg.items.length === items.length && S.cg.checked === MADE && noticesNearby(PIER4) === 6, [S.cg.items.length, S.cg.checked]);

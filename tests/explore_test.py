@@ -521,7 +521,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} notifications: only live notices, no samples (owner, Dec 27)', ex['h'][:2] == ['Weather alerts', 'Coast Guard notices'] and not ex['t'], str(ex))
     cg = await ev("(()=>{const s=document.querySelector('#screen'),t=[...s.querySelectorAll('article.notice h3')].map(e=>e.textContent);return {near:[...s.querySelectorAll('article.notice')].filter(a=>a.matches('[data-cg]')&&!a.closest('.region')).map(a=>a.querySelector('h3').textContent),rest:s.querySelectorAll('.region article').length,ex:/Exception: human-powered vessels/.test(s.textContent),who:/example|\\d{3}[-. ]\\d{3}[-. ]\\d{4}/i.test(s.textContent)}})()")
     ok(f'{tag} notifications: Coast Guard notices near the default launch, Pier 66 exception and fireworks among them, the rest one tap away, no reporter shown', any('Pier 66' in x for x in cg['near']) and any('Fireworks' in x for x in cg['near']) and cg['rest'] > 0 and cg['ex'] and not cg['who'], str(cg))
-    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
+    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');const l=[...a.querySelectorAll('.cghead>p')].map(e=>e.textContent);return l[0].endsWith('Advisory · Weather')&&l[1].includes('Winds 20 to 25 kt')&&/^(Until|From|[A-Z][a-z]{2})/.test(l[2])&&l[3].includes('New York Harbor')&&l.length===4&&!/NYC area/.test(a.textContent)})()"))
     await ev("location.hash='explore'"); await pg.wait_for_timeout(300)
     if mobile:
         # sheet drag: from partial, drag the handle up -> expanded, then down -> map
@@ -529,6 +529,7 @@ async def checks(p, w, h, dpr):
         await pg.mouse.move(g[0], g[1]); await pg.mouse.down(); await pg.mouse.move(g[0], g[1] - 200, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(600)
         ok(f'{tag} drag handle up expands', await S('sheet') == 'expanded', await S('sheet'))
         await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
+        await pg.wait_for_function("!document.getElementById('sheet').getAnimations().length")  # a slow machine is still moving the sheet, and the handle with it
         g = await ev("(()=>{const r=document.getElementById('grab').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
         await pg.mouse.move(g[0], g[1]); await pg.mouse.down(); await pg.mouse.move(g[0], g[1] + 160, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(600)
         ok(f'{tag} drag handle down shows full map', await S('sheet') == 'map', await S('sheet'))
@@ -678,11 +679,14 @@ async def data_states(p):
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
     # Swell & Wave Energy (decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
-    pl = json.load(open('src/data/places.json')); q = next(x for x in pl if x['id'] == 'pier-84-kayak-dock'); r0 = await pg.evaluate("window.__mwt.S.ref")
-    await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
-    await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
-    hud = await pg.evaluate("document.getElementById('g-swell').innerText")
-    ok('swell: where the wave model has no values (narrow Hudson), the chart falls back to the NWS forecast', 'Open-Meteo' not in hud and await pg.evaluate("!!document.querySelector('#g-swell .swchart')"), hud[:160])
+    pl = json.load(open('src/data/places.json')); r0 = await pg.evaluate("window.__mwt.S.ref"); swells = {}
+    for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock'):
+        q = next(x for x in pl if x['id'] == i); await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
+        await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
+        swells[i] = (await pg.evaluate("document.getElementById('g-swell').innerText"), await pg.evaluate("!!document.querySelector('#g-swell .swchart')"))
+    nar, hud = swells.values()
+    ok('swell: where the wave model has no values, the chart falls back to the NWS forecast for that water', 'Open-Meteo' not in nar[0] and nar[1], nar[0][:160])
+    ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No NWS wave forecast is available for this place' in hud[0] and not hud[1], hud[0][:200])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
     ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
     ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
@@ -968,8 +972,8 @@ async def notices_by_water(p):
         if net['down']: return await route.abort()
         z = re.search(r'zone=([^&]+)', route.request.url); z = set(z[1].replace('%2C', ',').split(',')) if z else {'ANZ338'}
         await route.fulfill(json={'features': [a for a in net['alerts'] if z & set(a['properties']['geocode']['UGC'])]}, headers=H)
-    async def zone(route):  # the NWS marine zone at a point: ocean, harbor or none, as on the real map
-        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else None
+    async def zone(route):  # the NWS marine zone at a point: ocean, harbor, the Sound off New Haven or none
+        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else 'ANZ331' if lat < 41.4 and lon > -73 else None
         await route.fulfill(json={'features': [{'properties': {'id': i, 'name': i}}] if i else []}, headers=H)
     b = await p.chromium.launch(args=['--no-sandbox'])
     async def start(place):
@@ -992,7 +996,7 @@ async def notices_by_water(p):
     n, o = await count(pg), await page(pg); ok('Brooklyn Bridge: the ocean advisory is not counted, and its list says there are none within 5 miles', n == '0' and o['n'] == 0 and 'No active marine alerts' in o['t'] and 'within 5 miles of Brooklyn Bridge' in o['t'], (n, o))
     l, t = await belled(pg); ok('and the bell still counts and lists it, for all New York City waters', l == 'Notifications, 1 active' and 'Small Craft Advisory' in t and 'NWS alerts for all New York City waters' in t, (l, t[:200]))
     await see(pg, 'dyckman-street-beach'); o = await page(pg)
-    ok('Dyckman Street: no marine zone within 5 miles, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone within 5 miles of Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
+    ok('Dyckman Street: no marine zone for its water, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone for the water at Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
     ok('water in view, nothing picked: no page errors', not errs, errs); await ctx.close()
 
     # outside the harbor: near wherever it is; at a distance not known; and water the notices are not about (tests/notices_outside_test.mjs has the rest)
@@ -1025,6 +1029,36 @@ async def notices_by_water(p):
     net['down'] = False; await pg.evaluate("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(400); await pg.click('#screen [data-retry=nws]'); await pg.wait_for_timeout(1500)
     t = await pg.inner_text('#screen'); ok('Try again brings the list back', 'Small Craft Advisory' in t and 'could not be loaded' not in t, t[:200])
     ok('water in view: no page errors', not errs, errs); await b.close()
+
+
+async def closed_cards(p):
+    """Coast Guard cards are closed until tapped (owner, Dec 30: "It may be a challenge to scan all notifications"): how serious, what, when and where;
+    one tap anywhere on the card opens the rest in it, by touch, keyboard or screen reader, and Close goes back to its own row."""
+    b = await p.chromium.launch(args=['--no-sandbox']); errs = []
+    for w in (393, 320):
+        ctx = await b.new_context(viewport={'width': w, 'height': 852}, has_touch=True, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await F.install(pg, 'up'); await pg.goto(F.BASE + '#notifications-marine'); await pg.wait_for_function("!!document.querySelector('#screen [data-cg]')", timeout=15000)
+        see = lambda: pg.evaluate("[...document.querySelectorAll('#screen [data-cg]')].map(c=>{const q=(s)=>c.querySelector(s);return {t:q('h3 button').textContent,seen:c.innerText.replace(/\\s+/g,' '),open:!q('.cgbody').hidden,x:q('h3 button').getAttribute('aria-expanded'),h:Math.round(q('.cghead').getBoundingClientRect().height),over:q('.cghead').scrollWidth>c.clientWidth+1,rest:!!c.closest('.region')}})")
+        c = [x for x in await see() if not x['rest']]; p66 = next(x for x in c if 'Pier 66' in x['t'])
+        ok(f'{w} px: every card starts closed, at least 44 px high, and fits', len(c) > 2 and all(not x['open'] and x['x'] == 'false' and x['h'] >= 44 and not x['over'] for x in c), c)
+        ok(f'{w} px: closed, Pier 66 says when and "Exception for paddlers", and keeps the rule for later', 'In effect now' in p66['seen'] and 'Exception for paddlers' in p66['seen'] and 'human-powered' not in p66['seen'], p66)
+    ok('a fireworks card says what, where and when, closed', any(re.fullmatch(r'Fireworks near .+', x['t']) and re.search(r'No entry \w{3}, \w{3} \d+, ', x['seen']) for x in c), [x['t'] for x in c])
+    box = await pg.evaluate("(()=>{const h=document.querySelector('#screen [data-cg] .cghead');h.scrollIntoView({block:'center'});const r=h.getBoundingClientRect();return [r.right-8,r.bottom-5]})()"); await pg.mouse.click(*box); await pg.wait_for_timeout(200)
+    a = (await see())[0]; ok('a tap on the corner of a card opens it: the rule, the words and Close', a['open'] and a['x'] == 'true' and 'Close' in a['seen'] and 'Exception: human-powered vessels' in a['seen'], a)
+    await pg.evaluate("window.__mwt.S.cg={...window.__mwt.S.cg,checked:window.__mwt.S.cg.checked-6e4};window.__mwt.set({})"); await pg.wait_for_timeout(300); ok('a new check of the list keeps it open', (await see())[0]['open'])
+    await pg.click('#screen .cg.open [data-close]'); await pg.wait_for_timeout(200); f = await pg.evaluate("(()=>{const e=document.activeElement,r=e.closest('.cg').getBoundingClientRect(),s=document.getElementById('screen').getBoundingClientRect();return [e.matches('.cg h3 button'),r.top>=s.top-1&&r.top<s.bottom]})()")
+    ok('Close closes it, with focus on its own row, in view', not (await see())[0]['open'] and f == [True, True], f)
+    await pg.keyboard.press('Enter'); one = (await see())[0]['open']; await pg.keyboard.press('Space'); ok('Enter and Space open and close it', one and not (await see())[0]['open'])
+    # the weather cards on the same screen open the same way (owner, Dec 30: "NWS and USCG cards have different rules for expanding?")
+    wx = lambda: pg.evaluate("[...document.querySelectorAll('#screen .notice.cg:not([data-cg])')].map(c=>{const q=(s)=>c.querySelector(s),b=q('[data-open]');return {t:q('h3').textContent,lines:[...c.querySelectorAll('.cghead>p')].map(e=>e.textContent.replace(/^[!i]/,'')),x:b&&b.getAttribute('aria-expanded'),open:!!q('.cgbody')&&!q('.cgbody').hidden,seen:c.innerText,arrow:!!q('.cghead>.i')}})")
+    v = await wx(); sca = next(x for x in v if x['t'] == 'Small Craft Advisory')
+    ok('a weather card is closed too, and says how serious, what with its numbers, when and where', sca['x'] == 'false' and not sca['open'] and sca['arrow'] and sca['lines'][0] == 'Advisory · Weather' and 'Winds 20 to 25 kt' in sca['lines'][1] and sca['lines'][2].startswith('Until ') and sca['lines'][3] == 'New York Harbor' and 'IMPACTS' not in sca['seen'] and 'Full alert' not in sca['seen'], sca)
+    ok('a weather alert with nothing more to read has no arrow and no button', all(x['arrow'] == (x['x'] is not None) for x in v) and any(not x['arrow'] for x in v), [(x['t'], x['arrow']) for x in v])
+    box = await pg.evaluate("(()=>{const c=[...document.querySelectorAll('#screen .notice.cg:not([data-cg])')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory').querySelector('.cghead');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect();return [r.left+20,r.bottom-6]})()"); await pg.mouse.click(*box); await pg.wait_for_timeout(200)
+    sca = next(x for x in await wx() if x['t'] == 'Small Craft Advisory'); ok("a tap low on it opens it in place: the National Weather Service's words, its office and Close", sca['open'] and sca['x'] == 'true' and all(x in sca['seen'] for x in ("The National Weather Service's words", '* WHAT...', '* WHERE...', 'NWS Upton NY', 'Close')), sca)
+    await pg.click('#screen .cg.open:not([data-cg]) [data-close]'); await pg.wait_for_timeout(200); shut = next(x for x in await wx() if x['t'] == 'Small Craft Advisory'); at = await pg.evaluate("document.activeElement.textContent"); await pg.keyboard.press('Enter'); again = next(x for x in await wx() if x['t'] == 'Small Craft Advisory')
+    ok('Close shuts it with focus on its title, and Enter opens it again', not shut['open'] and at == 'Small Craft Advisory' and again['open'], (shut['open'], at, again['open']))
+    ok('closed cards: no page errors', not errs, errs[:3]); await b.close()
 
 
 async def refresh_button(p):
@@ -1071,7 +1105,7 @@ async def main():
         if not only or '393' in only or 'dates' in only: await later_dates(p); await past_midnight(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
-        if not only or 'review' in only or 'notices' in only: await notices_by_water(p); await refresh_button(p)
+        if not only or 'review' in only or 'notices' in only: await notices_by_water(p); await closed_cards(p); await refresh_button(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]
     print(f'\n{len(OUT) - len(bad)}/{len(OUT)} passed (fixture data, not live NOAA/NWS)')

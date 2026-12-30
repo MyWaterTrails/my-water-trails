@@ -29,7 +29,7 @@ CUR = [{"id": "NYH1920", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9
        # a second entry within half a mile of Brooklyn Bridge: dropped in favour of the harmonic station
        {"id": "SUB0007", "name": "Test East River, near Brooklyn Bridge", "lat": 40.7055, "lng": -73.9960, "currbin": 1, "type": "S", "depth": 8}]
 NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004', 'SUB0005', 'SUB0006', 'SUB0007'}
-TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
+TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8530645", "name": "Weehawken, Union City, N.J.", "lat": 40.765, "lng": -74.0183}]  # Pier 96 is more than 4 nautical miles over the water from The Battery
 WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
 MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
 CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386, "currbin": 3}]
@@ -90,7 +90,10 @@ def grid(x, y, marine):
                   "waveDirection": layer(lambda i: 140, step=3), "primarySwellHeight": layer(lambda i: 0.3, step=3), "primarySwellDirection": layer(lambda i: 150, step=3)})
     else:
         p.update({"waveHeight": {"values": []}})
-    return {"properties": p}
+    # its corners, as NWS gives them: the app checks which water the cell is over
+    w, n = -75 + x / 40, 40 + y / 40
+    ring = [[w, n], [w + 1 / 40, n], [w + 1 / 40, n + 1 / 40], [w, n + 1 / 40], [w, n]]
+    return {"geometry": {"type": "Polygon", "coordinates": [ring]}, "properties": p}
 
 
 def hourly():
@@ -231,10 +234,10 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         q = dict(x.split('=', 1) for x in route.request.url.split('?', 1)[1].split('&'))
         lat = float(q['latitude']); t0 = int((H0 - dt.timedelta(hours=30)).timestamp()); n = 24 * 9
         T = [t0 + 3600 * i for i in range(n)]
-        if lat > 40.74:
+        if lat > 40.74 or 40.606 < lat < 40.612:  # and none at Denyse Pier in the Narrows, where NWS's own cell has waves
             nul = [None] * n; body = {"latitude": lat, "longitude": float(q['longitude']), "hourly": {"time": T, "wave_height": nul, "wave_period": nul, "wave_direction": nul}}
         else:
-            body = {"latitude": round(lat - 0.02, 3), "longitude": float(q['longitude']), "hourly": {"time": T,
+            body = {"latitude": round(lat - 0.02, 3), "longitude": round(float(q['longitude']) - 0.02, 3), "hourly": {"time": T,
                 "wave_height": [round(0.40 + 0.10 * math.sin(i / 6), 2) for i in range(n)], "wave_period": [9.0] * n, "wave_direction": [150.0] * n,
                 "swell_wave_height": [0.30] * n, "swell_wave_period": [11.0] * n, "swell_wave_direction": [150.0] * n, "wind_wave_height": [0.20] * n, "wind_wave_period": [3.0] * n}}
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})

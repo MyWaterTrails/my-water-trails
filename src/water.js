@@ -18,7 +18,7 @@ function wet(r, c) {
 }
 const rc = (p) => [Math.floor((p.lat - s) / dy), Math.floor((p.lon - w) / dx)], mid = (r, c) => ({ lat: s + (r + 0.5) * dy, lon: w + (c + 0.5) * dx });
 const inside = (p) => { const [r, c] = rc(p); return r >= 0 && c >= 0 && r < ny && c < nx; };
-const REACH = 6; // cells: a launch, a pier or NOAA's rounded position is at most this far from its water, about 500 m
+const RAD = Math.PI / 180, REACH = 6; // cells: a launch, a pier or NOAA's rounded position is at most this far from its water, about 500 m
 
 /** The water cells a point belongs to: the nearest one, and any other that is as near to within one cell. */
 function shore(p) {
@@ -29,14 +29,15 @@ function shore(p) {
 const shores = new Map(); // stations and harbor model cells are asked for again and again, and never move
 function shoreOf(p) { const k = p.lat + ',' + p.lon; let s = shores.get(k); if (!s) { if (shores.size > 5000) shores.clear(); shores.set(k, s = shore(p)); } return s; }
 /** How far it is over water from p to other points, in nautical miles, up to maxNm: gives a function that answers a number, or null when the
- *  water does not lead there. Outside the picture's area, and from a point well inland, the straight line counts. */
-let last = null;
+ *  water does not lead there. Where the way can't be known, off the picture's edge or on a lake or a point inland that the harbor doesn't reach, it is
+ *  null too, never the straight line: water whose way is unknown gets no station, no wave forecast and no harbor model (Dec 30). */
+const ways = new Map(); // the last few askings: one place is asked about for its current, its tide and its waves
 export function overWater(p, maxNm) {
-  if (last && last.lat === p.lat && last.lon === p.lon && last.max === maxNm) return last.to;
+  const key = p.lat + ',' + p.lon + ',' + maxNm, had = ways.get(key); if (had) return had;
   const from = new Map(), n = Math.ceil(maxNm / CELL), steps = Array.from({ length: n * 5 + 2 * REACH * 5 }, () => []);
   // the way out from p, in fifths of a cell: 5 along a side, 7 across a corner, and never between two land cells that meet at a corner
   const put = (r, c, k) => { const id = r * nx + c, o = from.get(id); if (k < steps.length && (o === undefined || k < o)) { from.set(id, k); steps[k].push([r, c]); } };
-  const own = inside(p) ? shore(p) : []; // none: well inland, as someone using their own location can be
+  const own = inside(p) ? shore(p) : []; // none: off the picture, on a lake, or well inland
   for (const x of own) put(x.r, x.c, Math.round((x.d / CELL) * 5));
   for (let k = 0; k < steps.length; k++) for (const [r, c] of steps[k]) {
     if (from.get(r * nx + c) !== k) continue;
@@ -46,12 +47,44 @@ export function overWater(p, maxNm) {
     if ((S || E) && wet(r - 1, c + 1)) put(r - 1, c + 1, k + 7); if ((S || W) && wet(r - 1, c - 1)) put(r - 1, c - 1, k + 7);
   }
   const to = (q) => {
-    const straight = nm(p, q); if (straight > maxNm) return null;
-    if (!own.length || !inside(q)) return straight;
+    const straight = nm(p, q); if (straight > maxNm || !own.length || !inside(q)) return null;
     let best = null; for (const x of shoreOf(q)) { const k = from.get(x.r * nx + x.c); if (k !== undefined) { const d = (k / 5) * CELL + x.d; if (best === null || d < best) best = d; } }
     return best === null || best > maxNm ? null : Math.max(best, straight);
   };
-  last = { lat: p.lat, lon: p.lon, max: maxNm, to }; return to;
+  to.from = from;
+  if (ways.size >= 8) ways.delete(ways.keys().next().value);
+  ways.set(key, to); return to;
+}
+/** Whether a forecast cell stands for the water at p. A cell is one number for all the water in it, so two things must hold:
+ *  - at least two thirds of its water is p's own, which p leads to over water. At Bay Breeze Park, on Jamaica Bay, NWS's cell is nearly all ocean off
+ *    Rockaway, with waves of 4 ft (Dec 30). Where p leads to less than that, the cell may be about the other water;
+ *  - its middle is on water that p leads to within maxNm. A cell whose middle is on land is too far to say, unless it is the one p itself is in (own),
+ *    which is about p's shore wherever its middle falls.
+ *  high, wide: the cell's size in nautical miles. Off the picture's edge none of this can be known, so the cell doesn't count. */
+const MINE = 2 / 3;
+export function cellFor(p, cell, maxNm, [high, wide], own = false) {
+  if (!inside(cell)) return false;
+  if (!own && (!wet(...rc(cell)) || overWater(p, maxNm)(cell) === null)) return false;
+  const { from } = overWater(p, maxNm + Math.hypot(high, wide) / 2), [r, c] = rc(cell), h = Math.round(high / 2 / CELL), v = Math.round(wide / 2 / (dx * 60 * Math.cos(cell.lat * RAD)));
+  let all = 0, mine = 0;
+  for (let i = r - h; i <= r + h; i++) for (let j = c - v; j <= c + v; j++) if (wet(i, j)) { all++; if (from.has(i * nx + j)) mine++; }
+  return all > 0 && mine >= all * MINE;
+}
+/** About where the middle of a neighboring forecast cell is: NWS's cells are 2.54 km on its own map of the country (Lambert, 95° W, 25° N), which near
+ *  p is turned a few degrees and drawn a little too large. Good to about a tenth of a mile over two cells, and only used to leave out cells that can't
+ *  count: the middle NWS gives with the forecast decides. */
+const CONE = Math.sin(25 * RAD);
+export function cellNear(p, dx, dy) {
+  const turn = (p.lon + 95) * CONE * RAD, half = (lat) => Math.tan(Math.PI / 4 - (lat * RAD) / 2);
+  const big = (Math.cos(25 * RAD) * (half(p.lat) / half(25)) ** CONE) / Math.cos(p.lat * RAD), nmi = 2.539703 / 1.852 / big;
+  const east = (dx * Math.cos(turn) + dy * Math.sin(turn)) * nmi, north = (dy * Math.cos(turn) - dx * Math.sin(turn)) * nmi;
+  return { lat: p.lat + north / 60, lon: p.lon + east / 60 / Math.cos(p.lat * RAD) };
+}
+/** The station nearest to p that p's own water leads to, over water, up to maxNm: {s, d}, or null. The one rule for tide stations everywhere. */
+export function nearestByWater(stations, p, maxNm) {
+  const near = (stations || []).filter((s) => nm(p, s) <= maxNm); if (!near.length) return null;
+  const to = overWater(p, maxNm);
+  return near.map((s) => ({ s, d: to(s) })).filter((x) => x.d !== null).sort((a, b) => a.d - b.d)[0] || null;
 }
 /** Current stations on the same water as p, nearest first: d is the distance over water, up to maxNm. NEAR_NM in a straight line is as far
  *  as a station speaks for a place, as before. A station stands where its arrow does. */

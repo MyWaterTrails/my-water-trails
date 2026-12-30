@@ -1,4 +1,4 @@
-// The Coast Guard's own words, for "Read the notice" inside a card (owner, Dec 27: "Expand in the card").
+// The Coast Guard's own words, for an open notice card (owner, Dec 27: "Expand in the card").
 //
 // The words are the Coast Guard's, in its order. Two things change: numbered lines stand apart, and whoever called the report in
 // is left out. A report can hold a private person's name and phone number, and no list of names can catch every one. So in the

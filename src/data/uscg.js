@@ -5,10 +5,11 @@
 // Three rules (strategy, Dec 26):
 //  - Never fill in what a notice does not say. Hours that cannot be read say so; a failed check never reads as zero.
 //  - The words of a report can hold the name and phone number of whoever called it in. They are never shown or saved: cards
-//    are written from the facts read here, and "Read the notice" shows the words with the reporter left out (noticeText.js).
+//    are written from the facts read here, and an open card shows the words with the reporter left out (noticeText.js).
 //  - A notice belongs to a place. Those within NEAR_MI of it come first; the rest stay one tap away.
 import { getJSON, nm, miles, localMidnight, TZ, HOUR } from '../util.js';
 import { noticeLines } from './noticeText.js';
+import { namedPlace, eventName, zoneFor, fromShore } from './named.js';
 import { AID_AT, AID_FAR, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
 // The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
@@ -22,14 +23,15 @@ const ROUGH_MI = 2;               // how far off a position taken from an aid's 
 export const LATE_AFTER = HOUR;   // proposed, Dec 26: past this the page says the list may be out of date
 const SOURCES = [/broadcast/i, /federal register/i];
 
-/** Facts read from a full Federal Register rule by a person, since the file holds only the rule's summary. */
+/** Facts read from a full Federal Register rule by a person, since the file holds only the rule's summary. `exception` is what the rule lets
+ *  human-powered vessels do: the closed card then says "Exception for paddlers". Never written from a summary. */
 const RULES = {
   // Read Dec 27, 2026 at federalregister.gov, 33 CFR 165.T01-0336: (a) corner points, (c)(3) exception, (d) enforcement period.
   'fr:2026-09145': {
     title: 'No entry near Pier 66, Hudson River',
     sum: 'Hudson Tunnel construction. Vessels and people may not enter without Coast Guard permission.',
     exception: 'human-powered vessels going directly to or from the Pier 66 area may cross the southern part of the zone, east of Hazard Buoy D, unless the Coast Guard directs otherwise.',
-    where: 'Hudson River, Manhattan · near Pier 66',
+    where: 'Hudson River',
     pts: [[40.75564, -74.00662], [40.75648, -74.0085], [40.75668, -74.01135], [40.75525, -74.01338], [40.75383, -74.01351], [40.75223, -74.0129], [40.75209, -74.01045], [40.75255, -74.0101], [40.75186, -74.00855]],
   },
 };
@@ -77,7 +79,8 @@ export function locate(n) {
   const text = `${n.place || ''} ${n.title || ''} ${n.text || ''}`, names = n.aids || [], words = `${n.place || ''} ${names.join(' ')} ${/long island sound/i.test(n.area || '') ? n.area : ''}`;
   const out = (sure) => ({ outside: true, sure, ...side(`${words} ${n.title || ''} ${n.kind === 'bridge' ? text : ''}`) });
   if (RULES[n.id]) return { pts: RULES[n.id].pts, sure: true };
-  const given = (n.points || []).length ? n.points : printed(text);
+  // a position that is not where the notice says it is counts for nothing, here as in the collector
+  const given = (n.points || []).length ? n.points : (n.checks || []).includes('position_not_at_place') ? [] : printed(text);
   if (given.length && n.kind !== 'aid-to-navigation') return { pts: given, sure: true };
   // an aid off station counts where it belongs and where it was seen
   const nums = listNumbers(text), found = nums.map((x) => aidAt(x, words)), pts = found.filter(Array.isArray);
@@ -94,13 +97,13 @@ export function locate(n) {
 
 // ---------- what ----------
 const CONDITIONS = [[/disestablish[\s\S]*winter|winter[\s\S]*disestablish/i, 'removed for the winter'], [/disestablish/i, 'taken out by the Coast Guard'], [/extinguished/i, 'out'], [/improper characteristics/i, 'showing the wrong light'],
-  [/off[\s-]*station/i, 'off station'], [/missing/i, 'missing'], [/submerged|sunk/i, 'submerged'], [/adrift/i, 'adrift'], [/washed ashore/i, 'washed ashore'], [/destroyed/i, 'destroyed'], [/damaged|struck|leaning/i, 'damaged']];
+  [/off[\s-]*station/i, 'off station'], [/missing/i, 'missing'], [/submerged|sunk/i, 'submerged'], [/adrift/i, 'adrift'], [/washed (?:ashore|up)/i, 'washed ashore'], [/destroyed/i, 'destroyed'], [/damaged|struck|leaning/i, 'damaged'], [/\bunlit\b/i, 'out'], [/continuously lit/i, 'lit all day'], [/riding low/i, 'riding low'], [/relocated/i, 'moved']];
 const PLAIN = { out: 'extinguished' };
 const aidName = (s) => s.replace(/\bLb\b/g, 'Lighted Buoy').replace(/\b(Bouy|Navisenk)\b/g, (x) => ({ Bouy: 'Buoy', Navisenk: 'Navesink' }[x])).replace(/\b(Rc|Rb|Ra)\b$/, (x) => x.toUpperCase()).replace(/\b(\d+[a-z])\b/g, (x) => x.toUpperCase());
 /** "Ny - Jamaica Bay", "Coney Island - New York", "Hudson River, Ny" -> the water's own name. */
 export function waterName(p) {
-  const drop = /^(ny|nj|new york|new jersey|connecticut|new york harbor)$/i;
-  const parts = String(p || '').split(/\s*-\s+|\s+-\s*|,\s*/).map((x) => x.replace(/\s*\(.*?\)/g, '').trim()).filter((x) => x && !drop.test(x));
+  const drop = /^(ny|nj|new york|new jersey|connecticut|new york harbor|safety zone|fireworks display)$/i;
+  const parts = String(p || '').replace(/ in the vicinity of .*/i, '').split(/\s*-\s+|\s+-\s*|\s*–\s*|,\s*/).map((x) => x.replace(/\s*\(.*?\)/g, '').trim()).filter((x) => x && !drop.test(x));
   return parts.slice(0, 2).filter((x, i, a) => a.indexOf(x) === i).join(', ');
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -123,15 +126,17 @@ export function readNotice(n) {
   const t = String(n.text || ''), names = (n.aids || []).map(aidName), water = waterName(n.place), rule = RULES[n.id], fr = String(n.id).startsWith('fr:');
   const at = locate(n), zone = n.kind === 'zone', name = zone && /fireworks?/i.test(n.title) ? 'Fireworks safety zone' : n.title;
   const url = /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(n.url || '') ? n.url : null;
-  const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${n.number ? ` · ${n.number}` : ''}`,
+  const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${/^sector /i.test(n.area || '') ? ` ${n.area}` : ''}${n.number ? ` · ${n.number}` : ''}`,
     issued: n.issued || null, starts: n.starts || null, ends: n.ends || null, retires: n.message_ends || null, sureTime: n.time_confirmed !== false, partTime: (n.checks || []).includes('enforced_part_time'), noEntry: !!n.no_entry,
-    pts: at.pts || null, outside: !!at.outside, side: at.side, from: at.from, sure: at.sure, rough: !!at.rough, text: noticeLines(t, [n.place, n.title, ...(n.aids || [])]), rule: fr, where: rule?.where || water || n.area || '' };
+    pts: at.pts || null, outside: !!at.outside, side: at.side, from: at.from, sure: at.sure, rough: !!at.rough, text: noticeLines(t, [n.place, n.title, ...(n.aids || [])]), rule: fr, where: rule?.where || water };
   if (zone) {
     o.type = /regulated navigation/i.test(n.title) ? 'Regulated area' : 'Safety zone';
     if (/security/i.test(n.title)) o.type = 'Security zone';
-    o.title = rule?.title || `${cap(name.toLowerCase())}${water ? `, ${water}` : ''}`;
+    // what and where: "Fireworks near Liberty Island", else "Drone display safety zone, Hudson River", else as before, "Safety zone, Hudson River"
+    const spot = !rule && !fr && namedPlace(t), what = !rule && !fr && zoneFor(`${n.title} ${t}`), plain = what === 'Drone display' ? 'Drone display safety zone' : cap(name.toLowerCase()); o.named = !!spot;
+    o.title = rule?.title || (spot ? `${what || plain} near ${spot}` : `${plain}${water ? `, ${water}` : ''}`);
     const r = /(\d{2,3}|\d,?\d{3})[\s-]*(yard|foot|feet)s?\b/i.exec(t), barge = /barge/i.test(t) && /firework/i.test(`${n.title} ${t}`);
-    const limit = r ? ` within ${r[1]} ${/yard/i.test(r[2]) ? 'yards' : 'feet'}${barge ? ' of the fireworks barge' : ''}` : '';
+    const limit = r ? ` within ${r[1]} ${/yard/i.test(r[2]) ? 'yards' : 'feet'}${barge ? ' of the fireworks barge' : fromShore(t) ? ' of the shoreline' : ''}` : '';
     o.sum = rule?.sum || (o.type === 'Regulated area' ? 'The Coast Guard limits how vessels move here. Read the rule before you go.'
       : n.no_entry ? `No entry${limit} while the zone is ${fr ? 'enforced' : 'in effect'}, unless the Coast Guard authorizes it.` : 'Read the notice for its limits.');
     // the same words when the zone is in effect now, or when its hours could not be read
@@ -149,7 +154,7 @@ export function readNotice(n) {
     const [how, sum] = /lights?\b[\s\S]{0,60}(?:out of service|extinguished)/i.test(t) ? ['lights out', 'Its navigation lights are reported out.']
       : /stuck/i.test(t) ? [`stuck in the ${/stuck in the (?:open|up)/i.test(t) ? 'open' : 'down'} position`, `The drawbridge is reported stuck${why}.${open}`]
         : /remain(?:s|ing)? (?:in the )?closed|closed position/i.test(t) ? [many ? 'stay closed' : 'stays closed', `The drawbridge${many ? 's' : ''} will not open${why}. Read the notice for the hours.`]
-          : /out of service|\boos\b|inoperable/i.test(t) ? ['out of service', `The drawbridge is reported out of service${why}.${open}`] : [': new notice', 'The Coast Guard has issued a notice about this bridge. Open it for the details.'];
+          : /out of service|\boos\b|inoperable|unable to open/i.test(t) ? ['out of service', `The drawbridge is reported out of service${why}.${open}`] : [': new notice', 'The Coast Guard has issued a notice about this bridge. Its words are below.'];
     o.type = 'Bridge'; o.title = `${what || 'Bridge'} ${how}`.replace(' : ', ': ') + (!what && of ? `, ${of}` : ''); if (of) o.where = of;
     o.sum = sum;
   } else if (names.length) {
@@ -158,10 +163,11 @@ export function readNotice(n) {
     o.type = 'Aid to navigation';
     o.title = `${one ? names[0] : `${names.length} buoys and lights, ${water || same}`}${c ? `${one ? '' : ':'} ${c}` : ''}`;
     o.sum = /removed|taken out/.test(c || '') ? `The Coast Guard has ${c === 'removed for the winter' ? 'taken ' + (one ? 'it' : 'them') + ' out for the winter' : 'taken ' + (one ? 'it' : 'them') + ' out'}.`
-      : c ? `${yes ? 'Confirmed' : 'Reported'} ${PLAIN[c] || c}${no ? ', not yet verified' : ''}. Mariners are urged to use caution in the area.` : 'Read the notice for what changed.';
+      : c === 'moved' ? `The Coast Guard has moved ${one ? 'it' : 'them'}.` : c ? `${yes ? 'Confirmed' : 'Reported'} ${PLAIN[c] || c}${no ? ', not yet verified' : ''}. Mariners are urged to use caution in the area.` : 'Read the notice for what changed.';
   } else {
     o.type = n.type || { 'marine-event': 'Marine event', 'marine-work': 'Marine work' }[n.kind] || 'Notice';
-    o.title = `${o.type}${water ? `, ${water}` : ''}`; o.sum = 'The Coast Guard has issued a notice here. Open it for the details.';
+    const spot = namedPlace(t), what = eventName(`${n.title} ${t}`); o.named = !!(what && spot);
+    o.title = what && spot ? `${what} near ${spot}` : `${what || o.type}${water ? `, ${water}` : ''}`; o.sum = 'The Coast Guard has issued a notice here. Its words are below.';
   }
   return o;
 }
@@ -185,7 +191,15 @@ export function checkedAt(t, now = Date.now()) {
     ago: d > 1 ? `${d} days` : h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min` };
 }
 
-/** What a notice is at this moment: {gone, level, title, sum, when: [lines], unsure}. It changes with the clock, even if no new
+/** The one line of a closed card: whether to stay out, and when. Hours that were not read are never guessed. */
+function brief(o, a, b, now, when, shut) {
+  if (!o.sureTime) return 'Hours not confirmed. Read the notice.';
+  if (a == null || a <= now || b == null) return when.join(' · ');
+  const same = day(a) === day(b), from = clock(a), to = clock(b), one = same && from.slice(-2) === to.slice(-2); // "11:15 to 11:45 PM", "11:59 PM to 12:30 AM"
+  return `${shut ? 'No entry ' : ''}${day(a)}, ${one ? from.slice(0, -3) : from} to ${same || b - a < 12 * HOUR ? to : `${day(b)}, ${to}`}`;
+}
+
+/** What a notice is at this moment: {gone, level, title, brief, sum, when: [lines], unsure}. It changes with the clock, even if no new
  *  file arrives: amber before a no-entry zone starts, red while it is in effect, gone when it ends. A zone that has started and
  *  gives no end is in effect. One whose hours could not be read stays amber and still says No entry first. */
 export function noticeNow(o, now = Date.now()) {
@@ -201,7 +215,7 @@ export function noticeNow(o, now = Date.now()) {
       : on ? (b == null ? [`In effect since ${day(a)}, ${clock(a)}`, 'No end time given'] : [long ? `In effect now · through ${day(b)}` : `In effect now · ends ${day(b)}, ${clock(b)}`])
         : [cap(`${issued != null ? `Since ${day(issued)} · ` : ''}${b != null ? `until ${day(b)}` : r != null ? `until ${day(r)}` : 'until cancelled'}`)];
   return { gone: false, level, title: (red || (unread && shut)) && !/^no entry/i.test(o.title) ? `No entry: ${o.title.charAt(0).toLowerCase()}${o.title.slice(1)}` : o.title,
-    sum: red && o.sumNow ? o.sumNow : !o.sureTime ? o.sumUnsure || `${o.sum} ${UNREAD}` : o.sum, when, unsure: !o.sureTime, upcoming: a != null && a > now };
+    brief: brief(o, a, b, now, when, shut), sum: red && o.sumNow ? o.sumNow : !o.sureTime ? o.sumUnsure || `${o.sum} ${UNREAD}` : o.sum, when, unsure: !o.sureTime, upcoming: a != null && a > now };
 }
 
 /** Splits the notices that still stand by where they are from a place, or from the closest of several: near; unplaced, which could be near but the app cannot say

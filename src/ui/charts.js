@@ -202,5 +202,5 @@ export function timeChart(host, o) {
   }
   /** Recompute the resting summary (a time was chosen elsewhere), unless a finger or a tap holds a reading. */
   const refresh = () => { if (!drag && sel == null) select(null); };
-  return { select, setNow, refresh };
+  return { select, setNow, refresh, host, sel: () => sel };
 }
