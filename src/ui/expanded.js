@@ -59,12 +59,44 @@ export function initExpanded(actions) {
     else if (d.info) actions.sectionInfo(d.info);
     else if (b.id === 'g-open') actions.openGlossary();
     else if (b.id === 'm-notices') actions.openNotices();
-    else if (b.id === 'm-toggle') { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); $('#m-types').hidden = !o; b.querySelector('span').textContent = o ? 'Hide details' : 'View details'; b.querySelector('svg').style.transform = o ? 'rotate(180deg)' : ''; }
+    else if (b.id === 'm-toggle') showTypes(b, b.getAttribute('aria-expanded') !== 'true');
   });
 }
 
+/** The vessel types under Marine Activity, shown or put away. */
+function showTypes(b, on) { b.setAttribute('aria-expanded', on); $('#m-types').hidden = !on; b.querySelector('span').textContent = on ? 'Hide details' : 'View details'; b.querySelector('svg').style.transform = on ? 'rotate(180deg)' : ''; }
+
+// New readings redraw the whole sheet. What the reader has open, how far each strip is scrolled, the time touched on a chart and where the keyboard
+// is stay as they were, for as long as the sheet is about the same place (owner, Dec 30). Another place starts fresh, and another
+// day starts its strips and charts fresh. The chosen tabs and Chart or List are in S.
+const STRIPS = '.hstrip, .across';
+let drawnPlace = null, drawnDay = null;
+const chartKey = (c) => c.host.id || c.host.parentElement?.id;
+/** A way to find the same control again after a redraw: its id, or its kind and data, and which one of those it is. */
+function controlOf(root) {
+  const el = document.activeElement; if (!el || el === root || !root.contains(el)) return null;
+  const find = el.id ? '#' + CSS.escape(el.id) : (el.classList.length ? `${el.localName}.${CSS.escape(el.classList[0])}` : el.localName) + [...el.attributes].filter((a) => /^data-(?!key)/.test(a.name)).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  return { find, n: [...root.querySelectorAll(find)].indexOf(el), ptr: el.classList.contains('ptr') }; // ptr: touched, so no keyboard outline (src/ui/charts.js)
+}
+function readerState() {
+  const root = $('#exp');
+  return { types: $('#m-toggle')?.getAttribute('aria-expanded') === 'true', sources: !!$('#srcacc')?.open, strips: [...root.querySelectorAll(STRIPS)].map((e) => [e.classList[0], e.scrollLeft]),
+    charts: allCharts.filter((c) => c.host.isConnected && c.sel() != null).map((c) => [chartKey(c), c.sel()]), focus: controlOf(root) };
+}
+function restoreReader(was) {
+  const root = $('#exp');
+  if (was.types && $('#m-toggle')) showTypes($('#m-toggle'), true);
+  if (was.sources && $('#srcacc')) $('#srcacc').open = true;
+  if (drawnDay === S.day) {
+    for (const [kind, x] of was.strips) { const e = root.querySelector('.' + kind); if (e) e.scrollLeft = x; }
+    for (const [key, at] of was.charts) allCharts.find((c) => chartKey(c) === key)?.select(at);
+  }
+  const el = was.focus && root.querySelectorAll(was.focus.find)[was.focus.n];
+  if (el) { if (was.focus.ptr) el.classList.add('ptr'); el.focus({ preventScroll: true }); }
+}
+
 export function renderExpanded(force) {
-  if (asking()) { sig = null; $('#exp').innerHTML = ''; return; } // no place, no conditions
+  if (asking()) { sig = drawnPlace = null; $('#exp').innerHTML = ''; return; } // no place, no conditions
   if (S.sheet !== 'expanded' && innerWidth < 900) return;
   const p = loc(), st = primaryStation(p), nt = nearestTide(p), w = wxFor(p), wv = wavesFor(p);
   if (wv === undefined) ensureWaves(p);
@@ -79,6 +111,7 @@ export function renderExpanded(force) {
   const anchor = scroll > 0 && ['#p-current', '#p-tide', '#g-weather']
     .find(id => $(id) && Math.abs(sectionGap($(id), panel)) < 2);
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
+  const placeKey = `${p.kind}|${p.id || `${p.lat},${p.lon}`}`, was = drawnPlace === placeKey ? readerState() : null; drawnPlace = placeKey;
   $('#exp').innerHTML = `
     <div class="exp-head">
       <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
@@ -93,6 +126,8 @@ export function renderExpanded(force) {
     <article class="card">${safe('Nearby launches & landings', () => nearbyHTML(p))}</article>
     <article class="card" id="g-sources">${safe('Data, Sources & Glossary', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
   try { mountCharts(p, st, nt, w, wv, d0, d1); } catch (e) { console.error('[MWT] charts', e); }
+  if (was) restoreReader(was); // before the scroll position, which counts on the open sections' height
+  drawnDay = S.day;
   // Restoring before the charts have height lets scroll anchoring push the target down the sheet.
   panel.scrollTop = scroll;
   if (anchor && $(anchor)) panel.scrollTop += sectionGap($(anchor), panel);
