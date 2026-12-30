@@ -2,7 +2,7 @@
 import asyncio, json, re, sys, time, urllib.request, datetime as dt
 from playwright.async_api import async_playwright
 from live import open_app
-SPOTS = [('Fort Pond Bay', 41.0505, -71.962), ('Off Gin Beach, north shore', 41.085, -71.905), ('Lake Montauk', 41.066, -71.920), ('Lake Montauk, south end', 41.055, -71.915), ('Napeague Bay', 41.030, -72.040), ('Off Montauk Point', 41.075, -71.850),
+SPOTS = [('Fort Pond Bay', 41.0505, -71.962), ('Off Gin Beach, north shore', 41.085, -71.905), ('Lake Montauk', 41.066, -71.920), ('Lake Montauk, south end', 41.055, -71.915), ('Napeague Bay', 41.030, -72.040), ('Off Montauk Point', 41.075, -71.850), ('Ace: south of Montauk', 41.015, -71.95), ('Ace: 1.2 miles east of the Point', 41.071, -71.834), ('Ace: 1 mile northeast of the Point', 41.0813, -71.8433),
          ('Ditch Plains, ocean', 41.035, -71.917), ('Off Montauk village, ocean', 41.020, -71.950), ('Napeague, ocean', 40.985, -72.060), ('Block Island Sound', 41.140, -71.800), ('Shinnecock, ocean', 40.82, -72.48), ('Three Mile Harbor', 41.020, -72.185),
          ('Great South Bay', 40.665, -73.25), ('Fire Island Inlet', 40.628, -73.30), ('Off Long Beach, ocean', 40.565, -73.65), ('Jamaica Bay, middle', 40.615, -73.84), ('Off Rockaway Beach, ocean', 40.57, -73.82), ('Stamford', 41.02, -73.54)]
 NY = r'Battery|harbor entrance|44065|New York Harbor|Robbins Reef|LaGuardia|JFK|Kings Point|Sandy Hook|Outside the harbor|Brooklyn|Upper New York Bay|Narrows|Ambrose'
