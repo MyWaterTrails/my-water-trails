@@ -679,11 +679,14 @@ async def data_states(p):
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
     # Swell & Wave Energy (decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
-    pl = json.load(open('src/data/places.json')); q = next(x for x in pl if x['id'] == 'pier-84-kayak-dock'); r0 = await pg.evaluate("window.__mwt.S.ref")
-    await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
-    await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
-    hud = await pg.evaluate("document.getElementById('g-swell').innerText")
-    ok('swell: where the wave model has no values (narrow Hudson), the chart falls back to the NWS forecast', 'Open-Meteo' not in hud and await pg.evaluate("!!document.querySelector('#g-swell .swchart')"), hud[:160])
+    pl = json.load(open('src/data/places.json')); r0 = await pg.evaluate("window.__mwt.S.ref"); swells = {}
+    for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock'):
+        q = next(x for x in pl if x['id'] == i); await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
+        await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
+        swells[i] = (await pg.evaluate("document.getElementById('g-swell').innerText"), await pg.evaluate("!!document.querySelector('#g-swell .swchart')"))
+    nar, hud = swells.values()
+    ok('swell: where the wave model has no values, the chart falls back to the NWS forecast for that water', 'Open-Meteo' not in nar[0] and nar[1], nar[0][:160])
+    ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No NWS wave forecast is available for this place' in hud[0] and not hud[1], hud[0][:200])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
     ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
     ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
@@ -969,8 +972,8 @@ async def notices_by_water(p):
         if net['down']: return await route.abort()
         z = re.search(r'zone=([^&]+)', route.request.url); z = set(z[1].replace('%2C', ',').split(',')) if z else {'ANZ338'}
         await route.fulfill(json={'features': [a for a in net['alerts'] if z & set(a['properties']['geocode']['UGC'])]}, headers=H)
-    async def zone(route):  # the NWS marine zone at a point: ocean, harbor or none, as on the real map
-        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else None
+    async def zone(route):  # the NWS marine zone at a point: ocean, harbor, the Sound off New Haven or none
+        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else 'ANZ331' if lat < 41.4 and lon > -73 else None
         await route.fulfill(json={'features': [{'properties': {'id': i, 'name': i}}] if i else []}, headers=H)
     b = await p.chromium.launch(args=['--no-sandbox'])
     async def start(place):
@@ -993,7 +996,7 @@ async def notices_by_water(p):
     n, o = await count(pg), await page(pg); ok('Brooklyn Bridge: the ocean advisory is not counted, and its list says there are none within 5 miles', n == '0' and o['n'] == 0 and 'No active marine alerts' in o['t'] and 'within 5 miles of Brooklyn Bridge' in o['t'], (n, o))
     l, t = await belled(pg); ok('and the bell still counts and lists it, for all New York City waters', l == 'Notifications, 1 active' and 'Small Craft Advisory' in t and 'NWS alerts for all New York City waters' in t, (l, t[:200]))
     await see(pg, 'dyckman-street-beach'); o = await page(pg)
-    ok('Dyckman Street: no marine zone within 5 miles, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone within 5 miles of Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
+    ok('Dyckman Street: no marine zone for its water, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone for the water at Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
     ok('water in view, nothing picked: no page errors', not errs, errs); await ctx.close()
 
     # outside the harbor: near wherever it is; at a distance not known; and water the notices are not about (tests/notices_outside_test.mjs has the rest)

@@ -1,0 +1,698 @@
+[
+{
+"id": "8468799",
+"name": "Long Neck Point",
+"lat": 41.0383,
+"lon": -73.48
+},
+{
+"id": "8469198",
+"name": "Stamford",
+"lat": 41.0383,
+"lon": -73.5467
+},
+{
+"id": "8469549",
+"name": "Cos Cob Harbor",
+"lat": 41.0167,
+"lon": -73.5967
+},
+{
+"id": "8510448",
+"name": "Lake Montauk",
+"lat": 41.0733,
+"lon": -71.935
+},
+{
+"id": "8510502",
+"name": "Montauk Harbor entrance",
+"lat": 41.075,
+"lon": -71.9367
+},
+{
+"id": "8510560",
+"name": "Montauk, Fort Pond Bay",
+"lat": 41.04833,
+"lon": -71.95944
+},
+{
+"id": "8514322",
+"name": "Patchogue",
+"lat": 40.75035,
+"lon": -73.01781
+},
+{
+"id": "8514421",
+"name": "Mount Sinai Harbor",
+"lat": 40.9633,
+"lon": -73.04
+},
+{
+"id": "8514422",
+"name": "Cedar Beach",
+"lat": 40.965,
+"lon": -73.0433
+},
+{
+"id": "8514560",
+"name": "Port Jefferson",
+"lat": 40.95,
+"lon": -73.0767
+},
+{
+"id": "8514594",
+"name": "Port Jefferson Harbor entrance",
+"lat": 40.9717,
+"lon": -73.0917
+},
+{
+"id": "8514779",
+"name": "Seaview Ferry Dock",
+"lat": 40.64925,
+"lon": -73.15061
+},
+{
+"id": "8514783",
+"name": "Great River, Connetquot River",
+"lat": 40.7233,
+"lon": -73.1517
+},
+{
+"id": "8514961",
+"name": "West Fire Island",
+"lat": 40.6567,
+"lon": -73.205
+},
+{
+"id": "8515014",
+"name": "Fire Island Light",
+"lat": 40.635,
+"lon": -73.22
+},
+{
+"id": "8515102",
+"name": "Bay Shore, Watchogue Creek Entrance",
+"lat": 40.7167,
+"lon": -73.24
+},
+{
+"id": "8515186",
+"name": "Fire Island Coast Guard Station",
+"lat": 40.6267,
+"lon": -73.26
+},
+{
+"id": "8515228",
+"name": "Democrat Point, Fire Island Inlet",
+"lat": 40.6333,
+"lon": -73.2933
+},
+{
+"id": "8515336",
+"name": "Oak Beach",
+"lat": 40.64,
+"lon": -73.295
+},
+{
+"id": "8515421",
+"name": "Babylon",
+"lat": 40.685,
+"lon": -73.315
+},
+{
+"id": "8515586",
+"name": "Northport, Northport Bay",
+"lat": 40.9,
+"lon": -73.3533
+},
+{
+"id": "8515764",
+"name": "Gilgo Heading",
+"lat": 40.62,
+"lon": -73.395
+},
+{
+"id": "8515786",
+"name": "Eatons Neck Point",
+"lat": 40.9533,
+"lon": -73.4
+},
+{
+"id": "8515864",
+"name": "Amityville",
+"lat": 40.655,
+"lon": -73.4183
+},
+{
+"id": "8515921",
+"name": "Lloyd Harbor, Huntington Bay",
+"lat": 40.91,
+"lon": -73.4317
+},
+{
+"id": "8516055",
+"name": "Biltmore Shores, South Oyster Bay",
+"lat": 40.6667,
+"lon": -73.4683
+},
+{
+"id": "8516061",
+"name": "Cold Spring Harbor",
+"lat": 40.8733,
+"lon": -73.47
+},
+{
+"id": "8516155",
+"name": "Green Island",
+"lat": 40.6233,
+"lon": -73.5017
+},
+{
+"id": "8516201",
+"name": "Oyster Bay Harbor",
+"lat": 40.8667,
+"lon": -73.5167
+},
+{
+"id": "8516211",
+"name": "Bellmore, Bellmore Creek",
+"lat": 40.6633,
+"lon": -73.52
+},
+{
+"id": "8516221",
+"name": "Cuba Island",
+"lat": 40.62,
+"lon": -73.5233
+},
+{
+"id": "8516225",
+"name": "Deep Creek Meadow",
+"lat": 40.6033,
+"lon": -73.525
+},
+{
+"id": "8516299",
+"name": "Bayville Bridge",
+"lat": 40.9033,
+"lon": -73.55
+},
+{
+"id": "8516315",
+"name": "Neds Creek",
+"lat": 40.6233,
+"lon": -73.555
+},
+{
+"id": "8516385",
+"name": "Jones Inlet (Point Lookout)",
+"lat": 40.5867,
+"lon": -73.5783
+},
+{
+"id": "8516402",
+"name": "Point Lookout (marina), Jones Inlet",
+"lat": 40.59389,
+"lon": -73.58397
+},
+{
+"id": "8516411",
+"name": "Freeport, Baldwin Bay",
+"lat": 40.6333,
+"lon": -73.5867
+},
+{
+"id": "8516501",
+"name": "Baldwin, Parsonage Cove, Hempstead Bay",
+"lat": 40.6333,
+"lon": -73.6167
+},
+{
+"id": "8516601",
+"name": "Long Beach (Inside)",
+"lat": 40.6,
+"lon": -73.65
+},
+{
+"id": "8516607",
+"name": "Harry Tappen Marina, Hempstead Harbor",
+"lat": 40.83461,
+"lon": -73.65242
+},
+{
+"id": "8516614",
+"name": "Glen Cove, Hempstead Harbor",
+"lat": 40.8633,
+"lon": -73.655
+},
+{
+"id": "8516661",
+"name": "Bay Park, Hewlett Bay",
+"lat": 40.63,
+"lon": -73.67
+},
+{
+"id": "8516663",
+"name": "Long Beach, Bridgewater Yacht Club, New York",
+"lat": 40.59633,
+"lon": -73.65508
+},
+{
+"id": "8516745",
+"name": "Woodmere, Brosewere Bay",
+"lat": 40.62,
+"lon": -73.6983
+},
+{
+"id": "8516761",
+"name": "Port Washington, Manhasset Bay",
+"lat": 40.8317,
+"lon": -73.7033
+},
+{
+"id": "8516881",
+"name": "East Rockaway Inlet, Atlantic Beach",
+"lat": 40.595,
+"lon": -73.7433
+},
+{
+"id": "8516891",
+"name": "Norton Point, Head of Bay",
+"lat": 40.635,
+"lon": -73.7467
+},
+{
+"id": "8516925",
+"name": "Motts Basin",
+"lat": 40.6167,
+"lon": -73.7583
+},
+{
+"id": "8516945",
+"name": "Kings Point",
+"lat": 40.8103,
+"lon": -73.7649
+},
+{
+"id": "8516990",
+"name": "Willets Point",
+"lat": 40.7933,
+"lon": -73.7817
+},
+{
+"id": "8516999",
+"name": "J.F.K. International Airport",
+"lat": 40.6233,
+"lon": -73.7833
+},
+{
+"id": "8517125",
+"name": "Whitestone",
+"lat": 40.7983,
+"lon": -73.8133
+},
+{
+"id": "8517137",
+"name": "Beach Channel (bridge)",
+"lat": 40.5883,
+"lon": -73.82
+},
+{
+"id": "8517201",
+"name": "North Channel Bridge, Grassy Bay",
+"lat": 40.645,
+"lon": -73.8367
+},
+{
+"id": "8517251",
+"name": "Worlds Fair Marina, Flushing Bay",
+"lat": 40.761,
+"lon": -73.85036
+},
+{
+"id": "8517276",
+"name": "College Point, Flushing Bay",
+"lat": 40.7833,
+"lon": -73.8567
+},
+{
+"id": "8517381",
+"name": "Canarsie",
+"lat": 40.63,
+"lon": -73.885
+},
+{
+"id": "8517394",
+"name": "Barren Island, Rockaway Inlet",
+"lat": 40.5783,
+"lon": -73.8883
+},
+{
+"id": "8517401",
+"name": "Hell Gate, Wards Island",
+"lat": 40.7867,
+"lon": -73.9217
+},
+{
+"id": "8517519",
+"name": "Mill Basin",
+"lat": 40.6083,
+"lon": -73.9217
+},
+{
+"id": "8517531",
+"name": "Plumb Beach Channel",
+"lat": 40.585,
+"lon": -73.925
+},
+{
+"id": "8517673",
+"name": "Hunters Point, Newtown Creek",
+"lat": 40.74,
+"lon": -73.9617
+},
+{
+"id": "8517732",
+"name": "Wallabout Bay, Brooklyn Navy Yard",
+"lat": 40.7067,
+"lon": -73.975
+},
+{
+"id": "8517741",
+"name": "Coney Island",
+"lat": 40.57,
+"lon": -73.9833
+},
+{
+"id": "8517756",
+"name": "Kingsborough, Sheepshead Bay",
+"lat": 40.5812,
+"lon": -73.9338
+},
+{
+"id": "8517811",
+"name": "Norton Point, Gravesend Bay",
+"lat": 40.59,
+"lon": -73.9983
+},
+{
+"id": "8517847",
+"name": "Brooklyn Bridge",
+"lat": 40.7033,
+"lon": -73.995
+},
+{
+"id": "8517921",
+"name": "Gowanus Bay",
+"lat": 40.665,
+"lon": -74.0133
+},
+{
+"id": "8517942",
+"name": "Fort Hamilton, The Narrows",
+"lat": 40.6083,
+"lon": -74.035
+},
+{
+"id": "8518091",
+"name": "Rye Beach",
+"lat": 40.9617,
+"lon": -73.6717
+},
+{
+"id": "8518490",
+"name": "New Rochelle",
+"lat": 40.8933,
+"lon": -73.7817
+},
+{
+"id": "8518526",
+"name": "Throgs Neck, Fort Schuyler",
+"lat": 40.805,
+"lon": -73.795
+},
+{
+"id": "8518621",
+"name": "Hunts Point",
+"lat": 40.8,
+"lon": -73.8733
+},
+{
+"id": "8518635",
+"name": "North Brother Island",
+"lat": 40.7983,
+"lon": -73.8983
+},
+{
+"id": "8518639",
+"name": "Port Morris (Stony Point)",
+"lat": 40.8017,
+"lon": -73.9067
+},
+{
+"id": "8518643",
+"name": "Harlem River, Randalls Island",
+"lat": 40.8,
+"lon": -73.9283
+},
+{
+"id": "8518668",
+"name": "Horns Hook, East 90th Street",
+"lat": 40.7767,
+"lon": -73.9417
+},
+{
+"id": "8518687",
+"name": "Queensboro Bridge",
+"lat": 40.7583,
+"lon": -73.9583
+},
+{
+"id": "8518695",
+"name": "East 41st Street, New York City",
+"lat": 40.7467,
+"lon": -73.9683
+},
+{
+"id": "8518699",
+"name": "Williamsburg Bridge",
+"lat": 40.7117,
+"lon": -73.9683
+},
+{
+"id": "8518750",
+"name": "NEW YORK (The Battery)",
+"lat": 40.70055,
+"lon": -74.01417
+},
+{
+"id": "8518902",
+"name": "Dyckman Street, Ferry Slip",
+"lat": 40.8683,
+"lon": -73.9333
+},
+{
+"id": "8518903",
+"name": "Spuyten Duyvil Creek ent., N.Y.",
+"lat": 40.8783,
+"lon": -73.925
+},
+{
+"id": "8518905",
+"name": "Riverdale, N.Y.",
+"lat": 40.9033,
+"lon": -73.9167
+},
+{
+"id": "8519050",
+"name": "USCG Station NY",
+"lat": 40.612,
+"lon": -74.05986
+},
+{
+"id": "8519112",
+"name": "St. George, Staten Island",
+"lat": 40.6433,
+"lon": -74.0733
+},
+{
+"id": "8519200",
+"name": "Port Ivory, Howland Hook, N.Y.",
+"lat": 40.645,
+"lon": -74.18
+},
+{
+"id": "8519436",
+"name": "Great Kills Harbor",
+"lat": 40.5433,
+"lon": -74.14
+},
+{
+"id": "8519483",
+"name": "Bayonne Bridge, Bergen Point",
+"lat": 40.63911,
+"lon": -74.14631
+},
+{
+"id": "8519726",
+"name": "Princes Bay",
+"lat": 40.5117,
+"lon": -74.2
+},
+{
+"id": "8519789",
+"name": "Rossville, N.Y.",
+"lat": 40.5567,
+"lon": -74.2233
+},
+{
+"id": "8530095",
+"name": "Alpine, N.J.",
+"lat": 40.945,
+"lon": -73.9183
+},
+{
+"id": "8530186",
+"name": "New Millford",
+"lat": 40.935,
+"lon": -74.03
+},
+{
+"id": "8530278",
+"name": "Hackensack",
+"lat": 40.88,
+"lon": -74.04
+},
+{
+"id": "8530398",
+"name": "Ridgefield Park",
+"lat": 40.85,
+"lon": -74.03
+},
+{
+"id": "8530403",
+"name": "East Rutherford",
+"lat": 40.8467,
+"lon": -74.12
+},
+{
+"id": "8530505",
+"name": "Edgewater, N.J.",
+"lat": 40.8133,
+"lon": -73.9783
+},
+{
+"id": "8530528",
+"name": "Carlstadt, Garretts Reach",
+"lat": 40.8067,
+"lon": -74.06
+},
+{
+"id": "8530531",
+"name": "North Secaucus, Garretts Reach",
+"lat": 40.805,
+"lon": -74.0533
+},
+{
+"id": "8530586",
+"name": "Fish Creek, Berrys Creek",
+"lat": 40.7933,
+"lon": -74.0917
+},
+{
+"id": "8530591",
+"name": "Belleville",
+"lat": 40.7867,
+"lon": -74.1467
+},
+{
+"id": "8530645",
+"name": "Weehawken, Union City, N.J.",
+"lat": 40.765,
+"lon": -74.0183
+},
+{
+"id": "8530696",
+"name": "Amtrak RR. swing bridge",
+"lat": 40.7517,
+"lon": -74.0967
+},
+{
+"id": "8530743",
+"name": "Point No Point",
+"lat": 40.7317,
+"lon": -74.1167
+},
+{
+"id": "8530772",
+"name": "Kearny Point",
+"lat": 40.7283,
+"lon": -74.1033
+},
+{
+"id": "8530882",
+"name": "Port Elizabeth",
+"lat": 40.6733,
+"lon": -74.14
+},
+{
+"id": "8530884",
+"name": "Port Newark Terminal",
+"lat": 40.69,
+"lon": -74.1333
+},
+{
+"id": "8530985",
+"name": "Constable Hook",
+"lat": 40.655,
+"lon": -74.085
+},
+{
+"id": "8531077",
+"name": "Rahway River, RR. Bridge",
+"lat": 40.5983,
+"lon": -74.2317
+},
+{
+"id": "8531095",
+"name": "Carteret",
+"lat": 40.5867,
+"lon": -74.21
+},
+{
+"id": "8531142",
+"name": "Port Reading, Arthur Kill",
+"lat": 40.555,
+"lon": -74.245
+},
+{
+"id": "8531156",
+"name": "Woodbridge Creek, 0.8 n.mi. above entrance",
+"lat": 40.545,
+"lon": -74.265
+},
+{
+"id": "8531223",
+"name": "Cheesequake Creek, Garden State Parkway",
+"lat": 40.4533,
+"lon": -74.2733
+},
+{
+"id": "8531232",
+"name": "South Amboy",
+"lat": 40.4917,
+"lon": -74.2817
+},
+{
+"id": "8531680",
+"name": "Sandy Hook, Fort Hancock",
+"lat": 40.4669,
+"lon": -74.0094
+},
+{
+"id": "TEC1645",
+"name": "Chelsea",
+"lat": 40.6,
+"lon": -74.2
+}
+]

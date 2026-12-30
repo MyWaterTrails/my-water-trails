@@ -72,6 +72,9 @@ jobs:
       - name: NWS answers with errors, then comes back
         run: python tests/nws_retry_test.py
 
+      - name: A missing value never reads as zero, nor as another water's
+        run: python tests/missing_values_test.py
+
       - name: Rain Now cases
         run: python tests/rain_now_test.py
 
