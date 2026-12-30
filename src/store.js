@@ -10,6 +10,7 @@ import { NEAR_MI, fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
+import { sameWater } from './water.js';
 import { HARBOR, SKIPPED, refOfPlace, nearestStation, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
@@ -550,15 +551,17 @@ setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale()
 setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }, 2 * 60e3);
 
 // ---------- area reading ----------
-/** Nearest current stations to p within maxNm, nearest first. */
-export const stationsNear = (p, maxNm = 1.2) => (S.cst || []).map((s) => ({ s, d: nm(p, s) })).filter((x) => x.d <= maxNm).sort((a, b) => a.d - b.d);
+/** Current stations on the same water as p, nearest first: never one across land, such as a Hudson station for the Harlem River (MWT-042).
+ *  One that NOAA lists as weak and variable counts too: where it is the nearest, there is no prediction, and a farther one never stands in. */
+export const stationsNear = (p) => sameWater(S.cst, p);
 export const nearestTide = (p) => (S.tst || []).map((s) => ({ s, d: nm(p, s) })).sort((a, b) => a.d - b.d)[0] || null;
-/** The station whose events drive the Slack chip and tidal charts for the current location. */
-export function primaryStation(p = loc()) {
+/** The station whose events drive the Slack chip and tidal charts for the current location, and its distance: the nearest on the same water,
+ *  as the arrow on the map beside it (owner, Dec 29: "Launches pull data from the nearest data station or defined area"). */
+export function stationFor(p = loc()) {
   if (p === HARBOR) return null;
-  if (p.kind === 'station') return (S.cst || []).find((s) => s.id === p.id) || null;
-  const near = stationsNear(p, 1.5);
-  return (near.find((x) => x.s.type === 'H') || near[0] || {}).s || null;
+  if (p.kind === 'station') { const s = (S.cst || []).find((x) => x.id === p.id); return s ? { s, d: 0 } : null; }
+  return stationsNear(p)[0] || null;
 }
+export const primaryStation = (p = loc()) => stationFor(p)?.s || null;
 export const DAYS_WEATHER = 7, DAYS_TIDE = 365; // tides and currents 12 months ahead (decision, Dec 18)
 export const tidalOnly = () => S.day >= DAYS_WEATHER;

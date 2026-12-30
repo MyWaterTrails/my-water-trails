@@ -22,11 +22,17 @@ async function api(p) {
 
 /** Every NOAA current prediction station in the harbor box, one entry per station (shallowest bin), as the earlier
  *  Explorer did. No filter on NOAA's type code: v14 kept only "H" and "S" and lost stations NOAA codes otherwise.
- *  Stations within about half a nautical mile of a kept one are dropped, harmonic stations first.
+ *  Stations within 0.2 nautical miles of a kept one are dropped, harmonic stations first. It was 0.55, which left out stations
+ *  in another channel, such as the one east of Roosevelt Island and the south end of the Harlem River (MWT-042, Dec 29).
  *  stationTypes records what NOAA sent, for the diagnostics page. */
 export let stationTypes = {};
+export function keepApart(list) {
+  const d = [];
+  for (const s of [...list].sort((a, b) => (a.type === 'H' ? 0 : 1) - (b.type === 'H' ? 0 : 1))) if (!d.some((k) => nm(k, s) < 0.2)) d.push(s);
+  return d;
+}
 export async function currentStations() {
-  const c = lsGet('mwt14-cst4', null);
+  const c = lsGet('mwt14-cst5', null);
   if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {}, types = {};
@@ -37,11 +43,9 @@ export async function currentStations() {
     if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
   }
   for (const s of Object.values(byId)) types[s.type ?? 'none'] = (types[s.type ?? 'none'] || 0) + 1;
-  const all = Object.values(byId).sort((a, b) => (a.type === 'H' ? 0 : 1) - (b.type === 'H' ? 0 : 1));
-  const d = [];
-  for (const s of all) if (!d.some((k) => nm(k, s) < 0.55)) d.push(s);
+  const d = keepApart(Object.values(byId));
   types.kept = d.length; stationTypes = types;
-  lsSet('mwt14-cst4', { at: Date.now(), d, types });
+  lsSet('mwt14-cst5', { at: Date.now(), d, types });
   return d;
 }
 

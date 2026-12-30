@@ -1,6 +1,7 @@
 // Where current arrows may stand (owner, Dec 27: one arrow stood on land at Hoboken). Made by tests/arrow_survey.py, which looked at
 // every NOAA current station and every harbor model cell on the real map, at zoom 14, in Standard and in Nautical Chart.
 // Only the place an arrow is drawn comes from here. Speeds, directions and names stay NOAA's, for NOAA's own position.
+import { nm } from '../util.js';
 
 /** The harbor model grid this list was made for. On any other grid the list says nothing, and the map's own water check decides. */
 const GRID = { nx: 160, ny: 138, ox: -74.34327697753906, oy: 40.41712951660156, dx: 0.00354766845703125, dy: 0.003543853759765625 };
@@ -17,7 +18,7 @@ const SPOTS = {
   ACT3491: [-73.93411, 40.82869], // Macombs Dam Bridge: 87 m
   ACT3496: [-73.9308, 40.8417], // High Bridge: 76 m
   ACT3506: [-73.9117, 40.87398], // Broadway Bridge: 76 m
-  ACT3596: [-73.81601, 40.58193], // Beach Channel (bridge): 163 m
+  ACT3596: [-73.8206, 40.5905], // Beach Channel (bridge): 860 m, set by hand. NOAA's rounded position is on the ocean beach; the channel is on the bay side, at the Cross Bay Bridge
   ACT3656: [-73.96954, 40.80866], // Grants Tomb: 174 m
   ACT3676: [-73.91314, 40.90827], // Mount St. Vincent College, SW of: 456 m
   ACT3956: [-74.12496, 40.64064], // Bergen Point, East Reach: 43 m
@@ -37,3 +38,8 @@ export function cellsOnLand(g) {
 }
 /** Where a station's arrow belongs: its checked spot on the water, or NOAA's position when that is on open water. */
 export const spotOf = (s) => SPOTS[s.id] || [s.lon, s.lat];
+
+/** Islands too small for the street map to draw zoomed out, next to a station: middle, and how far to stay off it in nautical miles. An
+ *  arrow given a little room from the shore must not land on one (Hell Gate's did, on the chart at zoom 10.4, Dec 29). */
+const ISLETS = [{ lat: 40.7804, lon: -73.9389, off: 0.07 }]; // Mill Rock
+export const onIslet = (p) => ISLETS.some((i) => nm(i, p) < i.off);

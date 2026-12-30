@@ -7,7 +7,7 @@ import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
 import { isPicked } from '../places.js';
-import { cellsOnLand, spotOf } from '../data/arrowSpots.js';
+import { cellsOnLand, spotOf, onIslet } from '../data/arrowSpots.js';
 import { showChart } from './hybrid.js';
 import { planSpeeds, reach, badgeAt, SMALL } from './speeds.js';
 
@@ -341,7 +341,7 @@ export function renderMap() {
     // classList, never className: MapLibre's own marker classes position the element (replacing them stacked every
     // arrow after the first off screen, the cause of "only one arrow")
     el.classList.toggle('sel', !!(sel && sel.kind === 'station' && sel.id === s.id));
-    el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.peak = peakOf(p.events); el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
+    el.dataset.id = s.id; el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.peak = peakOf(p.events); el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
     el.setAttribute('aria-label', label);
   }
   drop(markers.cur, keepC);
@@ -731,10 +731,12 @@ function waterProbe() {
     memo.set(k, r); return r;
   };
   // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
-  probe.sure = (x, y) => { try { return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
+  probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng })) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
+  // a first look in the picture alone: whether these points can be open water at all. It costs nothing, and in a narrow channel it settles most of them
+  probe.might = (pts, x, y) => !mask || pts.every(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 2 || b < 2 || a > W - 2 || b > H - 2 || mask(a, b); });
   return probeMemo = probe;
 }
-const clearPts = (probe, pts, x, y) => pts.every(([dx, dy]) => probe(x + dx, y + dy) !== false);
+const clearPts = (probe, pts, x, y) => (!probe.might || probe.might(pts, x, y)) && pts.every(([dx, dy]) => probe(x + dx, y + dy) !== false);
 /** The arrow as drawn, as a disc since it rotates, with a margin of clear water. */
 function arrowPts(s, margin) {
   const rad = s * 0.42 + margin, out = [[0, 0]];
@@ -779,7 +781,7 @@ function spot(probe, q, size, maxPx, free) {
       const n = Math.max(16, Math.round(r / 2));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * 2 * Math.PI, c = { x: home.x + r * Math.cos(a), y: home.y + r * Math.sin(a) };
-        if (probe(c.x, c.y) === true && (!probe.sure || probe.sure(c.x, c.y)) && clearPts(probe, pts, c.x, c.y) && free(c.x, c.y) && overWater(probe, home, c)) return { pt: c, tier: margin ? 0 : 1 };
+        if (clearPts(probe, pts, c.x, c.y) && probe(c.x, c.y) === true && free(c.x, c.y) && overWater(probe, home, c) && (!probe.sure || probe.sure(c.x, c.y))) return { pt: c, tier: margin ? 0 : 1 };
       }
     }
   }

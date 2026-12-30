@@ -1,5 +1,6 @@
 // NOAA harbor current model (NYOFS), surface cells about 300 x 392 m at 4.5 m depth, hourly frames.
 // Extracted by the GitHub Action on the model-data branch (tools/model/nyofs_extract.py). Forecast · Area.
+import { overWater } from '../water.js';
 import { getJSON, kept, nm } from '../util.js';
 
 export const MODEL_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails-data/model-data/nyofs.json';
@@ -36,9 +37,9 @@ export function cellsNear(M, p, maxNm = 0.4) {
   return out.sort((a, b) => a.d - b.d);
 }
 
-/** Vector-average of model cells near p at time T (an area reading). */
+/** Vector-average of model cells near p at time T (an area reading), on the same water as p only, never across land (MWT-042). */
 export function modelArea(M, p, T, maxNm = 0.4) {
-  const near = cellsNear(M, p, maxNm).slice(0, 9);
+  const to = overWater(p, 2.5), near = cellsNear(M, p, maxNm).filter((c) => to(M.cells[c.i]) !== null && to(M.cells[c.i]) <= 2 * maxNm).slice(0, 9);
   if (!near.length) return null;
   let u = 0, v = 0, n = 0;
   for (const c of near) { const m = modelAt(M, c.i, T); if (!m) continue; const r = (m.dir * Math.PI) / 180; u += m.kt * Math.sin(r); v += m.kt * Math.cos(r); n++; }
