@@ -2,7 +2,7 @@
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wxGone, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, wxFor, wxGone, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -115,7 +115,7 @@ function tidalHTML(p, st, nt) {
 }
 /** Station lines: shown under Data & sources (decision, Dec 16), not under each chart. */
 function stationLines(p, st, nt) {
-  const curSrc = st ? `NOAA ${esc(shortName(st.name))} (${st.id})${nm(p, st) > 0.05 ? ' · ' + fmtDist(nm(p, st)) : ''} · Predicted · Point${st.type === 'S' ? ' · event times only' : ''}` : 'No NOAA current station nearby';
+  const curSrc = st ? `NOAA ${esc(shortName(st.name))} (${st.id})${stationFor(p).d > 0.05 ? ' · ' + fmtDist(stationFor(p).d) : ''} · Predicted · Point${st.type === 'S' ? ' · event times only' : ''}` : 'No NOAA current station nearby';
   const tideSrc = nt ? `NOAA ${esc(shortName(nt.s.name))} (${nt.s.id})${nt.d > 0.05 ? ' · ' + fmtDist(nt.d) : ''} · Predicted · Point · MLLW` : 'No NOAA tide station nearby';
   return { curSrc, tideSrc };
 }
@@ -127,7 +127,7 @@ function curSourceNote(p, st) {
   const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
   if (k !== 'model') return '';
   // below the chart or list, like every note (decision, Dec 19)
-  return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current in the summary is the NOAA harbor model at this point, so the two can differ.</p>`;
+  return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(stationFor(p).d)} away. The current in the summary is the NOAA harbor model at this point, so the two can differ.</p>`;
 }
 function tidalBody(p, st, nt, seg) {
   if (S.tideView === 'list') return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;

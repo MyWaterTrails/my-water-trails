@@ -129,13 +129,16 @@ async def main():
             print(f'  {s["name"]} {s["id"]}, day {d}, UTC'); print('    app :', show(await pg.evaluate("i=>(window.__mwt.S.cev[i]||[]).map(e=>[e.t,e.ty,Math.abs(e.v??0)])", s['id'])))
             for who, pub in (('NOAA', pubs[(s['id'], d if d > 4 else 'row')]), ('again', published(s, t0, 1 if d > 4 else 6)), ('again', published(s, t0, 2))): print(f'    {who}:', show([(x, k, v) for x, k, v, _ in pub[0]]) if pub else 'no reply')
         # the other way round: an area first looked at on a later date, then Today again
-        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-74.0, 40.70], 13, 5000); await pick(pg, 3); await jump(pg, [-73.99, 40.70], 10, 45000)
+        # by now this test has asked NOAA for some thousands of replies, and NOAA then answers it nothing for a while (Dec 29, with 140 stations): a pause
+        # first, and as long as the app itself goes on asking (after 8 seconds, 45 seconds and 3 minutes). The reasons are printed
+        await asyncio.sleep(90); pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-74.0, 40.70], 13, 5000); await pick(pg, 3); await jump(pg, [-73.99, 40.70], 10, 45000)
         c3 = (await pg.evaluate(COUNT))['st']; _, c0, sec = await pick(pg, 0)
-        for k in range(12):  # NOAA now and then answers nothing for some seconds: the arrows then come late, and a fault is that they never come
-            if c0 >= c3: break
+        for k in range(50):  # NOAA now and then answers nothing for some seconds: the arrows then come late, and a fault is that they never come
+            if c0 >= c3 > 5: break
+            if k % 10 == 0: print('  waiting:', c0, 'of', c3, await pg.evaluate("()=>{const o={};for(const v of Object.values(window.__mwt.S.cfail))o[v]=(o[v]||0)+1;return o}"))
             await pg.wait_for_timeout(5000); c0, sec = (await pg.evaluate(COUNT))['st'], sec + 5
         print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
-        if c0 < c3: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
+        if c0 < c3 or c3 < 6: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
         await b.close()
     print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print(f'{len(late)} were waiting for NOAA and came right by themselves', *late, sep='\n    '); print('page errors:', errs or 'none')
     sys.exit(1 if wrong or errs or lost or len(every) < 40 or n < 1500 else 0)

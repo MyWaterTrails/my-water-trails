@@ -1,15 +1,15 @@
 // Area readings for the inspected location at time T. Each value carries how it was produced (Actual, Predicted,
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
-import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, wxGone, goneToday, noPredictions, dayStart } from './store.js';
+import { S, loc, pred, tidePred, stationFor, nearestTide, wxFor, wxGone, goneToday, noPredictions, dayStart } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
 import { nm, fmtDist, floorHour, HOUR } from './util.js';
 
 export function currentReading(T, p = loc()) {
-  const st = primaryStation(p), pr = st && pred(st);
+  const near = stationFor(p), st = near && near.s, pr = st && pred(st);
   const c = st && pr ? currentAt(st, pr, T) : null;
-  const d = st ? nm(p, st) : null;
+  const d = near ? near.d : null;
   const m = S.model ? modelArea(S.model, p, T, 0.4) : null;
   const stationLine = st && { kind: 'station', st, d, label: `Predicted · Point · NOAA ${st.name} (${st.id})${d > 0.05 ? ', ' + fmtDist(d) : ''}`, eventOnly: st.type === 'S' };
   const modelLine = m && { kind: 'model', label: `Forecast · Area · NOAA harbor model, ${m.cells} cells within 0.4 nmi`, m };
