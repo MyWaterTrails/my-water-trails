@@ -84,3 +84,5 @@ export function sameWater(stations, p, maxNm = 2.5) {
   const to = overWater(p, maxNm);
   return near.map((s) => { const [lon, lat] = spotOf(s); return { s, d: to({ lat, lon }) }; }).filter((x) => x.d !== null).sort((a, b) => a.d - b.d);
 }
+/** Whether p is on water that is known to lead to the harbor or the Sound. */
+export const onWater = (p) => overWater(p, 1)(p) !== null;

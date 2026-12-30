@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, ensureMarine, marineFor, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
@@ -29,7 +29,7 @@ const actions = {
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
   expandTo(k) { if (k === 'wind' || k === 'weather') set({ atmoTab: k, weatherView: 'charts' }); else set({ tideView: 'charts' }); set({ sheet: 'expanded' }); setTimeout(() => { renderExpanded(true); scrollToSection(k); }, 60); },
-  choosePlace: () => openSearch(), locate: (busy) => locateHere(busy), marineInfo, openNotices: () => go('notifications-marine'), sectionInfo: (k) => sectionInfo(k), openGlossary: () => openGlossary(),
+  choosePlace: () => openSearch(), locate: (busy) => locateHere(busy), marineInfo, openNotices: () => go('notifications-marine'), sectionInfo: (k) => sectionInfo(k), refreshBtn: (...a) => refreshBtn(...a), refreshFailed: (w) => refreshFailed(w), openGlossary: () => openGlossary(),
 };
 const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? 'partial' : S.sheet));
 
@@ -228,7 +228,13 @@ function notificationsHTML(marineOnly = false) {
     ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length, src) : ''}
     ${list === false || (list == null && S.nwsAsk) ? `<div class="notice"><p>NWS alerts could not be loaded.</p>${nwsBtn()}${nwsFailed()}</div>` : list == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
     ${coastGuardHTML(noticesPlace())}
-    ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
+    ${marineForecastHTML(marineOnly ? loc() : bellPlace())}`;
+}
+/** NWS's own marine forecast for the water the page is about, or nothing where no marine zone covers it: never New York Harbor's for other water (Dec 30). */
+function marineForecastHTML(p) {
+  const mz = p === HARBOR ? { zone: { id: 'ANZ338' }, fc: S.zone } : marineFor(p), f = mz?.fc?.periods; if (mz === undefined) ensureMarine(p);
+  if (!f || !f.length) return '';
+  return `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · ${esc(mz.zone.id === 'ANZ338' ? 'New York Harbor' : mz.zone.name)} (${esc(mz.zone.id)})</h2>${f.slice(0, 3).map((x) => `<div class="notice"><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div>`).join('')}`;
 }
 
 // ---------- map controls ----------

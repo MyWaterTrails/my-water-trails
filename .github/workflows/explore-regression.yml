@@ -74,6 +74,8 @@ jobs:
 
       - name: A missing value never reads as zero, nor as another water's
         run: python tests/missing_values_test.py
+      - name: Nothing local to show, and why
+        run: python tests/nothing_local_test.py
 
       - name: Rain Now cases
         run: python tests/rain_now_test.py
