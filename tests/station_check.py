@@ -5,8 +5,10 @@ NOAA gives speed and direction at its main (harmonic) stations for any minute. T
 against NOAA's own value for that very minute: near a Slack the direction turns 20 degrees in 3 minutes, and the closest of the
 6-minute rows is then not the value for the time shown (Hell Gate, Dec 28, 1:15 PM). At the others it publishes only Slack and Max,
 so this script works out the time between them itself, by NOAA's Table 3 method, from its own request. Any difference fails.
+Where NOAA does not answer, a reading is NOT CHECKED: neither right nor wrong. It is asked for again first, and named in the run's summary. A main station is
+never held against a speed worked out between Slack and Max: its real curve is no sine, so that differs by tenths of a knot from NOAA's own (Dec 30).
 Usage: python3 tests/station_check.py   (needs network)"""
-import asyncio, base64, datetime as dt, json, math, pathlib, sys, time, urllib.parse, urllib.request
+import asyncio, base64, datetime as dt, json, math, os, pathlib, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 from live import open_app
 
@@ -54,6 +56,29 @@ def noaa_events(s, t0):
     cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
     if not isinstance(cp, list): return None
     return sorted((int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000), e['Type'].lower(), abs(float(e['Velocity_Major'])), e['meanFloodDir'] if e['Type'].lower() == 'flood' else e['meanEbbDir']) for e in cp)
+
+class Answers:
+    """What NOAA answered the app itself, from the browser's own traffic. The app's word that a request failed is not enough to call a reading not checked."""
+    def __init__(self, pg):
+        self.bad = {}; self.tasks = set()
+        sid = lambda u: (urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('station') or [None])[0] if 'datagetter' in u and 'currents_predictions' in u else None
+        async def look(r, i, at):
+            try: cp = ((await r.json()).get('current_predictions') or {}).get('cp') if r.status < 400 else None
+            except Exception: cp = None
+            if not cp: self.bad.setdefault(i, []).append(at)
+        def answer(r):
+            if i := sid(r.url): t = asyncio.ensure_future(look(r, i, time.time())); self.tasks.add(t); t.add_done_callback(self.tasks.discard)
+        pg.on('response', answer); pg.on('requestfailed', lambda q: (i := sid(q.url)) and self.bad.setdefault(i, []).append(time.time()))
+    def missing(self, i, since): return any(t >= since for t in self.bad.get(i, []))
+
+# stations whose answers for the shown day the app does not have
+ERROR = "()=>{const M=window.__mwt,f=M.dayStart(M.S.day);return M.S.cst.filter(s=>['error','loading'].includes(M.S.dload['c'+s.id+'|'+f])).map(s=>s.id)}"
+
+def summary(title, lines):
+    """Says in the run's own summary what could not be checked, so a run that passed never reads as if everything was compared."""
+    if not lines: return
+    print(f'::warning title={title}::{len(lines)} not checked because NOAA did not answer. They are named in the summary.')
+    if f := os.environ.get('GITHUB_STEP_SUMMARY'): open(f, 'a').write(f'### {title}: not checked, because NOAA did not answer\n\n' + ''.join(f'- {x}\n' for x in lines[:80]) + '\n')
 
 def between(ev, t):
     """Speed and direction at t between a Slack and a Max (sine curve), 'slack' within 7.5 minutes of one, None if NOAA gives no basis."""
@@ -105,7 +130,7 @@ async def main():
     errs, unsaid = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); got = Answers(pg); begun, silent = time.time(), {}
         await open_app(pg, 12000)
         async def jump(c, z, ms):
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
@@ -139,6 +164,7 @@ async def main():
                 if still >= 4 and not await pg.evaluate("Object.values(window.__mwt.S.dload).includes('loading')"): break
             print(f'ARROWS {k}: {count}')
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
+            silent[k] = {i for i in await pg.evaluate(ERROR) if got.missing(i, begun)}  # NOAA did not answer the app for these, and the app says so
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):
             await jump([-73.97, 40.72], z, 4000); d = sorted(r['movedM'] for r in await pg.evaluate(READ) if r['on']); far[z] = d
@@ -149,15 +175,20 @@ async def main():
             moved[i] = next((r for r in await pg.evaluate(READ) if r['id'] == i), None)
         await b.close()
     M = get(MODEL); M['raw'] = [base64.b64decode(x) for x in M['frames']]
-    n = slacks = none = 0; dv, dd = [], []; wrong = unsaid
+    n = slacks = none = 0; dv, dd = [], []; wrong = unsaid; unchecked = []; first = min(times.values()); refs = {i: noaa(st[i], first) for i in seen}
+    for wait in (30, 60):  # a main station always has NOAA's own speeds, so none means no answer: asked again
+        gone = [i for i in seen if st[i]['type'] == 'H' and not refs[i]]
+        if not gone: break
+        print(f'NOAA did not answer this test for {len(gone)} main stations, asked again after {wait} s:', gone); time.sleep(wait); refs.update({i: noaa(st[i], first) for i in gone})
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
-        s = st[i]; ref = noaa(s, min(times.values())); hevs = noaa_events(s, min(times.values())); evs = None if ref else hevs; row = []
+        s = st[i]; ref = refs[i]; hevs = noaa_events(s, first) or noaa_events(s, first); evs = None if ref or s['type'] == 'H' else hevs; row = []
         for k, t in times.items():
             r = rec.get(k); a = None if not r else (0.0 if r.get('shape') == 'bar' else float(r['text'].replace('<', '').split()[0]), r.get('dir'), r.get('shape'))
             o = None
             if ref: j = min(ref, key=lambda x: abs(x - t)); o = ref[j] if abs(j - t) <= 30000 else None
             m = model(M, s, t); row.append(f'{k}: app {a and (a[0], a[1])} NOAA {o} model {m}')
             if a and a[2] != 'bar' and not turn(r['turn'], a[1]) <= 0.5: wrong.append(f"{s['name']} {k}: drawn at {r['turn']} degrees, label says {a[1]}")
+            if not a and i in silent.get(k, ()): unchecked.append(f"{s['name']} {k}: NOAA did not answer the app, which says that a station didn't load"); continue
             if not a and ref: wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")
             if a and not ref and evs: o = between(evs, t)
             if ref and a and a[2] == 'bar':  # within 7.5 minutes of a published Slack the app says Slack, if NOAA's flow at the Slack itself is a quarter knot or less
@@ -168,12 +199,14 @@ async def main():
             elif a and o:
                 n += 1; bar = a[2] == 'bar'
                 if (bar and o[0] > 0.3) or (not bar and (abs(a[0] - o[0]) > 0.1 or (o[0] >= 0.3 and turn(a[1], o[1]) > 5))): wrong.append(f"{s['name']} {k}: app {'Slack' if bar else a[:2]}, NOAA {o}")
+            elif a and (not ref and s['type'] == 'H' or hevs is None): unchecked.append(f"{s['name']} {k}: NOAA did not answer this test")
             elif a: none += 1; print(f"NOT COMPARED {s['name']} ({i}, {s['type']}) {k}: NOAA gave this test {'no list' if hevs is None else 'nothing near this time'}")
             if not ref: o = None
             if o and m and o[0] >= 0.5: dv.append(m[0] - o[0]); dd.append(turn(m[1], o[1]))
         q = moved.get(i) or {}
         print(f"STATION {i} | {s['name']} | {s['type']} | {s['lat']:.4f},{s['lon']:.4f} | drawn {q.get('movedM')} m from NOAA's position at zoom 13.6 | " + ' | '.join(row))
-    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {slacks} are a published Slack. {none} could not be compared.'); print('\n'.join('  DIFFERS ' + x for x in wrong))
+    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ. {slacks} are a published Slack. {none} have no published basis. {len(unchecked)} NOT CHECKED, because NOAA did not answer.'); print('\n'.join('  DIFFERS ' + x for x in wrong)); print('\n'.join('  NOT CHECKED ' + x for x in unchecked)); summary('Station arrows beside NOAA', unchecked)
+    if n < 100: print(f'TOO LITTLE CHECKED: only {n} readings could be compared, so this run says nothing about the app')
     if dv: dv.sort(); dd.sort(); print(f'MODEL beside stations (NOAA 0.5 kt and over, {len(dv)} readings): middle speed difference {dv[len(dv) // 2]:+.2f} kt, middle direction difference {dd[len(dd) // 2]:.0f} degrees, {sum(x > 45 for x in dd)} over 45 degrees')
     print('page errors:', errs or 'none'); sys.exit(1 if errs or wrong or n < 100 else 0)
 
