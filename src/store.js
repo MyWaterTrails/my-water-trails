@@ -10,7 +10,7 @@ import { NEAR_MI, covered, fetchNotices, readFile, sortNotices } from './data/us
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { sameWater, nearestByWater, onWater } from './water.js';
+import { sameWater, nearestByWater, onWater, marineZoneOf } from './water.js';
 import { HARBOR, SKIPPED, refOfPlace, nearestStation, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves, whyNoWaves as whyNone } from './data/waves.js';
 
@@ -59,7 +59,7 @@ export const S = {
   wx: {}, waves: {}, waveWhy: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, waterE: null, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
-  cg: lsGet('mwt14-cg3', null),
+  cg: lsGet('mwt14-cg4', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
@@ -277,20 +277,30 @@ export const whyNoWaves = (p) => S.waveWhy[p.lat.toFixed(3) + ',' + p.lon.toFixe
 export function retryWaves(p, model = true) { S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; return ensureWaves(p, model); }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 
-/** The NWS marine forecast for the zone that covers a place: {zone:{id,name}, fc:{updated, periods}}, or {zone:null}
- *  where no marine zone covers the water, or null if NWS could not be reached. */
+/** The marine forecast at a place is that of the NWS marine zone nearest over its water, up to 5 miles (statute, as for the notices on the same screen):
+ *  NWS has no zone on the rivers. Up to there it is clear which zone is meant; farther out two can be almost as near (owner, Dec 30). A choice, not a limit
+ *  of NWS's. Up to IN_ZONE_NM the water counts as in the zone: a launch stands on the shore, and NWS draws the shore its own way. Outside the water map
+ *  only the zone NWS names for the point counts. {zone:{id, name, dist}, fc:{updated, periods}}, {zone:null}, or null if NWS could not be reached. */
+const ZONE_NM = NEAR_MI / miles(1), IN_ZONE_NM = 0.5;
 export async function ensureMarine(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   if ((k in S.mz && Date.now() - (S.mzAt[k] || 0) < FRESH) || pending.has('m' + k)) return; pending.add('m' + k);
   try {
     const zone = await nws.coastalZoneAt(p.lat, p.lon);
     S.mzone[k] = zone; emit(); // which zone it is counts for the alerts, also when the forecast itself does not come
-    S.mz[k] = zone ? { zone, fc: await nws.marineZone(zone.id) } : { zone: null }; S.mzAt[k] = Date.now();
-  } catch (e) { if (S.mz[k]) S.mzAt[k] = Date.now() - FRESH + 5 * 60e3; else { S.mz[k] = null; S.mzAt[k] = Date.now(); } }
+    const by = marineZoneOf(p, ZONE_NM), of = by === undefined ? zone : by;
+    S.mz[k] = of ? { zone: of, fc: await nws.marineZone(of.id) } : { zone: null }; S.mzAt[k] = Date.now();
+  } catch (e) { if (S.mz[k]) S.mzAt[k] = Date.now() - FRESH + 5 * 60e3; else { S.mz[k] = null; S.mzAt[k] = Date.now() - FRESH + 5 * 60e3; } }
   pending.delete('m' + k);
   emit();
 }
 export const marineFor = (p) => S.mz[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
+/** How far off the zone is, in statute miles, where the water is not in it; else null. */
+export const zoneAway = (z) => (z && z.dist > IN_ZONE_NM ? miles(z.dist) : null);
+/** Only a forecast for the zone the water is in: its waves are never shown as the waves on a river. */
+export const marineHere = (p) => { const m = marineFor(p); return m && zoneAway(m.zone) !== null ? { zone: null } : m; };
+/** Why a place has no marine forecast: 'far', or 'none' for water that leads to no zone. */
+export const whyNoMarine = (p) => (onWater(p) ? 'far' : 'none');
 /** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
 export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
@@ -414,6 +424,11 @@ export function waterAlerts(p, now = Date.now()) {
   const had = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null }, src = w.lost ? { ...had, at: null, missed: true } : had;
   return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at, lost: w.lost };
 }
+/** The NWS zones a list of alerts is about: those of the water at a place, or without one the bell's. Empty while that is not known. */
+export function zonesInView(p) {
+  if (p && p !== HARBOR) return waterAsk(p)?.codes || new Set();
+  const r = bellPlace(); return r === HARBOR || p ? nws.NYC_CODES : new Set(zonesOf(r));
+}
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
  *  they are there, or still loading. */
 export const alertsOut = (now = Date.now()) => (S.alerts === false ? 'none' : alertsGap(now));
@@ -426,7 +441,7 @@ export async function loadCoastGuard() {
   try {
     const next = readFile(await fetchNotices(), S.cg || null); cgOk = true;
     // an older copy from a cache never replaces a newer list
-    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg3', next); }
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg4', next); }
   } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
   emit();
 }

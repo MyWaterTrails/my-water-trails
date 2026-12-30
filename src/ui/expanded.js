@@ -2,7 +2,7 @@
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, marineHere, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -117,7 +117,7 @@ export function renderExpanded(force) {
   if (S.sheet !== 'expanded' && innerWidth < 900) return;
   const p = loc(), st = primaryStation(p), nt = nearestTide(p), w = wxFor(p), wv = wavesFor(p);
   if (wv === undefined) ensureWaves(p);
-  const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
+  const mz = marineHere(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
   const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.waterE ? S.waterE.t : S.waterE === false, S.tempObs ? S.tempObs.rows.length : 0, S.day === 0 && S.windObs ? S.windObs.id + S.windObs.latest?.t : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
@@ -673,7 +673,7 @@ function sourcesHTML(p, st, nt, w, wv) {
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
     li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
-  const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
+  const mz = marineHere(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz && mz.zone) li.push(`Waves here: NWS Coastal Waters Forecast for ${esc(mz.zone.name)} (${esc(mz.zone.id)}), issued ${timeLabel(Date.parse(mz.fc.updated))}, written by the NWS office in Upton, NY. One range covers the whole zone. Period and energy come from the forecast's wave detail when it gives one.`);
   else if (mz && !mz.zone) li.push(`Waves here: no NWS marine zone covers the water at ${esc(p.name)}.`);
   const wh = wavesFor(p);
@@ -882,8 +882,8 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }
   const swc = $('#g-swell');
-  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineFor(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); }));
-  if (swc) swc.querySelectorAll('[data-swtab]').forEach((btn) => (btn.onclick = () => { if (swellTab === btn.dataset.swtab) return; swellTab = btn.dataset.swtab; swellSel = null; swellScroll = null; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineFor(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); swc.querySelector(`[data-swtab="${swellTab}"]`)?.focus(); }));
+  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineHere(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); }));
+  if (swc) swc.querySelectorAll('[data-swtab]').forEach((btn) => (btn.onclick = () => { if (swellTab === btn.dataset.swtab) return; swellTab = btn.dataset.swtab; swellSel = null; swellScroll = null; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineHere(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); swc.querySelector(`[data-swtab="${swellTab}"]`)?.focus(); }));
 }
 
 /** Scroll to a section after a dock shortcut. */

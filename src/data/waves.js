@@ -14,10 +14,10 @@ import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
 import { cellFor, cellNear, onWater } from '../water.js';
 
-/** A wave forecast speaks for a place when the middle of its cell is on the same water, within 3 nautical miles over the water: the wave model's cells are
- *  5 miles wide. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
+/** A wave forecast speaks for a place when its cell is about the place's own water, within 3 nautical miles over the water (cellFor in ../water.js). One
+ *  rule for every cell, the place's own included: NWS's are 1.37 nautical miles across and the wave model's 5 by 3.8. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
  *  and Montauk could have had Upper New York Bay's. With no such cell there is no wave forecast for the place, and the card says so. */
-const CELL_NM = 3;
+const CELL_NM = 3, NWS_CELL = [1.37, 1.37], MODEL_CELL = [5, 3.8];
 
 // Names for a neighboring forecast cell in the harbor, where the card says which water its waves are for.
 export const HARBOR_WATER = [
@@ -46,12 +46,12 @@ const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != nul
 export async function waveGrid(loc) {
   let pt; try { pt = await point(loc.lat, loc.lon); } catch (e) { if (/^404/.test(e.message)) return null; throw e; } // 404: outside NWS's own area
   let mid = loc, lost = null;
-  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) { lost = e; }
+  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL, true)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) { lost = e; }
   const base = pt.grid.replace(/\/\d+,\d+$/, '');
   for (const r of [1, 2]) {
     const cells = [];
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cellFor(loc, cellNear(mid, dx, dy), CELL_NM)) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
-    const got = (await Promise.all(cells.map((c) => grid(c).catch((e) => { lost = e; return null; })))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM));
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cellFor(loc, cellNear(mid, dx, dy), CELL_NM, NWS_CELL)) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
+    const got = (await Promise.all(cells.map((c) => grid(c).catch((e) => { lost = e; return null; })))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
       const named = [...HARBOR_WATER].sort((a, b) => nmBetween(g, a) - nmBetween(g, b))[0];
@@ -91,6 +91,6 @@ export async function openMeteoWaves(loc) {
     swellH: map(h.swell_wave_height, (x) => x * M), swellP: map(h.swell_wave_period), swellD: map(h.swell_wave_direction), windH: map(h.wind_wave_height, (x) => x * M) };
   if (![...g.waveH.values()].some((x) => x != null)) return null;
   const cell = { lat: +raw.latitude, lon: +raw.longitude }, dist = nmBetween(loc, cell);
-  if (!cellFor(loc, cell, CELL_NM)) return null;
+  if (!cellFor(loc, cell, CELL_NM, MODEL_CELL)) return null;
   return { g, src: 'om', at: { name: 'Open-Meteo wave model', lat: cell.lat, lon: cell.lon, here: dist < 0.3, dist, dir: bearing(loc, cell) } };
 }
