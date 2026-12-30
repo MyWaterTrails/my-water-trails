@@ -15,7 +15,7 @@ import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
 import { moonPhase, nextFullOrNew, moonIcon } from '../data/moon.js';
 import { TIDE } from '../glyphs.js';
-import { $, $$, esc, timeLabel, hourLabel, dateLabel, dateLong, weekday, card, deg3, nm, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
+import { $, $$, esc, timeLabel, hourLabel, dateLabel, dateLong, weekday, card, deg3, nm, miles, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
 let sig = '', A = null;
 const svgSm = (icon, px = 18) => icon.replace(/class="i( [^"]*)?"/, (m) => `${m} style="width:${px}px;height:${px}px"`);
@@ -591,9 +591,11 @@ function marineHTML(p) {
 // ---------------- Nearby & sources ----------------
 // The four nearest places, nearest first, each with its kind and nothing else: the name says where it is. No distance
 // (owner, Dec 29): paddling is not a straight line, and distance belongs to Route and Trip.
+/** The four nearest places within 10 miles, nearest first; farther ones are not nearby, so with none that close it says so (owner, Dec 30). */
+const NEARBY_MI = 10;
 function nearbyHTML(p) {
-  const near = PLACES.map((x) => ({ x, d: nm(p, x) })).filter((o) => o.x.id !== p.id).sort((a, b) => a.d - b.d).slice(0, 4);
-  return `<div class="ghead near"><h2>Nearby launches & landings</h2></div>${near.map(({ x }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${placeTypeName(x)}</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
+  const near = PLACES.map((x) => ({ x, d: miles(nm(p, x)) })).filter((o) => o.x.id !== p.id && o.d <= NEARBY_MI).sort((a, b) => a.d - b.d).slice(0, 4);
+  return `<div class="ghead near"><h2>Nearby launches & landings</h2></div>${near.map(({ x }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${placeTypeName(x)}</span></span>${svgSm(I.chev, 18)}</button>`).join('') || `<p>None listed within ${NEARBY_MI} miles yet.</p>`}`;
 }
 function sourcesHTML(p, st, nt, w, wv) {
   const li = [], sl = stationLines(p, st, nt);
