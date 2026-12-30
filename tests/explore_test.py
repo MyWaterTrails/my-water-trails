@@ -2,7 +2,7 @@ import json
 import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
-import asyncio, base64, datetime as dt, json, re, sys
+import asyncio, base64, datetime as dt, json, pathlib, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
 from overlap import OVER
@@ -964,6 +964,19 @@ async def notices_by_water(p):
     ok('Dyckman Street: no marine zone within 5 miles, so the list names the nearest ones', await count(pg) == '0' and 'NWS has no marine zone within 5 miles of Dyckman Street beach. These are for the nearest ones, New York Harbor and western Long Island Sound.' in o['t'], (await count(pg), o['t'][:260]))
     ok('water in view, nothing picked: no page errors', not errs, errs); await ctx.close()
 
+    # outside the harbor: near wherever it is; at a distance not known; and water the notices are not about (tests/notices_outside_test.mjs has the rest)
+    ctx, pg, errs = await start(False)
+    async def water(name, lat, lon):
+        await pg.evaluate("""([n,lat,lon])=>{const o={kind:'aid',src:'US Coast Guard',issued:new Date(Date.now()-864e5).toISOString(),starts:null,ends:null,retires:null,sureTime:true,type:'Aid to navigation',sum:'Reported off station.',text:[]};
+          window.__mwt.set({cg:{checked:Date.now(),bySource:[1,1],missing:false,items:[{...o,id:'bnm:1',title:'West Haven Channel Buoy 7 off station',pts:[[41.281,-72.925]],sure:true},{...o,id:'bnm:2',title:'Hudson River Lighted Buoy 158 off station',pts:null,outside:true,side:'hudson',from:41.64,sure:true}]},
+            focus:{kind:'water',id:'w'+lat,name:n,sub:'',lat,lon},sheet:'expanded'})}""", [name, lat, lon])
+        await known(pg); n = await count(pg); return n, (await page(pg))['t'].split('Coast Guard notices', 1)[1]
+    n, t = await water('New Haven Harbor', 41.27, -72.92); ok('New Haven Harbor: the notice there is counted and listed as nearby', n == '1' and 'West Haven Channel Buoy 7' in t.split('Rest of the region')[0] and 'No active Coast Guard' not in t, (n, t[:300]))
+    n, t = await water('Hudson River', 41.92, -73.96); ok('the Hudson at Kingston: a dash, and the notice is shown with its distance not known', n == '—' and "We can't tell which notices are within 5 miles of here." in t and 'Hudson River · distance not known' in t and 'Lighted Buoy 158' in t.split('Rest of the region')[0] and 'No active Coast Guard' not in t, (n, t[:300]))
+    await pg.evaluate("location.hash='notifications-marine'"); await pg.wait_for_timeout(500); await pg.screenshot(path='tests/out/t_notices_outside.png'); await pg.evaluate("document.getElementById('n-back').click()"); await pg.wait_for_timeout(400)
+    n, t = await water('Barnegat Bay', 40.04, -74.06); ok('Barnegat Bay: a dash, and the page says the app has no notices for it', n == '—' and 'Not available for Barnegat Bay' in t and 'Coast Guard notices online' in t and 'No active Coast Guard' not in t, (n, t[:300]))
+    ok('outside the harbor: no page errors', not errs, errs); await ctx.close()
+
     # Pier 4 Beach picked, Riis Landing in view
     ctx, pg, errs = await start(True)
     ok('Pier 4 Beach picked: none there', await count(pg) == '0', await count(pg)); bell0 = await belled(pg)
@@ -983,6 +996,42 @@ async def notices_by_water(p):
     ok('water in view: no page errors', not errs, errs); await b.close()
 
 
+async def refresh_button(p):
+    """Refresh on the notices screen (owner, Dec 29: "There is no user feedback that something has happened when I tapped the refresh"): a spinner in
+    the button at once, then words for what it brought. How old the list is is said as a plain fact, and an old list never says "no new notices"."""
+    f = json.loads((pathlib.Path(__file__).parent / 'fixtures' / 'coast-guard-notices.json').read_text()); net = {'min': 200, 'down': False, 'drop': 1, 'nws': False}; H = {'Access-Control-Allow-Origin': '*'}
+    async def notices(route):
+        if net['down']: return await route.abort()
+        gone = [n for n in f['notices'] if n['source'] != 'NWS'][:net['drop']]
+        await route.fulfill(json={**f, 'generated': (F.NOW - dt.timedelta(minutes=net['min'])).strftime('%Y-%m-%dT%H:%M:%SZ'), 'notices': [n for n in f['notices'] if n not in gone]}, headers=H)
+    async def alerts(route): await (route.abort() if net['nws'] else route.fulfill(json={'features': []}, headers=H))
+    b = await p.chromium.launch(args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await F.install(pg, 'up'); await pg.route('**/notices-data/notices.json', notices); await pg.route('**/alerts/active**', alerts); await pg.goto(F.BASE + '#notifications-marine')
+    await pg.wait_for_function("!!document.querySelector('.cgline')", timeout=15000)
+    see = lambda: pg.evaluate("(()=>{const q=(s)=>document.querySelector('#screen '+s),b=q('#cg-retry'),t=(e)=>e?e.innerText.replace(/\\s+/g,' ').trim():'';return {line:t(q('.cgline')),res:t(q('.res.cg')),label:t(b),about:b.getAttribute('aria-label'),spin:!!b.querySelector('.spin'),busy:b.getAttribute('aria-busy'),focus:document.activeElement===b,w:Math.round(b.getBoundingClientRect().width),h:Math.round(b.getBoundingClientRect().height),n:document.querySelectorAll('#screen [data-cg]').length,said:document.getElementById('said').textContent,all:document.getElementById('screen').innerText}})()")
+    async def tap(): await pg.click('#cg-retry'); await pg.wait_for_timeout(250); mid = await see(); await pg.wait_for_function("!document.querySelector('#cg-retry .spin')", timeout=30000); await pg.wait_for_timeout(200); return mid, await see()
+    old = await see(); at = re.search(r'Notices as of (.+? [AP]M)', old['line'])
+    ok('an old list: its time as a plain fact, then where to check', bool(at) and re.fullmatch(r'Notices as of .+? [AP]M\. Check USCG notices before you launch\.', old['line']) is not None and 'out of date' not in old['all'] and 'Try again' not in old['all'], old['line'])
+    ok('the button says Refresh, and what it refreshes', old['label'] == 'Refresh' and old['about'] == 'Refresh Coast Guard notices' and old['h'] >= 44, old)
+    mid, now = await tap()
+    ok('a tap: a spinner in the button at once, the same width, with the notices still there', mid['spin'] and mid['busy'] == 'true' and mid['label'] == 'Refresh' and mid['w'] == old['w'] and mid['n'] == old['n'] > 0, mid)
+    ok('nothing newer to load: it says so, and never "no new notices"', now['line'] == f'No update yet. {old["line"]}' and 'No new notices' not in now['all'] and now['said'] == now['line'], now)
+    ok('the button is ready again and keeps focus', now['focus'] and now['busy'] is None, now)
+    net['min'] = 30; mid, now = await tap()
+    ok('checked again half an hour ago, same notices: no new notices, with that time', re.fullmatch(r'No new notices as of .+? [AP]M', now['line']) is not None and at[1] not in now['line'], now['line'])
+    net.update(min=10, drop=0); mid, now = await tap()
+    ok('a new notice: it loads, with the new time', re.fullmatch(r'✓ Notices as of .+? [AP]M', now['line']) is not None and now['said'].startswith('Notices as of'), now['line'])
+    kept = now['line'].replace('✓ ', ''); n = now['n']; net['down'] = True; mid, now = await tap()
+    ok('the refresh fails: it says so, and the notices and their time stay', now['res'] == "Couldn't refresh. Check your connection." and now['line'] == kept and now['n'] == n > old['n'] and now['res'] in now['said'], now)
+    await pg.evaluate("location.hash='explore'"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='notifications-marine'"); await pg.wait_for_timeout(300); now = await see()
+    ok('back on the screen later: the earlier tap is forgotten', now['line'] == kept and now['res'] == '', now['line'])
+    net['nws'] = True; await pg.evaluate("(()=>{const M=window.__mwt;M.S.near={};M.S.alerts=false;M.set({})})()"); await pg.wait_for_function("!!document.querySelector('#screen [data-retry=nws]')", timeout=30000)
+    await pg.click('#screen [data-retry=nws]'); await pg.wait_for_timeout(250); mid = await pg.evaluate("!!document.querySelector('#screen [data-retry=nws] .spin')"); await pg.wait_for_function("!document.querySelector('#screen [data-retry=nws] .spin')", timeout=40000)
+    t = await pg.inner_text('#screen'); ok('weather alerts that still cannot be checked: the same spinner and words', mid and "Couldn't refresh. Check your connection." in t and 'could not be loaded' in t, (mid, t[:300]))
+    net['nws'] = False; await pg.click('#screen [data-retry=nws]'); await pg.wait_for_timeout(1800); t = await pg.inner_text('#screen'); ok('and they load once NWS answers', 'could not be loaded' not in t and "Couldn't refresh" not in t and 'No active marine alerts' in t, t[:300])
+    ok('Refresh: no page errors', not errs, errs); await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
@@ -991,7 +1040,7 @@ async def main():
         if not only or '393' in only or 'dates' in only: await later_dates(p); await past_midnight(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
-        if not only or 'review' in only or 'notices' in only: await notices_by_water(p)
+        if not only or 'review' in only or 'notices' in only: await notices_by_water(p); await refresh_button(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]
     print(f'\n{len(OUT) - len(bad)}/{len(OUT)} passed (fixture data, not live NOAA/NWS)')
