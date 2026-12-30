@@ -78,6 +78,9 @@ jobs:
       - name: Nautical chart draw and map-type switching
         run: python tests/hybrid_chart_test.py
 
+      - name: Chart labels never overlap, at any hour of the day
+        run: python tests/chart_labels_test.py
+
       - name: Node-only alert and Coast Guard regressions if included in this branch
         run: |
           for f in tests/*_test.mjs; do

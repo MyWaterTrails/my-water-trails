@@ -254,7 +254,7 @@ async def checks(p, w, h, dpr):
       const rows=[...c.querySelectorAll('.linkrow')].map(b=>({id:b.dataset.place,sub:b.querySelector('.sub').textContent,want:by[b.dataset.place][0]}));
       return {rows,title:getComputedStyle(c.querySelector('h2')).fontSize,other:getComputedStyle(document.querySelector('#exp .ghead:not(.near) h2')).fontSize}})()""")
     ok(f'{tag} Nearby: four places, each with its kind of place only, and no distance', len(nb['rows']) == 4 and all(r['sub'] == r['want'] and not re.search(r'\d|straight|\bmi\b|\bkm\b', r['sub']) for r in nb['rows']), str(nb['rows'])[:300])
-    ok(f'{tag} Nearby: its title is 20 px, the other section titles stay 24 px', nb['title'] == '20px' and nb['other'] == '24px', str([nb['title'], nb['other']]))
+    ok(f'{tag} Nearby: its title is 20 px, the condition section titles stay 24 px', nb['title'] == '20px' and nb['other'] == '24px', str([nb['title'], nb['other']]))
     await ev(f"document.querySelector('#exp [data-place=\"{nb['rows'][0]['id']}\"]').click()"); await pg.wait_for_timeout(500)
     ok(f'{tag} Nearby: a tap on a row still opens that place card', await ev("window.__mwt.S.place && window.__mwt.S.place.id") == nb['rows'][0]['id'])
     await ev("document.querySelector('#ov-place .x').click()"); await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
@@ -267,6 +267,14 @@ async def checks(p, w, h, dpr):
     lov = await ev("""(()=>{const out=[];for(const svg of document.querySelectorAll('#p-current svg.chart,#p-tide svg.chart')){const bs=[...svg.querySelectorAll('text.evt,text.evv')].map(t=>t.getBBox());
       for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],c=bs[j];if(a.x<c.x+c.width&&a.x+a.width>c.x&&a.y<c.y+c.height&&a.y+a.height>c.y)out.push(i+'-'+j)}}return out})()""")
     ok(f'{tag} chart event labels never overlap (feedback, Dec 19)', lov == [], str(lov))
+    # A finger on a chart never draws the keyboard focus outline (owner's phone, Dec 29); a keyboard still gets it.
+    fo = "getComputedStyle(document.querySelector('#p-tide svg.chart')).outlineStyle"
+    await pg.keyboard.press('Shift'); await ev("document.querySelector('#p-tide svg.chart').focus()"); kb = await ev(fo)
+    await ev("document.querySelector('#p-tide svg.chart').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:200,clientY:0}))"); tp = await ev(fo)
+    await ev("document.querySelector('#p-tide svg.chart').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}))")
+    await pg.keyboard.press('ArrowRight'); kb2 = await ev(fo)
+    ok(f'{tag} charts: no focus outline from a touch, and the outline is back with the keyboard', kb == 'solid' and tp == 'none' and kb2 == 'solid', str([kb, tp, kb2]))
+    await pg.keyboard.press('Escape'); await ev("document.activeElement.blur()")
     sec = await ev("[...document.querySelectorAll('.sec strong')].map(e=>e.textContent)")
     ok(f'{tag} visibility, sunset, moon, water temp have values', len(sec) == 4 and all(s != '—' for s in sec), str(sec))
     mn = await ev("(()=>{const m=document.querySelector('.sec .moon');return m?{pct:m.querySelector('strong').textContent,s:m.querySelector('.s').textContent,icon:!!m.querySelector('svg')}:null})()")
@@ -456,8 +464,8 @@ async def checks(p, w, h, dpr):
     il = await ev("[...document.querySelectorAll('#g-weather .hstrip svg')].map(e=>e.getAttribute('aria-label'))[0]")
     ok(f'{tag} weather icons carry the NWS words as their label', bool(il) and il != 'Weather description not available', str(il))
     fs = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>getComputedStyle(e).fontSize)")
-    # one size for the section titles, 24 px; the list of nearby places is a smaller section and takes 20 px (owner, Dec 29)
-    ok(f'{tag} section titles are 24 px, and Nearby is 20 px', fs == ['24px', '24px', '24px', '24px', '20px', '24px'], str(fs))
+    # the four condition sections take 24 px; the two supporting ones under them, Nearby and Data, Sources & Glossary, match at 20 px (owner, Dec 29)
+    ok(f'{tag} section titles are 24 px, and the two supporting titles match at 20 px', fs == ['24px', '24px', '24px', '24px', '20px', '20px'], str(fs))
     kv = await ev("[...document.querySelectorAll('#g-weather .readout.wxhead .kv')].map(e=>getComputedStyle(e).fontSize)")
     ok(f'{tag} section titles 24 px, larger than the key figure at 20 px (owner, Dec 28)', fs[0] == '24px' and bool(kv) and all(x == '20px' for x in kv), str(fs[:1]) + str(kv))
     ok(f'{tag} no icon in a section title', await ev("document.querySelectorAll('#exp .ghead h2 svg').length") == 0)
