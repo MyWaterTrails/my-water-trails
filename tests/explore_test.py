@@ -966,8 +966,8 @@ async def notices_by_water(p):
         if net['down']: return await route.abort()
         z = re.search(r'zone=([^&]+)', route.request.url); z = set(z[1].replace('%2C', ',').split(',')) if z else {'ANZ338'}
         await route.fulfill(json={'features': [a for a in net['alerts'] if z & set(a['properties']['geocode']['UGC'])]}, headers=H)
-    async def zone(route):  # the NWS marine zone at a point: ocean, harbor or none, as on the real map
-        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else None
+    async def zone(route):  # the NWS marine zone at a point: ocean, harbor, the Sound off New Haven or none
+        lat, lon = map(float, re.search(r'point=([-\d.]+)(?:,|%2C)([-\d.]+)', route.request.url).groups()); i = 'ANZ355' if lat < 40.6 and lon > -74 else 'ANZ338' if lat < 40.8 else 'ANZ331' if lat < 41.4 and lon > -73 else None
         await route.fulfill(json={'features': [{'properties': {'id': i, 'name': i}}] if i else []}, headers=H)
     b = await p.chromium.launch(args=['--no-sandbox'])
     async def start(place):
