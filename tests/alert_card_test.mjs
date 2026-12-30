@@ -1,8 +1,9 @@
 /** What an NWS alert card says: the time, the place line and the full text. The alert text is as NWS issued it on
  *  Dec 27, 2026 (New York, NY office). No network, no browser. Usage: node tests/alert_card_test.mjs */
 import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 registerHooks({ load(url, ctx, next) { if (!url.endsWith('.json')) return next(url, ctx); return { format: 'module', shortCircuit: true, source: `export default ${next(url, { ...ctx, format: 'json', importAttributes: { type: 'json' } }).source}` }; } });
-const { alerts, alertPart, alertParagraphs, alertPlace, alertWhen } = await import('../src/data/nws.js');
+const { alerts, alertPart, alertParagraphs, alertPlace, alertWhen, NYC_CODES } = await import('../src/data/nws.js');
 let bad = 0; const ok = (name, pass, got = '') => { if (!pass) bad++; console.log(pass ? 'PASS' : 'FAIL', name, pass ? '' : JSON.stringify(got)); };
 const is = (name, got, want) => ok(name, got === want, { got, want });
 
@@ -88,11 +89,32 @@ is('ends more than a week away: the date too', alertWhen({ starts: '2026-12-27T1
 is('one day more than a week away: the date once', alertWhen({ starts: '2027-01-04T13:00:00-05:00', ends: '2027-01-04T19:00:00-05:00' }, sun), 'Mon, Jan 4, 1:00 PM to 7:00 PM');
 is('starts soon, ends more than a week away', alertWhen({ starts: '2026-12-28T13:00:00-05:00', ends: '2027-01-05T19:00:00-05:00' }, sun), 'Mon 1:00 PM to Tue, Jan 5, 7:00 PM');
 
-is('harbor zone among others', alertPlace({ desc: STORM, codes: ['ANZ331', 'ANZ338'] }), 'Includes NYC area');
-is('a borough\'s shore zone', alertPlace({ desc: FLOOD, codes: ['CTZ005', 'NYZ075'] }), 'Includes NYC area');
-is('a county code, as flood warnings use', alertPlace({ codes: ['NYC081'] }), 'Includes NYC area');
-is('no NYC code: the places NWS names, never NYC', alertPlace({ desc: '* WHERE...Moriches Inlet NY to Montauk Point NY out 20 NM.\n\n* WHEN...Now.', codes: ['ANZ350'] }), 'Moriches Inlet NY to Montauk Point NY out 20 NM.');
-is('no codes and no WHERE: the area NWS gives', alertPlace({ desc: 'Text.', codes: [], area: 'Suffolk' }), 'Suffolk');
+// The place line: the alert's own words, never a label of ours (owner, Dec 30). First the rule, then every real alert kept in nws_alert_places.json.
+const area = (names) => names.join('; '), HARBOR_VIEW = new Set(['ANZ338', 'NYZ072']), place = (x) => ({ desc: x.where && `* WHAT...Wind.\n\n* WHERE...${x.where}\n\n* WHEN...Now.`, area: x.area, codes: x.codes });
+const OCEAN = { desc: '* WHERE...Sandy Hook NJ to Fire Island Inlet NY out 20 NM.\n\n* WHEN...Until 1 AM EST Thursday.', codes: ['ANZ355'], area: 'Sandy Hook NJ to Fire Island Inlet NY out 20 NM' };
+is('the ocean side, seen from anywhere: the place NWS names, with how far out', alertPlace(OCEAN, NYC_CODES), 'Sandy Hook NJ to Fire Island Inlet NY out 20 NM');
+is('Moriches to Montauk', alertPlace({ desc: '* WHERE...Moriches Inlet NY to Montauk Point NY out 20 NM.\n\n* WHEN...Now.', codes: ['ANZ350'] }), 'Moriches Inlet NY to Montauk Point NY out 20 NM');
+is('no WHERE: the areas NWS lists', alertPlace({ desc: 'Text.', codes: ['NYZ080', 'NYZ081'], area: 'Southwest Suffolk; Southeast Suffolk' }), 'Southwest Suffolk, Southeast Suffolk');
+is('neither: it says so, and names no place of ours', alertPlace({ codes: ['NYC081'] }, NYC_CODES), 'Area not given by NWS');
+const NAMES = JSON.parse(readFileSync(new URL('../src/data/zone_names.json', import.meta.url)));
+const NINE = ['ANZ331', 'ANZ335', 'ANZ338', 'ANZ340'], LONG = { desc: STORM, codes: NINE, area: area([NAMES.ANZ331, NAMES.ANZ335, 'New York Harbor', 'Peconic and Gardiners Bays']) };
+is('a long one: the water in view by its NWS name, and how many others', alertPlace(LONG, HARBOR_VIEW), 'New York Harbor and 3 other areas');
+is('more than one in view: all of them', alertPlace(LONG, new Set(['ANZ335', 'ANZ338', 'ANZ340'])), `${NAMES.ANZ335}, New York Harbor, Peconic and Gardiners Bays and 1 other area`);
+const whole = alertPart(STORM, 'WHERE').replace(/\.$/, '');
+is('none in view: the whole line', alertPlace(LONG, new Set(['ANZ355'])), whole);
+is('which water is in view is not known yet: the whole line', alertPlace(LONG, new Set()), whole); is('nothing said about the view: the whole line', alertPlace(LONG), whole);
+is('the names in another order than the codes: still the water in view', alertPlace({ ...LONG, area: LONG.area.split('; ').reverse().join('; ') }, HARBOR_VIEW), 'New York Harbor and 3 other areas');
+is('a name in view that is not the one NWS gives that zone: the whole line', alertPlace({ ...LONG, area: LONG.area.replace('New York Harbor', 'The Harbor') }, HARBOR_VIEW), whole);
+is('a zone in view whose name we do not have: the whole line', alertPlace({ ...LONG, codes: ['ANZ331', 'ANZ335', 'ANZ338', 'ANZ999'] }, new Set(['ANZ338', 'ANZ999'])), whole);
+is('more codes than names: the whole line', alertPlace({ ...LONG, codes: NINE.slice(1) }, HARBOR_VIEW), whole);
+const REAL = JSON.parse(readFileSync(new URL('./nws_alert_places.json', import.meta.url))), pairs = {}, VIEWS = [HARBOR_VIEW, NYC_CODES, ...[...new Set(REAL.flatMap((x) => x.codes))].map((c) => new Set([c]))];
+for (const x of REAL) x.area.split('; ').forEach((n, i) => (pairs[x.codes[i]] ||= new Set()).add(n));
+ok(`real alerts (${REAL.length}): each zone we have a name for goes by that name in every alert`, REAL.every((x) => x.codes.every((c) => !NAMES[c] || x.area.split('; ').includes(NAMES[c]))), pairs);
+const PLACES = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url))), used = new Set((Array.isArray(PLACES) ? PLACES : Object.values(PLACES).flat()).flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean));
+ok(`every zone of a launch or landing (${used.size}) has its NWS name`, used.size > 5 && [...used].every((c) => NAMES[c]), [...used]);
+const lost = REAL.flatMap((x) => VIEWS.map((v) => ({ got: alertPlace(place(x), v), all: (x.where || x.area).replace(/\.$/, ''), mine: x.codes.filter((c) => v.has(c)).map((c) => [...pairs[c]][0]) }))).filter((r) => r.got !== r.all && !r.mine.every((n) => r.got.includes(n)));
+ok('real alerts, seen from every zone in them: a shortened line always names the water in view', !lost.length, lost.slice(0, 2));
+ok('real alerts: never a label of ours', !REAL.some((x) => VIEWS.some((v) => /NYC area/i.test(alertPlace(place(x), v)))));
 
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ features: [{ properties: { id: 'x', event: 'Storm Warning', description: STORM, instruction: ADVICE, onset: s.starts, effective: '2026-12-27T01:41:00-05:00', ends: s.ends, geocode: { UGC: ['ANZ338'] } } }] }) });
 const [a] = (await alerts(40.7, -74)).list;

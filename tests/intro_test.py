@@ -149,7 +149,7 @@ async def main():
         rows = await pg.evaluate("[...document.querySelectorAll('#in-list b')].map(e=>e.textContent)"); ok('typing Hud lists the Hudson River and its places', rows[0] == 'Hudson River' and 'Pier 96 kayak dock' in rows and len(rows) == 11, len(rows))
         await pg.click('[data-place=pier-96-kayak-dock]'); await pg.wait_for_timeout(2500); s = await st()
         ok('the map and the sheet open there', s['name'] == 'Pier 96 kayak dock' and s['sub'] == 'Hudson River · Manhattan' and s['ret'] == 'at' and abs(s['at'][0] - s['ref'][1]) < .02 and abs(s['zoom'] - 13.6) < .01, f"{s['name']} · {s['sub']} · zoom {s['zoom']}"); ok('a screen reader is on the name of the place, as a heading', s['focus'] == 'loc-h', s['focus']); ok('and mark the launch you picked, only that one', len(await pg.evaluate(MARKED)) == 1 and 'Pier 96' in (await pg.evaluate(MARKED))[0], await pg.evaluate(MARKED))
-        ok('with its own readings', await pg.evaluate("[...document.querySelectorAll('#readings .v')].every(e=>/\\d/.test(e.textContent))"))
+        ok('with its own readings', await pg.evaluate("[...document.querySelectorAll('#readings .v')].every(e=>/\\d/.test(e.textContent))"), await pg.evaluate("document.querySelector('#readings').innerText.replace(/\\s+/g,' ')"))
         ok('no place is kept', NOTHING(s), sorted(s['saved']))
         await find(pg); await pg.keyboard.type('jamaica'); await pg.click('[data-water]'); await pg.wait_for_timeout(2500); s = await st()
         ok('a waterway opens on the waterway and names the launch it reads', s['name'] == 'Jamaica Bay & Rockaway Inlet' and s['sub'].startswith('Near ') and s['zoom'] == 12, f"{s['name']} · {s['sub']}")

@@ -3,6 +3,7 @@
 // The hourly forecast adds the short text and icon. Every value is a Forecast for an Area (the grid cell).
 import { getJSON, cached, HOUR, timeLabel, weekday, dateLabel, localMidnight } from '../util.js';
 import PLACES from './places.json';
+import ZONE_NAMES from './zone_names.json'; // NWS's own names, as its alerts write them, for the app's shore zones and the marine zones from Sandy Hook to Montauk
 
 const H = { Accept: 'application/geo+json' };
 // NWS requests try again twice before they count as failed (see getJSON).
@@ -89,8 +90,20 @@ export const alertParagraphs = (text) => String(text || '').replace(/\r/g, '').s
  *  flood warnings use. */
 export const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...PLACES.filter((p) => ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'].includes(p.borough))
   .flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)]);
-/** The short card's place line (owner, Dec 27). Only when the alert's own codes include NYC; otherwise the places NWS names. */
-export const alertPlace = (a) => (a.codes || []).some((c) => NYC_CODES.has(c)) ? 'Includes NYC area' : alertPart(a.desc, 'WHERE') || a.area || '';
+/** The short card's place line: the alert's own words, never a label of ours (owner, Dec 30). Its WHERE line, or without one the areas it
+ *  lists. More than about three lines on a phone is shortened to the NWS names of the areas in view, all of them, and a count of the others;
+ *  Each area in view is found by its NWS name, never by its position in the list. When one can't be found, or none is in view, the whole line stays.
+ *  inView: the zone codes the screen is about. */
+const PLACE_MAX = 120;
+export function alertPlace(a, inView) {
+  const names = String(a.area || '').split(';').map((x) => x.trim()).filter(Boolean), codes = a.codes || [];
+  const whole = alertPart(a.desc, 'WHERE').replace(/\.$/, '') || names.join(', ');
+  if (!whole) return 'Area not given by NWS';
+  if (whole.length <= PLACE_MAX || names.length !== codes.length) return whole;
+  const near = codes.filter((c) => inView?.has(c)).map((c) => names.find((n) => n.toLowerCase() === ZONE_NAMES[c]?.toLowerCase())), others = names.length - near.length;
+  if (!near.length || !others || near.includes(undefined)) return whole;
+  return `${near.join(', ')} and ${others} other area${others > 1 ? 's' : ''}`;
+}
 /** When an alert applies: start and end until it begins, then only the end. A day a week or more away gets its date, since a
  *  weekday alone would read as this week. */
 export function alertWhen(a, now = Date.now()) {
@@ -152,11 +165,13 @@ export async function coastalZoneAt(lat, lon) {
     const here = await zoneAtPoint(lat, lon);
     if (here) return { ...here, dist: 0 };
     const kx = 1 / (60 * Math.cos((lat * Math.PI) / 180)), ky = 1 / 60;
+    let failed = 0; // an answer that did not come is not "no zone": then nothing is kept, and it is asked again
     for (const r of [0.25, 0.5]) {
       const tries = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => [lat + r * ky * Math.cos((a * Math.PI) / 180), lon + r * kx * Math.sin((a * Math.PI) / 180)]);
-      const got = (await Promise.all(tries.map(([a, b]) => zoneAtPoint(a, b).catch(() => null)))).find(Boolean);
+      const got = (await Promise.all(tries.map(([a, b]) => zoneAtPoint(a, b).catch(() => { failed++; return null; })))).find(Boolean);
       if (got) return { ...got, dist: r };
     }
+    if (failed) throw new Error('NWS did not say which zones are around this point');
     return null;
   });
 }
