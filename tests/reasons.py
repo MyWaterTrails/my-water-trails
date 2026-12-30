@@ -17,7 +17,7 @@ async def main():
                 await pg.wait_for_timeout(700); s, t, c = [await pg.evaluate(TXT, q) for q in ('#g-swell', '#p-tide', '#cur-modeled')]
                 if 'Loading' not in s + t + c: break
             why = await pg.evaluate("[...document.querySelectorAll('#g-swell .none,#p-tide .none')].map(e=>(e.closest('#p-tide')?'TIDE ':'WAVES ')+e.innerText.replace(/\\s+/g,' ').trim()).join(' ¶ ')")
-            await pg.evaluate("location.hash='#notifications-marine'"); await pg.wait_for_timeout(3500); m = await pg.evaluate("((document.querySelector('#screen')||document.body).innerText.match(/Marine forecast · [^\\n]*/)||['no marine forecast'])[0]"); await pg.evaluate("location.hash='#explore'"); await pg.wait_for_timeout(500)
+            await pg.evaluate("location.hash='#notifications-marine'"); await pg.wait_for_timeout(3500); m = await pg.evaluate("(document.querySelector('#screen').innerText.replace(/\\s+/g,' ').match(/(Marine forecast( ·| No| Marine).{0,190})/)||['NOTHING'])[0]"); await pg.evaluate("location.hash='#explore'"); await pg.wait_for_timeout(500)
             print(f"{i if isinstance(i, str) else i['name']} | {why or 'waves and tide shown'} | {c or '-'} | {m}", flush=True)
         print('page errors', errs); await b.close()
 asyncio.run(main())

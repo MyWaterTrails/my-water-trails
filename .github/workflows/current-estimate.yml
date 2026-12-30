@@ -12,7 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/zone_shapes.py'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/reasons.py 0 4'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/reasons.py 1 4'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/reasons.py 2 4'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/reasons.py 3 4'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
