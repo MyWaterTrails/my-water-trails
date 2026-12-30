@@ -1022,6 +1022,27 @@ async def notices_by_water(p):
     ok('water in view: no page errors', not errs, errs); await b.close()
 
 
+async def closed_cards(p):
+    """Coast Guard cards are closed until tapped (owner, Dec 30: "It may be a challenge to scan all notifications"): how serious, what, when and where;
+    one tap anywhere on the card opens the rest in it, by touch, keyboard or screen reader, and Close goes back to its own row."""
+    b = await p.chromium.launch(args=['--no-sandbox']); errs = []
+    for w in (393, 320):
+        ctx = await b.new_context(viewport={'width': w, 'height': 852}, has_touch=True, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await F.install(pg, 'up'); await pg.goto(F.BASE + '#notifications-marine'); await pg.wait_for_function("!!document.querySelector('#screen .cg')", timeout=15000)
+        see = lambda: pg.evaluate("[...document.querySelectorAll('#screen .cg')].map(c=>{const q=(s)=>c.querySelector(s);return {t:q('h3 button').textContent,seen:c.innerText.replace(/\\s+/g,' '),open:!q('.cgbody').hidden,x:q('h3 button').getAttribute('aria-expanded'),h:Math.round(q('.cghead').getBoundingClientRect().height),over:q('.cghead').scrollWidth>c.clientWidth+1,rest:!!c.closest('.region')}})")
+        c = [x for x in await see() if not x['rest']]; p66 = next(x for x in c if 'Pier 66' in x['t'])
+        ok(f'{w} px: every card starts closed, at least 44 px high, and fits', len(c) > 2 and all(not x['open'] and x['x'] == 'false' and x['h'] >= 44 and not x['over'] for x in c), c)
+        ok(f'{w} px: closed, Pier 66 says when and "Exception for paddlers", and keeps the rule for later', 'In effect now' in p66['seen'] and 'Exception for paddlers' in p66['seen'] and 'human-powered' not in p66['seen'], p66)
+    ok('a fireworks card says what, where and when, closed', any(re.fullmatch(r'Fireworks near .+', x['t']) and re.search(r'No entry \w{3}, \w{3} \d+, ', x['seen']) for x in c), [x['t'] for x in c])
+    box = await pg.evaluate("(()=>{const h=document.querySelector('#screen .cghead');h.scrollIntoView({block:'center'});const r=h.getBoundingClientRect();return [r.right-8,r.bottom-5]})()"); await pg.mouse.click(*box); await pg.wait_for_timeout(200)
+    a = (await see())[0]; ok('a tap on the corner of a card opens it: the rule, the words and Close', a['open'] and a['x'] == 'true' and 'Close' in a['seen'] and 'Exception: human-powered vessels' in a['seen'], a)
+    await pg.evaluate("window.__mwt.S.cg={...window.__mwt.S.cg,checked:window.__mwt.S.cg.checked-6e4};window.__mwt.set({})"); await pg.wait_for_timeout(300); ok('a new check of the list keeps it open', (await see())[0]['open'])
+    await pg.click('#screen .cg.open [data-close]'); await pg.wait_for_timeout(200); f = await pg.evaluate("(()=>{const e=document.activeElement,r=e.closest('.cg').getBoundingClientRect(),s=document.getElementById('screen').getBoundingClientRect();return [e.matches('.cg h3 button'),r.top>=s.top-1&&r.top<s.bottom]})()")
+    ok('Close closes it, with focus on its own row, in view', not (await see())[0]['open'] and f == [True, True], f)
+    await pg.keyboard.press('Enter'); one = (await see())[0]['open']; await pg.keyboard.press('Space'); ok('Enter and Space open and close it', one and not (await see())[0]['open'])
+    ok('closed cards: no page errors', not errs, errs[:3]); await b.close()
+
+
 async def refresh_button(p):
     """Refresh on the notices screen (owner, Dec 29: "There is no user feedback that something has happened when I tapped the refresh"): a spinner in
     the button at once, then words for what it brought. How old the list is is said as a plain fact, and an old list never says "no new notices"."""
@@ -1066,7 +1087,7 @@ async def main():
         if not only or '393' in only or 'dates' in only: await later_dates(p); await past_midnight(p)
         if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
-        if not only or 'review' in only or 'notices' in only: await notices_by_water(p); await refresh_button(p)
+        if not only or 'review' in only or 'notices' in only: await notices_by_water(p); await closed_cards(p); await refresh_button(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]
     print(f'\n{len(OUT) - len(bad)}/{len(OUT)} passed (fixture data, not live NOAA/NWS)')

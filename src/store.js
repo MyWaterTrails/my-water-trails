@@ -59,7 +59,7 @@ export const S = {
   wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, waterE: null, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
-  cg: lsGet('mwt14-cg3', null),
+  cg: lsGet('mwt14-cg4', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
@@ -415,7 +415,7 @@ export async function loadCoastGuard() {
   try {
     const next = readFile(await fetchNotices(), S.cg || null); cgOk = true;
     // an older copy from a cache never replaces a newer list
-    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg3', next); }
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg4', next); }
   } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
   emit();
 }
