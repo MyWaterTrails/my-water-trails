@@ -231,7 +231,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         q = dict(x.split('=', 1) for x in route.request.url.split('?', 1)[1].split('&'))
         lat = float(q['latitude']); t0 = int((H0 - dt.timedelta(hours=30)).timestamp()); n = 24 * 9
         T = [t0 + 3600 * i for i in range(n)]
-        if lat > 40.74:
+        if lat > 40.74 or 40.606 < lat < 40.612:  # and none at Denyse Pier in the Narrows, where NWS's own cell has waves
             nul = [None] * n; body = {"latitude": lat, "longitude": float(q['longitude']), "hourly": {"time": T, "wave_height": nul, "wave_period": nul, "wave_direction": nul}}
         else:
             body = {"latitude": round(lat - 0.02, 3), "longitude": round(float(q['longitude']) - 0.02, 3), "hourly": {"time": T,

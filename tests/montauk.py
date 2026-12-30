@@ -58,7 +58,7 @@ async def main():
             if OUT: await pg.screenshot(path=f"{OUT}/{name.split()[0].lower().strip(',')}-sheet.png")
             await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(9000); full = await pg.evaluate("document.querySelector('#exp').textContent.replace(/\\s+/g,' ')"); print('FULL', name, '|', full[:6000])
             hit = re.findall(NY, full); ok(f"{name}: nothing from New York in the full sheet", not hit, hit)
-            tide = re.search(r'NOAA ([^(]*)\((85\d+)\)', full); near = name.startswith('Halfway') or 'ocean' in name  # the ocean side has no NOAA tide station within 6 miles over the water
+            tide = re.search(r'NOAA ([^(]*)\((85\d+)\)', full); near = name.startswith('Halfway') or 'ocean' in name or 'Point' in name  # no NOAA tide station within 4 miles over the water
             ok(f"{name}: the tide is Montauk's own, or none" if not near else f'{name}: no tide from a station that far away', (tide and tide[2] in TIDE) if not near else not tide, tide and tide[0])
         await pg.evaluate("location.hash='notifications-marine'"); await pg.wait_for_timeout(5000); print('MARINE NOTICES |', await pg.evaluate(TXT, '#screen'))
         ok('no page errors', not errs, errs); await b.close()

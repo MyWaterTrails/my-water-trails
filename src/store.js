@@ -345,15 +345,18 @@ const HARBOR_ZONE = 'ANZ338', marine = (c) => /^ANZ/.test(c);
 /** Which NWS zones are about a place: shore and water, of every launch and landing within NEAR_MI, and the marine zone of the water itself.
  *  Far from all of them only NWS can say which water this is: null while it is being asked, false when it could not be asked.
  *  far: where no marine zone is that close (the Hudson above Pier 40, the Harlem and Bronx Rivers), the nearest one and New York Harbor, where
- *  those rivers end. at: no launch or landing is that close, so the alerts are those for the water at the place itself.
+ *  those rivers end; only within FAR_MI. lost: farther than that no known zone is about this water, so another water's alerts never stand in
+ *  for its own (Ace, Dec 30: New York Harbor's at Montauk): only the point is asked, and the list says that alerts may be missing. at: no launch or landing is that close, so the alerts are those for the water at the place itself.
  *  key: 'app' when one list, for all the app's waters, has the answer; else the place, which is then asked for by itself. */
+const FAR_MI = 30;
 function waterAsk(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3), own = S.mzone[k]; // null: no marine zone covers it
   const by = PLACES.map((x) => ({ x, mi: miles(nm(p, x)) })).sort((a, b) => a.mi - b.mi), near = by.filter((o) => o.mi <= NEAR_MI);
   if (own === undefined && !near.length) return marineFor(p) === null ? false : null; // near a launch or landing its zones already say it, so nothing waits
-  const codes = new Set([...near.flatMap((o) => [o.x.nwsZone, o.x.nwsMarineZone]), own?.id].filter(Boolean)), far = [];
-  if (![...codes].some(marine)) { far.push(...new Set([HARBOR_ZONE, by.find((o) => o.x.nwsMarineZone).x.nwsMarineZone])); far.forEach((c) => codes.add(c)); }
-  return { codes, far, at: !near.length, key: near.length && [...codes].every((c) => nws.NYC_CODES.has(c)) ? 'app' : refKey(p) };
+  const codes = new Set([...near.flatMap((o) => [o.x.nwsZone, o.x.nwsMarineZone]), own?.id].filter(Boolean)), far = [], next = by.find((o) => o.x.nwsMarineZone);
+  const none = ![...codes].some(marine), lost = none && next.mi > FAR_MI;
+  if (none && !lost) { far.push(...new Set([HARBOR_ZONE, next.x.nwsMarineZone])); far.forEach((c) => codes.add(c)); }
+  return { codes, far, lost, at: !near.length, key: near.length && [...codes].every((c) => nws.NYC_CODES.has(c)) ? 'app' : refKey(p) };
 }
 const onBell = (w) => w.key === 'app' && bellPlace() === HARBOR; // then the bell's list is that same list
 /** Asks NWS about the water in view, with the same rules as loadAlerts: what is shown stays when a check fails, an alert only goes when a full
@@ -400,7 +403,7 @@ on(() => {
 export function waterAlerts(p, now = Date.now()) {
   if (p === HARBOR) return marineOf(bellList(), now);
   const w = waterAsk(p); if (!w) return { list: w, at: null, gap: null };
-  const src = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null };
+  const had = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null }, src = w.lost ? { ...had, at: null, missed: true } : had;
   return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at };
 }
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
@@ -582,9 +585,10 @@ setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }
 /** Current stations on the same water as p, nearest first: never one across land, such as a Hudson station for the Harlem River (MWT-042).
  *  One that NOAA lists as weak and variable counts too: where it is the nearest, there is no prediction, and a farther one never stands in. */
 export const stationsNear = (p) => sameWater(S.cst, p);
-/** A tide station speaks for water within 6 nautical miles of it, measured over the water, never across land. By a straight line Shoelace Park on the
- *  Bronx River had the Hudson's tide, its highs three hours early, and Montauk's ocean side the bay's (Dec 30). Every launch and landing is within 6. */
-const TIDE_NM = 6;
+/** A tide station speaks for water within 4 nautical miles of it, measured over the water, never across land. By a straight line Shoelace Park on the
+ *  Bronx River had the Hudson's tide, its highs three hours early, and Montauk's ocean side the bay's (Dec 30). Every place on the harbor's waters is
+ *  within 4; Shoelace Park, above the river's dams, is not. Farther out, as off Montauk Point, no station is known to fit, so none is given. */
+const TIDE_NM = 4;
 export const nearestTide = (p) => nearestByWater(S.tst, p, TIDE_NM);
 /** Whether New York's own measurements are about this water: The Battery's wind and temperatures, and the wave buoy off the harbor. Within 55 nautical
  *  miles of The Battery is all the water the app covered before Montauk. Beyond it they are left out, never shown as if they were local. */

@@ -8,17 +8,18 @@ const json = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url))), PLACE
 const LIMIT = +/const TIDE_NM = (\d+)/.exec(readFileSync(new URL('../src/store.js', import.meta.url), 'utf8'))[1], CELL = +/const CELL_NM = (\d+)/.exec(readFileSync(new URL('../src/data/waves.js', import.meta.url), 'utf8'))[1];
 let n = 0; const ok = async (name, f) => { await f(); n++; console.log('PASS ' + name); }, at = (lat, lon) => ({ lat, lon }), tide = (p) => nearestByWater(TIDE, p, LIMIT)?.s.name ?? null, place = (id) => PLACES.find((p) => p.id === id);
 
-await ok('every launch and Shore Stop has a tide station its own water leads to', () => { for (const p of PLACES) { const t = nearestByWater(TIDE, p, LIMIT); assert.ok(t, p.name); assert.ok(t.d >= nm(p, t.s) - 1e-9 && t.d <= LIMIT, p.name); } });
-await ok('the nine that had one across land have the right one', () => {
-  for (const [id, name] of [['shoelace-park-boat-launch', 'Hunts Point'], ['bayswater-park-kayak-launch', 'Motts Basin'], ['swindler-cove-park-boat-landing', 'Spuyten Duyvil Creek ent., N.Y.'], ['west-202nd-st-kayak-launch', 'Spuyten Duyvil Creek ent., N.Y.'],
+await ok('every launch and Shore Stop has a tide station its own water leads to, but Shoelace Park, above the dams of the Bronx River', () => { for (const p of PLACES.filter((x) => x.id !== 'shoelace-park-boat-launch')) { const t = nearestByWater(TIDE, p, LIMIT); assert.ok(t, p.name); assert.ok(t.d >= nm(p, t.s) - 1e-9 && t.d <= LIMIT, p.name); } });
+await ok('the nine that had one across land have the right one, or none', () => {
+  for (const [id, name] of [['shoelace-park-boat-launch', null], ['bayswater-park-kayak-launch', 'Motts Basin'], ['swindler-cove-park-boat-landing', 'Spuyten Duyvil Creek ent., N.Y.'], ['west-202nd-st-kayak-launch', 'Spuyten Duyvil Creek ent., N.Y.'],
     ['gerritsen-creek-kayak-launch', 'Plumb Beach Channel'], ['plank-road-landing', 'Hunters Point, Newtown Creek'], ['rock-dock-landing', 'Harlem River, Randalls Island'], ['plumb-beach-kayak-launch', 'Kingsborough, Sheepshead Bay'], ['anable-basin-kayak-dock', 'East 41st Street, New York City']]) assert.equal(tide(place(id)), name, id);
 });
 await ok('Montauk: the bay side and Lake Montauk have their own tide, the ocean side none, and no name or place is written into the rule', () => {
-  assert.equal(tide(at(41.0505, -71.962)), 'Montauk, Fort Pond Bay'); assert.match(tide(at(41.066, -71.920)), /Montauk/); assert.match(tide(at(41.075, -71.850)), /Montauk/);
+  assert.equal(tide(at(41.0505, -71.962)), 'Montauk, Fort Pond Bay'); assert.match(tide(at(41.066, -71.920)), /Montauk/); assert.match(tide(at(41.10, -71.90)), /Montauk/);
+  for (const [lat, lon] of [[41.015, -71.95], [41.071, -71.834], [41.0813, -71.8433]]) assert.equal(tide(at(lat, lon)), null, "Ace's three spots: south of Montauk, 1.2 miles east and 1 mile northeast of the Point");
   assert.equal(tide(at(41.035, -71.917)), null, 'Ditch Plains'); assert.equal(tide(at(41.020, -71.950)), null, 'off the village'); assert.equal(tide(at(40.82, -72.48)), null, 'halfway');
   assert.doesNotMatch(readFileSync(new URL('../src/water.js', import.meta.url), 'utf8'), /Montauk/);
 });
-await ok('the ocean off Rockaway and Long Beach never has a bay station', () => { assert.match(tide(at(40.57, -73.82)), /East Rockaway Inlet/); assert.match(tide(at(40.565, -73.65)), /Jones Inlet/); });
+await ok('the ocean off Rockaway and Long Beach never has a bay station', () => { assert.equal(tide(at(40.57, -73.82)), null); assert.match(tide(at(40.58, -73.77)), /East Rockaway Inlet/); assert.match(tide(at(40.565, -73.65)), /Jones Inlet/); });
 await ok('the picture of the water reaches from the Arthur Kill to Block Island Sound', () => { assert.equal(overWater(at(41.035, -71.917), 5)(at(41.066, -71.920)), null, 'the ocean and Lake Montauk'); assert.ok(overWater(at(41.066, -71.920), 5)(at(41.085, -71.905)) < 3, 'out of the lake by its inlet'); });
 await ok('a wave forecast from off Coney Island or Rockaway is not for the East River, Flushing Bay or Newtown Creek', () => {
   for (const id of ['halletts-cove-beach', 'anable-basin-kayak-dock', 'newtown-creek-nature-walk', '59th-st-boat-ramp', 'pier-4-beach']) assert.equal(cellFor(place(id), at(40.583, -74.0), CELL), false, id);

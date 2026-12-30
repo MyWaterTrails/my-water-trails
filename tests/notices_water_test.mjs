@@ -94,6 +94,19 @@ check('Dyckman Street: the nearest zone and New York Harbor are counted, and nam
 await look(at('old-place-creek-kayak-launch'));
 check('Old Place Creek: the nearest zone is New York Harbor', shown() === 'harbor' && waterAlerts(loc()).far.join() === 'ANZ338', [shown(), waterAlerts(loc()).far]);
 
+// ---------- 4b. far from every known zone, and NWS names none for the water itself (Ace's review, Dec 30: Montauk had New York Harbor's and the Sound's) ----------
+const mtk = (n, lat = 41.085) => ({ kind: 'water', id: n, name: 'Off Montauk', lat, lon: -71.905 }); net.zoneAt = () => null; net.pointZone = 'NYZ081'; net.calls = [];
+await look(mtk('M1'));
+check('Montauk without a zone: never another water\'s alerts, never "none"', shown() === '' && !waterAlerts(loc()).far.length && waterAlerts(loc()).gap === 'part' && count() === false, [shown(), waterAlerts(loc()), count()]);
+check('and NWS is not asked about New York Harbor for it', !net.calls.some((u) => u.includes('alerts') && /ANZ33[58]/.test(u)), net.calls);
+net.alerts.push(alert('shore', 'Coastal Flood Warning', ['NYZ081'])); await pass(2 * MIN); await settle();
+check('an alert NWS has for that very point still shows', shown() === 'shore' && waterAlerts(loc()).gap === 'part', [shown(), waterAlerts(loc())]);
+let odd = 0; net.down = (u) => u.includes('/zones?type=coastal') && odd++ > 0; await look(mtk('M2', 41.087));
+check('NWS answers for the point but not for the water around it: that is not "no zone", and it is asked again', S.mzone['41.087,-71.905'] === undefined && count() === false, [S.mzone['41.087,-71.905'], count()]);
+net.down = () => false; net.zoneAt = () => 'ANZ332'; net.pointZone = 'ANZ332'; net.alerts.push(alert('east', 'Gale Warning', ['ANZ332'])); await look(mtk('M3', 41.09)); await settle();
+check('with its own zone, its own alert is counted', shown() === 'east' && count() === 1 && waterAlerts(loc()).gap === null, [shown(), count()]);
+net.alerts = net.alerts.filter((a) => !['shore', 'east'].includes(a.properties.id));
+
 // ---------- 5. water outside the app's own zones ----------
 const jones = (n, lat = 40.58) => ({ kind: 'station', id: n, name: 'Jones Inlet', lat, lon: -73.57 }); net.zoneAt = () => 'ANZ345'; net.pointZone = 'ANZ345';
 net.alerts.push(alert('bays', 'Gale Warning', ['ANZ345'])); net.calls = [];
