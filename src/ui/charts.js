@@ -112,7 +112,7 @@ export function timeChart(host, o) {
       if (d.val) labels.push({ t: d.t, cx, cy, out: up ? 1 : -1, text: d.val, cls: 'evv', fs: 11, past });
     }
   }
-  const placed = [], ROW = 14, GAP = 3, cw = (t, fs) => t.length * fs * 0.64 + 2;
+  const placed = [], ROW = 16, GAP = 3, cw = (t, fs) => t.length * fs * 0.64 + 2;
   // the FLOOD / EBB corner labels count as taken space
   if (o.topLabel) { const w = cw(o.topLabel[0], 12); placed.push({ x0: W - PADR - w, x1: W - PADR, y0: top - 26, y1: top - 12 }); }
   if (o.botLabel) { const w = cw(o.botLabel[0], 12); placed.push({ x0: W - PADR - w, x1: W - PADR, y0: bot - 16, y1: bot - 2 }); }
