@@ -219,7 +219,7 @@ export async function ensureTide(id, from = dayStart()) {
   try {
     let hl = S.thl[id] || (await noaa.tideHilo(id));
     if (from - Date.now() > 13 * DAY || !hl.some((e) => e.t > from + 24 * HOUR) || !hl.some((e) => e.t < from)) hl = noaa.mergeHilo(hl, await noaa.tideHilo(id, from - DAY, 72)); // a day outside the list that is loaded
-    let ser; try { ser = await noaa.tideSeries(id, from); } catch (e) { S.thl[id] ||= hl; throw e; } // the high and low tides are still shown
+    let ser; try { ser = await noaa.tideSeries(id, from); } catch (e) { S.thl[id] = hl; throw e; } // the high and low tides still show, as at NOAA's smaller tide stations, which have no 6-minute series
     const r = await noaa.tidePair(id, from, hl, ser); // the two replies are held against each other
     S.thl[id] = r.hilo; S.tser[id] = noaa.mergeSeries(S.tser[id], r.series);
     S.dload[k] = 'ok'; delete S.tfail[k]; ok('noaa');
