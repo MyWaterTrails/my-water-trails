@@ -12,10 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 0/4'}
-          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 1/4'}
-          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 2/4'}
-          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 3/4'}
+          - {ref: d2e5363f9c5f4c2308457574bfb9367358711b8c, run: 'python -u ../look/tests/edge_look.py'}
+          - {ref: d52d9243cf8657377ef0c9fd0f44f0c6fd7e0236, run: 'python -u ../look/tests/edge_look.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
