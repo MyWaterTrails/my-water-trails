@@ -402,6 +402,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 /* the two supporting sections, the list of nearby places and Data, Sources & Glossary, take 20 px titles; the four
    condition sections keep 24 px (owner, Dec 29) */
 .ghead.near h2{font-size:20px}
+.ghead.near+p{margin:8px 0 4px;font-size:14px;line-height:1.45;color:var(--muted)}
 /* Sub-titles (Current, Tide Height) are the size of the key figures: titles 24, sub-titles and key figures 20 (owner, Dec 29) */
 .phead h3{font-size:20px;font-weight:700}.phead svg{width:20px;height:20px}
 .readout strong{font-size:14px;font-weight:700}

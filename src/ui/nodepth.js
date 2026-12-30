@@ -3,6 +3,8 @@
 // no depth. Our chart file covers a box around New York Harbor. Beyond it NOAA does have depths that the file does not hold, so
 // stripes there would be wrong: the street map's water tiles are cut to that box before they are drawn.
 export const CHART_BOX = [-74.325, 40.425, -73.725, 40.95]; // west, south, east, north, from the chart file's own header
+/** Whether a point is in the area the chart file covers. Outside it the app has no depths to show. */
+export const inChart = (lon, lat) => lon >= CHART_BOX[0] && lon <= CHART_BOX[2] && lat >= CHART_BOX[1] && lat <= CHART_BOX[3];
 const PROTO = 'mwtwater';
 
 // --- the few parts of the vector tile format that cutting needs (Mapbox Vector Tile 2.1, protocol buffers) ---

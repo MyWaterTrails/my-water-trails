@@ -257,7 +257,12 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} Nearby: its title is 20 px, the condition section titles stay 24 px', nb['title'] == '20px' and nb['other'] == '24px', str([nb['title'], nb['other']]))
     await ev(f"document.querySelector('#exp [data-place=\"{nb['rows'][0]['id']}\"]').click()"); await pg.wait_for_timeout(500)
     ok(f'{tag} Nearby: a tap on a row still opens that place card', await ev("window.__mwt.S.place && window.__mwt.S.place.id") == nb['rows'][0]['id'])
-    await ev("document.querySelector('#ov-place .x').click()"); await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
+    await ev("document.querySelector('#ov-place .x').click()")
+    # Only places within 10 miles are nearby. Montauk has none, and New York's, 98 miles away, are not offered there (owner, Dec 30: "Build both")
+    NEAR = "(()=>{const c=[...document.querySelectorAll('#exp article.card')].find(a=>a.querySelector('.near'));return {rows:c.querySelectorAll('.linkrow').length,text:c.innerText.replace(/\\s+/g,' ').trim()}})()"
+    was = await ev("window.__mwt.S.view"); await setS("{sheet:'expanded',view:{kind:'view',id:'vm',name:'Lake Montauk',lat:41.065,lon:-71.922}}"); await pg.wait_for_timeout(700); far = await ev(NEAR)
+    ok(f'{tag} Nearby at Montauk: none within 10 miles, and it says so', far['rows'] == 0 and far['text'] == 'Nearby launches & landings None listed within 10 miles yet.', str(far)[:300])
+    await pg.evaluate("v=>window.__mwt.set({view:v})", was); await pg.wait_for_timeout(700); back = await ev(NEAR); ok(f'{tag} Nearby back in New York: four places again', back['rows'] == 4 and 'None listed' not in back['text'], str(back)[:300])
     # Every chart label reads on the dark card: none falls back to the browser's default black (report, Dec 19)
     dark = await ev("[...document.querySelectorAll('#exp svg text')].filter(t=>t.textContent.trim()&&getComputedStyle(t).fill==='rgb(0, 0, 0)').map(t=>t.textContent.trim()).slice(0,6)")
     ok(f'{tag} no chart text in default black', not dark, str(dark))

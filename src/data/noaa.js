@@ -9,7 +9,10 @@ export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/st
 // NYC harbor plus Long Island's south shore inlets (Jones, Fire Island / Democrat Point) and western Long Island Sound
 // (decision, Dec 18). Only stations on screen load their predictions.
 const BOX = { s: 40.45, n: 41.05, w: -74.3, e: -72.9 };
-const inBox = (x) => x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e;
+/** Waters away from there that the app also covers, each a circle: only stations that close are kept (owner, Dec 29: "NOAA has at least 9 current
+ *  and 3 tide stations within 10 miles of Montauk. The app just doesn't keep them", "Add these"). The next current stations are 10.9 miles off. */
+const AWAY = [{ name: 'Montauk', lat: 41.0359, lon: -71.9545, mi: 10.5 }];
+export const inArea = (x) => (x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e) || AWAY.some((a) => nm(a, x) * 1.15078 <= a.mi);
 const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
 const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
 const num = (x) => (x == null || x === '' ? NaN : Number(x));
@@ -32,29 +35,29 @@ export function keepApart(list) {
   return d;
 }
 export async function currentStations() {
-  const c = lsGet('mwt14-cst5', null);
+  const c = lsGet('mwt14-cst6', null);
   if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {}, types = {};
   for (const x of j.stations || []) {
     const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon), bin: x.currbin ?? null, depth: x.depth != null ? +x.depth : null, dt: x.depthType || null, type: x.type || null };
-    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || !inBox(s)) continue;
+    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || !inArea(s)) continue;
     const o = byId[s.id]; // shallowest bin: paddlers are at the surface
     if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
   }
   for (const s of Object.values(byId)) types[s.type ?? 'none'] = (types[s.type ?? 'none'] || 0) + 1;
   const d = keepApart(Object.values(byId));
   types.kept = d.length; stationTypes = types;
-  lsSet('mwt14-cst5', { at: Date.now(), d, types });
+  lsSet('mwt14-cst6', { at: Date.now(), d, types });
   return d;
 }
 
 export async function tideStations() {
-  const c = lsGet('mwt14-tst2', null);
+  const c = lsGet('mwt14-tst3', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const j = await getJSON(MDAPI + '?type=tidepredictions');
-  const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inBox);
-  lsSet('mwt14-tst2', { at: Date.now(), d });
+  const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inArea);
+  lsSet('mwt14-tst3', { at: Date.now(), d });
   return d;
 }
 
@@ -262,7 +265,7 @@ export function slackName(events, e) { const ph = slackPhase(events, e); return 
 // Listed from NOAA's own station metadata (MDAPI types waterlevels, met and currents = real-time current meters),
 // never typed in by hand. Each type is fetched independently; one failing does not hide the others.
 export async function obsStations() {
-  const c = lsGet('mwt14-obs2', null);
+  const c = lsGet('mwt14-obs3', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const types = [['waterlevels', 'wl'], ['met', 'met'], ['currents', 'cur']];
   const res = await Promise.allSettled(types.map(([t]) => getJSON(MDAPI + '?type=' + t)));
@@ -272,14 +275,14 @@ export async function obsStations() {
     if (r.status !== 'fulfilled') return;
     for (const x of r.value.stations || []) {
       const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) };
-      if (!Number.isFinite(s.lat) || !inBox(s)) continue;
+      if (!Number.isFinite(s.lat) || !inArea(s)) continue;
       const o = byId[s.id] || (byId[s.id] = { ...s, wl: false, met: false, cur: false, bin: null });
       o[types[i][1]] = true;
       if (types[i][1] === 'cur' && x.currbin != null) o.bin = x.currbin;
     }
   });
   const d = Object.values(byId);
-  lsSet('mwt14-obs2', { at: Date.now(), d });
+  lsSet('mwt14-obs3', { at: Date.now(), d });
   return d;
 }
 

@@ -78,7 +78,8 @@ def model(M, s, t):
     return round(math.hypot(u, v), 2), round(math.degrees(math.atan2(u, v)) % 360), round(best[0], 2)
 
 # stations whose request for the shown day failed, but for those NOAA says it has no predictions for
-FAILED = "()=>{const M=window.__mwt,S=M.S,f=M.dayStart(S.day);return S.cst.filter(s=>S.dload['c'+s.id+'|'+f]==='error'&&!/not available from the requested station/.test(S.cfail[s.id]||'')).map(s=>s.id+' '+s.name+': '+S.cfail[s.id])}"
+# stations NOAA did not answer for. Not those it lists as weak and variable (W): it has no predictions for them, so nothing is missing and the app says nothing
+FAILED = "()=>{const M=window.__mwt,S=M.S,f=M.dayStart(S.day);return S.cst.filter(s=>s.type!=='W'&&S.dload['c'+s.id+'|'+f]==='error'&&!/not available from the requested station/.test(S.cfail[s.id]||'')).map(s=>s.id+' '+s.name+': '+S.cfail[s.id])}"
 # every station the test finds without an arrow: what the app holds for it, and every arrow whose name starts the same way
 WHY = """(ids)=>{const M=window.__mwt,S=M.S,m=M.getMap(),box=m.getContainer().getBoundingClientRect(),T=M.S.t??Date.now();return ids.map(id=>{const s=S.cst.find(x=>x.id===id),q=m.project([s.lon,s.lat]),ser=S.cser[id]||[],six=s.name.split(',')[0].slice(0,6);
   return {id,name:s.name,at:[Math.round(q.x),Math.round(q.y)],state:Object.fromEntries(Object.entries(S.dload).filter(([k])=>k.startsWith('c'+id+'|'))),fail:S.cfail[id]||null,gone:S.cgone[id]||null,events:(S.cev[id]||[]).length,series:ser.length,first:ser.length?new Date(ser[0].t).toISOString():null,last:ser.length?new Date(ser[ser.length-1].t).toISOString():null,shown:new Date(T).toISOString(),
