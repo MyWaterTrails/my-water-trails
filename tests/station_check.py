@@ -8,7 +8,7 @@ so this script works out the time between them itself, by NOAA's Table 3 method,
 Where NOAA does not answer, a reading is NOT CHECKED: neither right nor wrong. It is asked for again first, and named in the run's summary. A main station is
 never held against a speed worked out between Slack and Max: its real curve is no sine, so that differs by tenths of a knot from NOAA's own (Dec 30).
 Usage: python3 tests/station_check.py   (needs network)"""
-import asyncio, base64, datetime as dt, json, math, os, pathlib, sys, time, urllib.parse, urllib.request
+import asyncio, base64, datetime as dt, json, math, os, pathlib, re, sys, time, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 from live import open_app
 
@@ -130,7 +130,7 @@ async def main():
     errs, unsaid = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); got = Answers(pg); begun, silent = time.time(), {}
+        ctx = await b.new_context(viewport={'width': 900, 'height': 900}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); got = Answers(pg); begun, silent, lost = time.time(), {}, {}
         await open_app(pg, 12000)
         async def jump(c, z, ms):
             await pg.evaluate("([c,z])=>window.__mwt.getMap().jumpTo({center:c,zoom:z,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})", [c, z])
@@ -164,7 +164,8 @@ async def main():
                 if still >= 4 and not await pg.evaluate("Object.values(window.__mwt.S.dload).includes('loading')"): break
             print(f'ARROWS {k}: {count}')
             for r in await pg.evaluate(READ): seen.setdefault(r['id'], {})[k] = r
-            silent[k] = {i for i in await pg.evaluate(ERROR) if got.missing(i, begun)}  # NOAA did not answer the app for these, and the app says so
+            lost[k] = {i for i in await pg.evaluate(ERROR) if not re.search('not available from the requested station', (await pg.evaluate('i=>window.__mwt.S.cfail[i]', i)) or '')}; silent[k] = {i for i in lost[k] if got.missing(i, begun)}
+            for i in lost[k]: seen.setdefault(i, {})  # a station that never got an arrow is judged too: NOAA did not answer the app, or the app is at fault
         await pg.evaluate(AT, None); moved, far = {}, {}
         for z in (10, 11, 12):
             await jump([-73.97, 40.72], z, 4000); d = sorted(r['movedM'] for r in await pg.evaluate(READ) if r['on']); far[z] = d
@@ -189,7 +190,7 @@ async def main():
             m = model(M, s, t); row.append(f'{k}: app {a and (a[0], a[1])} NOAA {o} model {m}')
             if a and a[2] != 'bar' and not turn(r['turn'], a[1]) <= 0.5: wrong.append(f"{s['name']} {k}: drawn at {r['turn']} degrees, label says {a[1]}")
             if not a and i in silent.get(k, ()): unchecked.append(f"{s['name']} {k}: NOAA did not answer the app, which says that a station didn't load"); continue
-            if not a and ref: wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")
+            if not a and (ref or evs and i in lost.get(k, ())): wrong.append(f"{s['name']} {k}: no arrow, though NOAA publishes a speed")
             if a and not ref and evs: o = between(evs, t)
             if ref and a and a[2] == 'bar':  # within 7.5 minutes of a published Slack the app says Slack, if NOAA's flow at the Slack itself is a quarter knot or less
                 near = [x for x, k2, _, _ in (hevs or []) if k2 == 'slack' and abs(x - t) < 450000]
