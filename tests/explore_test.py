@@ -723,6 +723,9 @@ async def data_states(p):
     ok('current station labels use short names (no "0.2 mi W of")', lab and all(',' not in x for x in lab), str(lab))
     # units in Settings
     await pg.evaluate("location.hash='settings'"); await pg.wait_for_timeout(400)
+    # the measuring tool is gone, so the line under Distance names the one other thing the unit changes (owner, Dec 30)
+    dl = await pg.evaluate("(()=>{const r=[...document.querySelectorAll('.units .urow')].find(e=>e.querySelector('strong').textContent==='Distance');return r.querySelector('.sub').textContent})()")
+    ok('Settings: the line under Distance says "Also used for visibility."', dl == 'Also used for visibility.' and 'measurement' not in await pg.inner_text('.units'), dl)
     await pg.click('[data-unit=wind][data-v=mph]'); await pg.click('[data-unit=dist][data-v=km]'); await pg.wait_for_timeout(300)
     await pg.evaluate("location.hash='explore'"); await pg.wait_for_timeout(600)
     wvm = (await pg.text_content('#readings [data-go=wind] .v')).strip()
@@ -731,6 +734,8 @@ async def data_states(p):
     # the Nearby list no longer carries a distance (owner, Dec 29), so the unit is read where a distance still shows: the station lines
     near = await pg.evaluate("[...document.querySelectorAll('#exp .srcacc li')].map(e=>e.textContent).filter(t=>/station:/.test(t)).join(' | ')")
     ok('Settings: distances switch to kilometers', ' km' in near and ' mi ' not in near, near[:200])
+    vk = await pg.evaluate("(()=>{const e=[...document.querySelectorAll('#exp .lb')].find(e=>e.textContent.trim()==='Visibility');return e?e.parentElement.textContent:''})()")
+    ok('Settings: visibility follows the Distance unit', bool(re.search(r'Visibility\s*[\d.]+\+? km', vk)), vk)
     await pg.evaluate("localStorage.removeItem('mwt14-u-wind');localStorage.removeItem('mwt14-u-dist')")
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(600)
     # date picker opens with focus on the selected day
