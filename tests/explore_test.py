@@ -529,6 +529,7 @@ async def checks(p, w, h, dpr):
         await pg.mouse.move(g[0], g[1]); await pg.mouse.down(); await pg.mouse.move(g[0], g[1] - 200, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(600)
         ok(f'{tag} drag handle up expands', await S('sheet') == 'expanded', await S('sheet'))
         await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
+        await pg.wait_for_function("!document.getElementById('sheet').getAnimations().length")  # a slow machine is still moving the sheet, and the handle with it
         g = await ev("(()=>{const r=document.getElementById('grab').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
         await pg.mouse.move(g[0], g[1]); await pg.mouse.down(); await pg.mouse.move(g[0], g[1] + 160, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(600)
         ok(f'{tag} drag handle down shows full map', await S('sheet') == 'map', await S('sheet'))
