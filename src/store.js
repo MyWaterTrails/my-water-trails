@@ -408,18 +408,31 @@ export function waterAlerts(p, now = Date.now()) {
 export const alertsOut = (now = Date.now()) => (S.alerts === false ? 'none' : alertsGap(now));
 /** Coast Guard notices for the whole region; the screens pick those near a place. A failed check keeps the last good list,
  *  also saved on the device, and the list says when it was checked: it never turns into "no notices". */
-let cgTried = 0, cgBusy = false;
+let cgTried = 0, cgBusy = false, cgOk = false;
 export async function loadCoastGuard() {
   if (cgBusy) return;
-  cgTried = Date.now(); cgBusy = true;
+  cgTried = Date.now(); cgBusy = true; cgOk = false;
   try {
-    const next = readFile(await fetchNotices(), S.cg || null);
+    const next = readFile(await fetchNotices(), S.cg || null); cgOk = true;
     // an older copy from a cache never replaces a newer list
     if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg2', next); }
   } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
   emit();
 }
-export function retryCoastGuard() { clearTimeout(retryTimers.cg); delete retryTimers.cg; if (S.cg === false) S.cg = null; emit(); return loadCoastGuard(); }
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const SPIN_MIN = 1e3; // a tap on Refresh is seen to do something, however fast the answer (owner, Dec 29)
+/** Refresh on the Coast Guard notices. S.cgAsk says what the tap brought, and for which list: 'busy', then 'new' (other notices), 'later'
+ *  (the same notices, checked again since), 'same' (nothing newer to load yet) or 'failed'. What is listed stays on screen throughout. */
+export async function refreshCoastGuard() {
+  if (S.cgAsk?.state === 'busy') return;
+  const had = S.cg, facts = (l) => (l ? l.items.map((x) => JSON.stringify(x)).sort().join() : ''), mine = { state: 'busy' };
+  S.cgAsk = mine; emit();
+  clearTimeout(retryTimers.cg); delete retryTimers.cg;
+  const ask = async () => { while (cgBusy) await pause(100); await loadCoastGuard(); };
+  await Promise.all([ask(), pause(SPIN_MIN)]);
+  if (S.cgAsk !== mine) return; // the paddler has left the screen
+  S.cgAsk = { state: !cgOk ? 'failed' : facts(S.cg) !== facts(had) ? 'new' : S.cg.checked > had.checked ? 'later' : 'same', of: S.cg }; emit();
+}
 /** With no place chosen: near any launch or landing in the app. */
 export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p === HARBOR ? PLACES : p, now);
 /** Notices near a place, all types: the marine NWS alerts for its water and the Coast Guard notices. null while loading; false when either
@@ -436,16 +449,29 @@ function retryLater(key, fn, ms = 60e3) {
   if (retryTimers[key]) return;
   retryTimers[key] = setTimeout(() => { delete retryTimers[key]; fn(); }, ms);
 }
-/** Try again now: the NWS forecast for the place in view and the alerts. Shown with the could-not-be-loaded messages. */
-export function retryNws() {
-  const p = loc(), none = asking(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+/** Asks NWS again now, for the forecast of the place in view and the alerts. */
+function askNws() {
+  const p = loc(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   for (const key of ['w' + k, 'alerts', 'near']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
   if (S.net.nws === 'error') S.net.nws = null; // show Loading while it tries
-  if (S.alerts === false) S.alerts = null;
-  for (const r of Object.values(S.near)) if (r.list === false) r.list = null;
   if (S.mz[k] === null) delete S.mz[k]; // the marine zone or its forecast could not be asked for: ask again
   if (S.wx[k]) S.wx[k].at = 0; delete S.wxfail[k];
-  emit(); if (!none) ensureWx(p); loadAlerts(); loadNear();
+  emit(); if (!asking()) ensureWx(p); return Promise.all([loadAlerts(), loadNear()]);
+}
+/** Refresh on the NWS alerts. S.nwsAsk is 'busy', then 'done': alerts that still cannot be checked then say that this tap failed too. */
+export async function refreshAlerts() {
+  if (S.nwsAsk === 'busy') return;
+  S.nwsAsk = 'busy'; emit();
+  await Promise.all([askNws(), pause(SPIN_MIN)]);
+  if (S.nwsAsk === 'busy') { S.nwsAsk = 'done'; emit(); }
+}
+/** A notices screen was opened or left: what an earlier tap brought is no longer news. */
+export function forgetRefresh() { S.cgAsk = S.nwsAsk = null; }
+/** Try again now: the NWS forecast for the place in view and the alerts. Shown with the could-not-be-loaded messages. */
+export function retryNws() {
+  if (S.alerts === false) S.alerts = null;
+  for (const r of Object.values(S.near)) if (r.list === false) r.list = null;
+  askNws();
 }
 
 const loadHarborModel = () => loadModel().then((m) => { S.model = m; S.modelErr = null; emit(); }).catch((e) => { S.modelErr = String(e.message || e); if (!S.model) retryLater('model', loadHarborModel); });
