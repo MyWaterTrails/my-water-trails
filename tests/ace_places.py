@@ -2,12 +2,13 @@
 import asyncio, json, re, sys
 from playwright.async_api import async_playwright
 from live import open_app
+ARGV, sys.argv = sys.argv, sys.argv[:1]  # that file reads its own list of views from the command line
 import review_pictures
 from review_pictures import send
 TXT = "(q)=>[...document.querySelectorAll(q)].map(e=>e.innerText||e.textContent).join(' ').replace(/\\s+/g,' ').trim()"
 PIC = {'shoelace-park-boat-launch': '#p-tide', 'halletts-cove-beach': '#g-swell'}
 async def main():
-    part, parts = int(sys.argv[1]), int(sys.argv[2]); pics = len(sys.argv) > 3
+    part, parts = int(ARGV[1]), int(ARGV[2]); pics = len(ARGV) > 3
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await open_app(pg, place=False); await pg.wait_for_function("window.__mwt.S.cst&&window.__mwt.S.tst", timeout=90000); ids = await pg.evaluate("window.__mwt.placeIds()")
