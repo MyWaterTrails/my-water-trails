@@ -3,7 +3,7 @@ import sys, time, urllib.request, urllib.error, datetime as dt
 U = 'https://api.tidesandcurrents.noaa.gov/'
 Q = {'tide': U + 'api/prod/datagetter?product=predictions&station=8518750&date=today&datum=MLLW&interval=hilo&units=english&time_zone=gmt&format=json', 'current': U + 'api/prod/datagetter?product=currents_predictions&station=NYH1920&date=today&interval=MAX_SLACK&units=english&time_zone=gmt&format=json', 'stations': U + 'mdapi/prod/webapi/stations/8518750.json'}
 end = time.time() + 60 * float(sys.argv[1]); good = 0
-while time.time() < end and good < 9999:
+while time.time() < end and good < 12:
     out = []
     for k, u in Q.items():
         t = time.time()

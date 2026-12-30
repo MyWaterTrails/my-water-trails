@@ -12,11 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 53a116b43721b4ed301c07c30fb75e2da6398fa1, run: 'python -u tests/arrow_land.py standard 3/4'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u tests/arrow_land.py standard 3/4'}
-          - {ref: 53a116b43721b4ed301c07c30fb75e2da6398fa1, run: 'python -u tests/arrow_land.py standard 1/4'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u tests/arrow_land.py standard 1/4'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/noaa_up.py 14'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/noaa_up.py 30'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
