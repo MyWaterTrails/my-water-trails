@@ -150,7 +150,7 @@ net.calls = 0; const list0 = S.cg; await pass(15 * MIN);
 check('asked for again every 5 minutes; no change, no redraw', net.calls === 3 && S.cg === list0, net.calls);
 net.file = null; await pass(40 * MIN);
 check('checks fail: the list stays and is called late', S.cg === list0 && checkedAt(S.cg.checked).late && checkedAt(S.cg.checked).ago === '1 hr 15 min' && noticesNearby(PIER4) === 6, [checkedAt(S.cg.checked), noticesNearby(PIER4)]);
-check('the list is saved on the device without a reporter', !/example|555-0100/i.test(localStorage.getItem('mwt14-cg2')) && JSON.parse(localStorage.getItem('mwt14-cg2')).items.length === items.length);
+check('the list is saved on the device without a reporter', !/example|555-0100/i.test(localStorage.getItem('mwt14-cg3')) && JSON.parse(localStorage.getItem('mwt14-cg3')).items.length === items.length);
 const failed = structuredClone(FILE); failed.generated = new Date(Date.now()).toISOString(); failed.sources[1].ok = false; failed.notices = failed.notices.filter((n) => n.id.startsWith('fr:'));
 net.file = failed; await pass(5 * MIN);
 check('one source fails in a new file: its notices and its old time stay', S.cg.items.length === items.length && S.cg.checked === MADE && noticesNearby(PIER4) === 6, [S.cg.items.length, S.cg.checked]);

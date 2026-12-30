@@ -8,7 +8,7 @@ import { spotName, refOfPlace, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js'
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
-import { checkedAt, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
+import { checkedAt, covered, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
 import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
@@ -56,8 +56,8 @@ let noticesShown;
 /** Everything the notices screens show that can change: the lists, the place, and what the clock does to them (a zone starts or
  *  ends, the list becomes late). */
 function noticesKey() {
-  const p = noticesPlace(), { near, unplaced, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
-  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, ...[screenAlerts(), bellAlerts()].flatMap((x) => [x.gap && agoText(Date.now() - (x.at || Date.now())), x.at && checkedAt(x.at).label, Array.isArray(x.list) ? x.list.map((a) => a.id) : String(x.list), String(x.far), x.spot]), !!S.zone, [near, unplaced, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
+  const p = noticesPlace(), { near, unplaced, afar, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, ...[screenAlerts(), bellAlerts()].flatMap((x) => [x.gap && agoText(Date.now() - (x.at || Date.now())), x.at && checkedAt(x.at).label, Array.isArray(x.list) ? x.list.map((a) => a.id) : String(x.list), String(x.far), x.spot]), !!S.zone, [near, unplaced, afar, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
 }
 /** The weather alerts of the open screen: those for the water in view, or the bell's. */
 const bellAlerts = () => ({ list: Array.isArray(S.alerts) ? alertsNow() : S.alerts, at: S.alertsAt, gap: alertsGap() });
@@ -157,7 +157,7 @@ function cgCard(o, grouped = false) {
   return `<article class="notice lv-${cls}" data-cg><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</div>
     <h3>${esc(o.now.title)}</h3><p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
     ${o.now.unsure ? `<p class="meta"><span class="flag">Hours not confirmed</span></p>${o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}` : ''}
-    <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure || grouped === true ? '' : '<p class="meta"><span class="flag">Location not confirmed</span></p>'}
+    <p class="meta">${[...o.now.when, o.where].filter(Boolean).map(esc).join('<br>')}</p>${o.sure || grouped === true ? '' : '<p class="meta"><span class="flag">Exact position not known</span></p>'}
     <p class="src">${esc(o.src)}</p>${readHTML(o)}</article>`;
 }
 const secHead = (title, note, old) => `<div class="nhead${old ? ' old' : ''}${title === 'Weather alerts' ? ' nws' : ''}"><h2>${title}</h2><span>${esc(note)}</span></div>`;
@@ -180,16 +180,20 @@ function cgLine(at) {
   const line = nothing ? (at.late ? `No update yet. ${as}` : as.replace('Notices', 'No new notices')) : `${ask === 'new' || ask === 'later' ? '<span aria-hidden="true">✓ </span>' : ''}${as}`;
   return `<p class="cgline">${at.late ? `${line}. <br>Check USCG notices before you launch.` : line}</p>${cgActs()}`;
 }
-/** The Coast Guard section. Late, failed and missing are said here, and never look like "no notices". */
+const AFAR = { hudson: 'Hudson River', sound: 'Long Island Sound and Long Island', jersey: 'New Jersey shore' };
+/** The Coast Guard section. Late, failed and missing are said here, and never look like "no notices"; nor does water the notices
+ *  are not about, or a notice at a distance the app does not know (data/uscg.js, outside the harbor). */
 function coastGuardHTML(p) {
   if (S.cg == null) return secHead('Coast Guard notices', '') + '<div class="notice"><p>Loading Coast Guard notices…</p></div>';
   const FAILED = "There may be active notices that we can't show. Check with the Coast Guard before you go.";
   if (S.cg === false) return secHead('Coast Guard notices', 'Not loaded', true) + cgState('Coast Guard notices could not be loaded', FAILED);
-  const at = checkedAt(S.cg.checked), { near, unplaced, rest } = cgNear(p), spot = p === HARBOR ? 'the launches and landings in New York City' : esc(spotName(p));
+  const at = checkedAt(S.cg.checked), { near, unplaced, afar, rest, side } = cgNear(p), spot = p === HARBOR ? 'the launches and landings in New York City' : esc(spotName(p));
+  if (!covered(p) && !near.length) return secHead('Coast Guard notices', '') + `<div class="notice"><h3>Not available for ${spot}</h3><p>This app has Coast Guard notices for New York Harbor, the Hudson River and Long Island Sound. Check with the Coast Guard before you go.</p><div class="nacts"><a class="textlink" href="${esc(OFFICIAL_URL)}" target="_blank" rel="noopener noreferrer">Coast Guard notices online</a></div></div>`;
   return `${S.cg.missing ? secHead('Coast Guard notices', at.label, at.late) + cgState('Some Coast Guard notices could not be loaded', FAILED) : secHead('Coast Guard notices', '') + cgLine(at)}
     <p class="sub">Within ${NEAR_MI} miles of ${spot}</p>
-    ${near.length ? near.map((o) => cgCard(o)).join('') : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : unplaced.length ? 'No active Coast Guard notices are confirmed' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${spot}.</p></div>`}
-    ${unplaced.length ? `<p class="sub unplaced"><b>Location not confirmed</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
+    ${near.length ? near.map((o) => cgCard(o)).join('') : afar.length ? `<div class="notice"><p>We can't tell which notices are within ${NEAR_MI} miles of here. Read each one below for its location.</p></div>` : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : unplaced.length ? 'No active Coast Guard notices are confirmed' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${spot}.</p></div>`}
+    ${unplaced.length ? `<p class="sub unplaced"><b>Notice position not known</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
+    ${afar.length ? `<p class="sub unplaced"><b>${AFAR[side]}</b> · distance not known</p>${afar.map((o) => cgCard(o, true)).join('')}` : ''}
     ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map((o) => cgCard(o)).join('')}</details>` : ''}`;
 }
 const NWS_ALERTS_URL = 'https://www.weather.gov/okx/'; // the NWS office for New York City, with its active alerts

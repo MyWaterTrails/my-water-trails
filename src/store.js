@@ -6,7 +6,7 @@ import places from './data/places.json';
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
-import { NEAR_MI, fetchNotices, readFile, sortNotices } from './data/uscg.js';
+import { NEAR_MI, covered, fetchNotices, readFile, sortNotices } from './data/uscg.js';
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
@@ -59,7 +59,7 @@ export const S = {
   wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
-  cg: lsGet('mwt14-cg2', null),
+  cg: lsGet('mwt14-cg3', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
@@ -415,7 +415,7 @@ export async function loadCoastGuard() {
   try {
     const next = readFile(await fetchNotices(), S.cg || null); cgOk = true;
     // an older copy from a cache never replaces a newer list
-    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg2', next); }
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg3', next); }
   } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
   emit();
 }
@@ -436,12 +436,14 @@ export async function refreshCoastGuard() {
 /** With no place chosen: near any launch or landing in the app. */
 export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p === HARBOR ? PLACES : p, now);
 /** Notices near a place, all types: the marine NWS alerts for its water and the Coast Guard notices. null while loading; false when either
- *  could not be loaded, since a number would then read as the whole story. */
+ *  could not be loaded, since a number would then read as the whole story; 'unknown' where there would be none, but the app has no Coast Guard
+ *  notices for that water or cannot say how far some of them are. */
 export function noticesNearby(p) {
   const marine = countable(waterAlerts(p));
   if (marine === false || S.cg === false || S.cg?.missing) return false;
   if (marine == null || S.cg == null) return null;
-  return marine.length + cgNear(p).near.length;
+  const c = cgNear(p), n = marine.length + c.near.length;
+  return n || (covered(p) && !c.afar.length) ? n : 'unknown';
 }
 /** One pending retry per source, 1 minute after a first load fails (the 10-minute refresh is too slow in a storm). */
 const retryTimers = {};
