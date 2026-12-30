@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zonesInView, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zonesInView, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, ensureMarine, marineFor, zoneAway, whyNoMarine, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
@@ -29,7 +29,7 @@ const actions = {
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
   expandTo(k) { if (k === 'wind' || k === 'weather') set({ atmoTab: k, weatherView: 'charts' }); else set({ tideView: 'charts' }); set({ sheet: 'expanded' }); setTimeout(() => { renderExpanded(true); scrollToSection(k); }, 60); },
-  choosePlace: () => openSearch(), locate: (busy) => locateHere(busy), marineInfo, openNotices: () => go('notifications-marine'), sectionInfo: (k) => sectionInfo(k), openGlossary: () => openGlossary(),
+  choosePlace: () => openSearch(), locate: (busy) => locateHere(busy), marineInfo, openNotices: () => go('notifications-marine'), sectionInfo: (k) => sectionInfo(k), refreshBtn: (...a) => refreshBtn(...a), refreshFailed: (w) => refreshFailed(w), openGlossary: () => openGlossary(),
 };
 const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? 'partial' : S.sheet));
 
@@ -58,7 +58,7 @@ let noticesShown;
  *  ends, the list becomes late). */
 function noticesKey() {
   const p = noticesPlace(), { near, unplaced, afar, rest } = cgNear(p), at = S.cg ? checkedAt(S.cg.checked) : { late: false, ago: '' };
-  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, ...[screenAlerts(), bellAlerts()].flatMap((x) => [x.gap && agoText(Date.now() - (x.at || Date.now())), x.at && checkedAt(x.at).label, Array.isArray(x.list) ? x.list.map((a) => a.id) : String(x.list), String(x.far), x.spot]), !!S.zone, [near, unplaced, afar, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
+  return [location.hash, p.id || `${p.lat},${p.lon}`, S.ref.id, S.cg && S.cg.checked, S.cg && S.cg.missing, String(S.cg), at.late && at.ago, ...[screenAlerts(), bellAlerts()].flatMap((x) => [x.gap && agoText(Date.now() - (x.at || Date.now())), x.at && checkedAt(x.at).label, Array.isArray(x.list) ? x.list.map((a) => a.id) : String(x.list), String(x.far), x.spot]), marineKey(p), [near, unplaced, afar, rest].map((g) => g.map((x) => x.id + x.now.level + x.now.upcoming).join()).join()].join('|');
 }
 /** The weather alerts of the open screen: those for the water in view, or the bell's. */
 const bellAlerts = () => ({ list: Array.isArray(S.alerts) ? alertsNow() : S.alerts, at: S.alertsAt, gap: alertsGap() });
@@ -238,7 +238,20 @@ function notificationsHTML(marineOnly = false) {
     ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length, src) : ''}
     ${list === false || (list == null && S.nwsAsk) ? `<div class="notice"><p>NWS alerts could not be loaded.</p>${nwsBtn()}${nwsFailed()}</div>` : list == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map((a) => noticeCard(a, zonesInView(marineOnly ? loc() : null))).join('') : gap ? '' : none}
     ${coastGuardHTML(noticesPlace())}
-    ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
+    ${marineForecastHTML(marineOnly ? loc() : bellPlace())}`;
+}
+/** The marine forecast for the water the page is about: that of the NWS zone nearest over water, always by its own name, and with the distance where the
+ *  water itself is in no zone. Farther than 5 miles, or when NWS didn't answer, the page says so (owner, Dec 30). */
+const marineOf = (p) => (p === HARBOR ? { zone: { id: 'ANZ338', dist: 0 }, fc: S.zone } : marineFor(p));
+function marineKey(p) { const mz = marineOf(p); return mz ? `${mz.zone?.id} ${mz.fc ? mz.fc.updated : mz.fc}` : String(mz); }
+function marineForecastHTML(p) {
+  const mz = marineOf(p), f = mz?.fc?.periods; if (!mz) ensureMarine(p);
+  const h = (t) => `<h2 style="font-size:17px;margin:18px 0 4px">${t}</h2>`, none = (t, why) => `${h('Marine forecast')}<div class="none" role="status"><strong>${t}</strong><span>${why}</span></div>`;
+  if (mz === null || mz?.fc === false) return none('Marine forecast could not be loaded', "NWS didn't answer. There may be a forecast that we can't show.");
+  if (mz && !mz.zone) return none('No local marine forecast available', whyNoMarine(p) === 'far' ? 'The nearest forecast is too far away to show.' : 'NWS has no marine forecast for this water.');
+  if (!f || !f.length) return '';
+  const away = zoneAway(mz.zone);
+  return `${h(`Marine forecast · ${esc(mz.zone.id === 'ANZ338' ? 'New York Harbor' : mz.zone.name)} (${esc(mz.zone.id)})`)}${away === null ? '' : `<p class="sub mzaway">NWS has no marine zone for the water at ${esc(spotName(p))}. This is the nearest, ${away.toFixed(1)} miles away by water.</p>`}${f.slice(0, 3).map((x) => `<div class="notice"><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div>`).join('')}`;
 }
 
 // ---------- map controls ----------

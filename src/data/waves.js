@@ -12,7 +12,7 @@
 // H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
-import { cellFor, cellNear } from '../water.js';
+import { cellFor, cellNear, onWater } from '../water.js';
 
 /** A wave forecast speaks for a place when its cell is about the place's own water, within 3 nautical miles over the water (cellFor in ../water.js). One
  *  rule for every cell, the place's own included: NWS's are 1.37 nautical miles across and the wave model's 5 by 3.8. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
@@ -32,20 +32,26 @@ export const waveEnergyKJ = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 
 
 /** The NWS wave forecast for a place (decision, Dec 19). The place's own forecast cell when it is a water cell.
  *  A shoreline or land cell (one flat 0 for the whole week) has no wave forecast, so the nearest water cell around the
- *  place is used and the card names it, with its distance and direction: never shown as the conditions at the place. */
+ *  place is used and the card names it, with its distance and direction: never shown as the conditions at the place.
+ *  null: NWS answered and has none for this water. An answer that didn't come is an error instead, so it never reads as no forecast. */
 const nmBetween = (a, b) => Math.hypot(b.lat - a.lat, (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180)) * 60;
 export const bearing = (a, b) => ((Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI + 360) % 360;
+/** Why a place has no waves, once both sources have answered. 'other': there is a forecast close by, but its cell is about other water. 'far': the water leads on
+ *  to the harbor and the Sound, where there are forecasts, all of them farther than they can speak for. 'none': neither. It asks for nothing new. */
+export async function whyNoWaves(loc) {
+  const raw = await modelAnswer(loc), has = (raw.hourly?.wave_height || []).some((x) => x != null), d = nmBetween(loc, { lat: +raw.latitude, lon: +raw.longitude });
+  return has && d <= CELL_NM ? 'other' : onWater(loc) ? 'far' : has ? 'other' : 'none';
+}
 const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != null) && !g.waveFlat;
 export async function waveGrid(loc) {
-  let pt;
-  try { pt = await point(loc.lat, loc.lon); } catch (e) { return null; }
-  let mid = loc;
-  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL, true)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) {}
+  let pt; try { pt = await point(loc.lat, loc.lon); } catch (e) { if (/^404/.test(e.message)) return null; throw e; } // 404: outside NWS's own area
+  let mid = loc, lost = null;
+  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL, true)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) { lost = e; }
   const base = pt.grid.replace(/\/\d+,\d+$/, '');
   for (const r of [1, 2]) {
     const cells = [];
     for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cellFor(loc, cellNear(mid, dx, dy), CELL_NM, NWS_CELL)) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
-    const got = (await Promise.all(cells.map((c) => grid(c).catch(() => null)))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL));
+    const got = (await Promise.all(cells.map((c) => grid(c).catch((e) => { lost = e; return null; })))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
       const named = [...HARBOR_WATER].sort((a, b) => nmBetween(g, a) - nmBetween(g, b))[0];
@@ -53,6 +59,7 @@ export async function waveGrid(loc) {
       return { g, at: { name, lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
     }
   }
+  if (lost) throw lost;
   return null;
 }
 
@@ -69,11 +76,14 @@ export async function buoy44065() {
 
 /** Open-Meteo wave model for a place (decision, Dec 19): the nearest sea cell, hourly. Heights in feet. Returns
  *  null when the model has no values there, so the caller falls back to the NWS grid. */
-export async function openMeteoWaves(loc) {
+const modelAnswer = (loc) => {
   const v = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,wind_wave_period';
-  const raw = await cached(`mwt14-om1-${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`, 25 * 60e3, // under the 30-minute refresh, so a refresh always gets new model data
+  return cached(`mwt14-om1-${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`, 25 * 60e3, // under the 30-minute refresh, so a refresh always gets new model data
     () =>
     getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat.toFixed(4)}&longitude=${loc.lon.toFixed(4)}&hourly=${v}&timeformat=unixtime&timezone=GMT&forecast_days=8&cell_selection=sea`));
+};
+export async function openMeteoWaves(loc) {
+  const raw = await modelAnswer(loc);
   const h = raw && raw.hourly;
   if (!h || !Array.isArray(h.time)) return null;
   const M = 3.28084, map = (a, f = (x) => x) => new Map(h.time.map((t, i) => [t * 1000, a && a[i] != null ? f(a[i]) : null]));

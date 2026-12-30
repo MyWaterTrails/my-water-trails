@@ -4,6 +4,7 @@
 // No DOM and no network, so tests/water_test.mjs can check it alone.
 import { nm } from './util.js';
 import { GRID, ROWS } from './data/waterGrid.js';
+import { ZONES, ZONE_ROWS } from './data/marineZones.js';
 import { spotOf } from './data/arrowSpots.js';
 
 const { s, w, dy, dx, ny, nx } = GRID, CELL = dy * 60; // a cell's height in nautical miles; its width is the same here, to 2 percent
@@ -93,4 +94,22 @@ export function sameWater(stations, p, maxNm = 2.5) {
   const near = (stations || []).filter((s) => nm(p, s) <= NEAR_NM); if (!near.length) return [];
   const to = overWater(p, maxNm);
   return near.map((s) => { const [lon, lat] = spotOf(s); return { s, d: to({ lat, lon }) }; }).filter((x) => x.d !== null).sort((a, b) => a.d - b.d);
+}
+/** Whether p is on water that is known to lead to the harbor or the Sound. */
+export const onWater = (p) => overWater(p, 1)(p) !== null;
+let zones = null;
+/** The NWS marine zone of a water cell: its place in ZONES, from 1, or 0 for water in none, such as the rivers. */
+function zoneOf(id) {
+  if (!zones) {
+    wet(0, 0); zones = new Uint8Array(ny * nx); const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    ZONE_ROWS.split('.').forEach((row, j) => { let at = j * nx; for (let i = 0; i < row.length; i += 3) for (let z = A.indexOf(row[i]), n = A.indexOf(row[i + 1]) * 64 + A.indexOf(row[i + 2]); n; at++) if (bits[at]) { zones[at] = z; n--; } });
+  }
+  return zones[id];
+}
+/** The NWS marine zone nearest to p over water, up to maxNm: {id, name, dist}, dist 0 for water in the zone itself; null where none is that near, or the way
+ *  isn't known; undefined outside the water map. The one rule for the marine forecast everywhere (owner, Dec 30). */
+export function marineZoneOf(p, maxNm) {
+  if (!inside(p)) return undefined;
+  let k = Infinity, z = 0; for (const [id, n] of overWater(p, maxNm).from) if (n < k && zoneOf(id)) { k = n; z = zoneOf(id); }
+  const dist = (k / 5) * CELL; return dist <= maxNm ? { ...ZONES[z - 1], dist } : null;
 }
