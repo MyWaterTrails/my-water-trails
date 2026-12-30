@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/noaa_up.py 28'}
+          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/noaa_up.py 33'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
