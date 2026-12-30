@@ -2,7 +2,7 @@ name: Current arrow and chart depth pictures (live map)
 
 on:
   pull_request:
-    paths: ['tests/live.py', 'tests/same_water.py', 'src/water.js', 'src/data/waterGrid.js', 'src/data/arrowSpots.js', 'tests/weak_station.py', 'tests/first_colors.py', 'src/ui/hybrid.js', 'tests/sheet_follows.py', 'tests/land_taps.py', 'src/main.js', 'src/ui/dock.js', 'tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', 'src/store.js', 'src/day.js', 'src/reading.js', 'src/ui/map.js', 'src/data/noaa.js', 'src/data/model.js', '.github/workflows/arrow-pictures.yml']
+    paths: ['tests/live.py', 'tests/live_run.py', 'tests/same_water.py', 'src/water.js', 'src/data/waterGrid.js', 'src/data/arrowSpots.js', 'tests/weak_station.py', 'tests/first_colors.py', 'src/ui/hybrid.js', 'tests/sheet_follows.py', 'tests/land_taps.py', 'src/main.js', 'src/ui/dock.js', 'tests/intro_live.py', 'tests/arrow_places.py', 'tests/arrow_land.py', 'tests/water.py', 'tests/start_view.py', 'tests/station_check.py', 'tests/day_arrows.py', 'tests/badge_zooms.py', 'tests/chart_depth_places.py', 'tests/chart_no_depth.py', 'tests/noaa_direction_test.py', 'src/store.js', 'src/day.js', 'src/reading.js', 'src/ui/map.js', 'src/data/noaa.js', 'src/data/model.js', '.github/workflows/arrow-pictures.yml']
   workflow_dispatch:
     inputs:
       only:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   pictures:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 110 # a check that gets no answers from NOAA is tried again when NOAA is steady
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +34,7 @@ jobs:
       - name: Pictures and measurements
         run: |
           set -- ${{ matrix.check }}
-          python -u "tests/$1.py" ${2:-} ${3:-}
+          python -u tests/live_run.py $1 ${2:-} ${3:-}
       - name: Keep the pictures for 14 days
         if: always()
         uses: actions/upload-artifact@v4
@@ -42,3 +42,36 @@ jobs:
           name: pictures-${{ strategy.job-index }}
           path: tests/out/arrows/
           retention-days: 14
+      - name: Remember what could not be checked
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unchecked-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/unchecked/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The last line of the list of checks says which ones could not be checked, because a check that got no answers is no pass
+  count:
+    needs: pictures
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    outputs:
+      said: ${{ steps.say.outputs.said }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unchecked-*
+          path: unchecked
+          merge-multiple: true
+      - id: say
+        run: |
+          mkdir -p unchecked; list=$(cat unchecked/*.txt 2>/dev/null | sort | paste -sd, - | sed 's/,/, /g')
+          if [ -n "$list" ]; then echo "said=NOT CHECKED, run again before a merge: $list" >> "$GITHUB_OUTPUT"; else echo "said=Every live check could run" >> "$GITHUB_OUTPUT"; fi
+  result:
+    needs: count
+    if: ${{ !cancelled() }}
+    name: ${{ needs.count.outputs.said || 'Could not tell what was checked' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "${{ needs.count.outputs.said }}"
