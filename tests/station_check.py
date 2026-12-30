@@ -35,23 +35,36 @@ def get(url, tries=3):
             if k == tries - 1: return {'error': str(e)}
             time.sleep(3)
 
+def misdated(own, events):
+    """Does a list of NOAA's speeds {ms: (speed, direction)} not run with its Max times? Now and then every time in one reply is about three hours off
+    (Macombs Dam Bridge, Dec 27; Rockaway Inlet Entrance, Dec 30, where it was this test's own reply and the app was right)."""
+    n = bad = 0
+    for x, kind, v, mean in events or []:
+        k = next((x + d for d in (0, 60000, -60000, 120000, -120000, 180000, -180000) if x + d in own), None)
+        if kind == 'slack' or v < 0.3 or k is None: continue
+        n += 1; bad += abs(own[k][0] - v) > max(0.3, 0.4 * v) or math.cos(math.radians(own[k][1] - float(mean))) <= 0
+    return bad > n / 2
+
+RUNS_WITH = {}  # station -> the Slack and Max times that its speeds were held against
 def noaa(s, t0):
-    """NOAA's own speed and direction for every minute, or None where NOAA only publishes Slack and Max."""
+    """NOAA's own speed and direction for every minute, or None where NOAA only publishes Slack and Max. Held against its Max times first."""
+    evs = noaa_events(s, t0)
     q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0).strftime('%Y%m%d'), 'range': '39', 'interval': '1', 'vel_type': 'speed_dir', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
     if s.get('bin') is not None: q['bin'] = s['bin']
     for q['range'] in ('39', '40', '41'):  # a length nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
         cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
         if not isinstance(cp, list): return None
-        if cp and 'Speed' in cp[0]: break
-    out = {}
-    for e in cp:
-        try: out[int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000)] = (float(e['Speed']), float(e['Direction']))
-        except (KeyError, ValueError, TypeError): pass
-    return out or None
+        out = {}
+        for e in cp:
+            try: out[int(dt.datetime.fromisoformat(e['Time'].replace(' ', 'T') + '+00:00').timestamp() * 1000)] = (float(e['Speed']), float(e['Direction']))
+            except (KeyError, ValueError, TypeError): pass
+        if out and not misdated(out, evs): RUNS_WITH[s['id']] = evs; return out
+        if out: print(f"NOAA'S REPLIES DIFFER for {s['name']}: its speeds do not run with its Slack and Max times, so both are asked for again"); evs = noaa_events(s, t0, '97') or evs
+    return None
 
-def noaa_events(s, t0):
+def noaa_events(s, t0, hours='96'):
     """[(ms, kind, speed, direction)] as NOAA publishes them, from a day before t0."""
-    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0 - 86400000).strftime('%Y%m%d'), 'range': '96', 'interval': 'MAX_SLACK', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
+    q = {'product': 'currents_predictions', 'station': s['id'], 'begin_date': iso(t0 - 86400000).strftime('%Y%m%d'), 'range': hours, 'interval': 'MAX_SLACK', 'units': 'english', 'time_zone': 'gmt', 'format': 'json'}
     if s.get('bin') is not None: q['bin'] = s['bin']
     cp = ((get(API + urllib.parse.urlencode(q)) or {}).get('current_predictions') or {}).get('cp')
     if not isinstance(cp, list): return None
@@ -182,7 +195,7 @@ async def main():
         if not gone: break
         print(f'NOAA did not answer this test for {len(gone)} main stations, asked again after {wait} s:', gone); time.sleep(wait); refs.update({i: noaa(st[i], first) for i in gone})
     for i, rec in sorted(seen.items(), key=lambda x: st[x[0]]['name']):
-        s = st[i]; ref = refs[i]; hevs = noaa_events(s, first) or noaa_events(s, first); evs = None if ref or s['type'] == 'H' else hevs; row = []
+        s = st[i]; ref = refs[i]; hevs = RUNS_WITH.get(i) or noaa_events(s, first) or noaa_events(s, first); evs = None if ref or s['type'] == 'H' else hevs; row = []
         for k, t in times.items():
             r = rec.get(k); a = None if not r else (0.0 if r.get('shape') == 'bar' else float(r['text'].replace('<', '').split()[0]), r.get('dir'), r.get('shape'))
             o = None

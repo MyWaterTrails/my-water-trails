@@ -6,7 +6,7 @@ Usage: python3 tests/day_arrows.py [path to index.html]   (needs network)"""
 import asyncio, datetime as dt, math, pathlib, sys, time, urllib.parse
 from playwright.async_api import async_playwright
 from live import open_app
-from station_check import API, ERROR, READ, SETTLED, Answers, between, get, summary, turn
+from station_check import API, ERROR, READ, SETTLED, Answers, between, get, misdated, summary, turn
 
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').resolve().as_uri() + '#explore'
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
@@ -43,7 +43,9 @@ def published(s, t0, days):
     if s['type'] == 'H':  # its speeds are NOAA's own or none: worked out between Slack and Max they differ by tenths of a knot
         for extra in (13, 14, 15):  # lengths nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
             cp = ask(s, t0, 24 * days + extra, interval='6', vel_type='speed_dir')
-            if cp and 'Speed' in cp[0]: ser = {ms(e['Time']): (float(e['Speed']), float(e['Direction'])) for e in cp if e.get('Speed') not in (None, '')}; break
+            if cp and 'Speed' in cp[0]: ser = {ms(e['Time']): (float(e['Speed']), float(e['Direction'])) for e in cp if e.get('Speed') not in (None, '')}
+            if ser and misdated(ser, ev): print(f"NOAA'S REPLIES DIFFER for {s['name']}: its speeds do not run with its Slack and Max times, so they are asked for again"); ser = None
+            if ser: break
     return ev, ser
 
 def judge(s, r, pub, t):
