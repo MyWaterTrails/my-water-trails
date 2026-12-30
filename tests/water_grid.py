@@ -5,7 +5,7 @@ import asyncio, collections, re, sys, zlib, base64
 from playwright.async_api import async_playwright
 from live import open_app
 from water import jump
-S, N, W, E, DY, DX = 40.45, 41.20, -74.30, -71.80, 0.00075, 0.001
+S, N, W, E, DY, DX = 40.30, 41.20, -74.30, -71.80, 0.00075, 0.001
 SHARE = """([s,w,ny,nx,dy,dx])=>{const m=window.__mwt.getMap(),c=m.getContainer(),Wd=c.clientWidth,H=c.clientHeight,ids=m.getStyle().layers.filter(l=>l['source-layer']==='water'&&l.type==='fill').map(l=>l.id);
   const fs=m.queryRenderedFeatures({layers:ids}).filter(f=>!['swimming_pool'].includes(f.properties.class)),cv=document.createElement('canvas');cv.width=Wd;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});
   for(const f of fs)for(const poly of f.geometry.type==='MultiPolygon'?f.geometry.coordinates:f.geometry.type==='Polygon'?[f.geometry.coordinates]:[]){x.beginPath();for(const r of poly){r.forEach((p,i)=>{const q=m.project(p);i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y)});x.closePath()}x.fill('evenodd')}
