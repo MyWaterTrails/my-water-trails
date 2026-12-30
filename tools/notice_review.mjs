@@ -21,7 +21,7 @@ export const RULES_READ = {
 /** Why a notice needs a person, in plain words: [] when its card says everything. n is the notice, o the facts the app read from it. */
 export function reasons(n, o) {
   const r = [];
-  if (n.left_out) r.push('Its words held a contact detail, so they were left out. Read the original.');
+  if (n.left_out) r.push('Its words may hold a name or a contact detail, so they were left out here. Read the original.');
   if (o.unread) r.push('The card can\'t say what changed.');
   if ((n.checks || []).includes('position_not_at_place')) r.push('Its printed position is far from the place it names.');
   else if (!o.sure) r.push('The app can\'t tell exactly where it is.');
