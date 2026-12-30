@@ -1,0 +1,339 @@
+[
+{
+"event": "Small Craft Advisory",
+"sent": "2026-12-18",
+"where": "Sandy Hook NJ to Montauk Point NY out 20 nm.",
+"area": "Moriches Inlet NY to Montauk Point NY out 20 NM; Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Sandy Hook NJ to Fire Island Inlet NY out 20 NM",
+"codes": [
+"ANZ350",
+"ANZ353",
+"ANZ355"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-24",
+"where": "Sandy Hook NJ to Fire Island Inlet NY out 60 nm.",
+"area": "Sandy Hook NJ to Fire Island Inlet NY out 20 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ355",
+"ANZ385"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-24",
+"where": "Fire Island Inlet NY to Moriches Inlet NY out 60 nm.",
+"area": "Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM",
+"codes": [
+"ANZ353",
+"ANZ383"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-24",
+"where": "The Long Island south shore bays.",
+"area": "South Shore Bays from Jones Inlet through Shinnecock Bay",
+"codes": [
+"ANZ345"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-24",
+"where": "Long Island Sound west of Port Jefferson and New Haven, and New York Harbor.",
+"area": "Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor",
+"codes": [
+"ANZ335",
+"ANZ338"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "Sandy Hook NJ to Moriches Inlet NY out 60 nm.",
+"area": "Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Sandy Hook NJ to Fire Island Inlet NY out 20 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ353",
+"ANZ355",
+"ANZ383",
+"ANZ385"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "Long Island Sound west of the Orient Point and the Connecticut River, New York Harbor, and South Shore Bays from Jones Inlet through Shinnecock Bay.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor; South Shore Bays from Jones Inlet through Shinnecock Bay",
+"codes": [
+"ANZ331",
+"ANZ335",
+"ANZ338",
+"ANZ345"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "New York Harbor, including Raritan Bay and Sandy Hook Bay, and South Shore Bays from Jones Inlet through Shinnecock Bay.",
+"area": "New York Harbor; South Shore Bays from Jones Inlet through Shinnecock Bay",
+"codes": [
+"ANZ338",
+"ANZ345"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "Long Island Sound west of the Orient Point and the Connecticut River.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY",
+"codes": [
+"ANZ331",
+"ANZ335"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "The south shore and eastern bays of Long Island, and New York Harbor.",
+"area": "New York Harbor; Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay",
+"codes": [
+"ANZ338",
+"ANZ340",
+"ANZ345"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-25",
+"where": "Long Island Sound.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound East of the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY",
+"codes": [
+"ANZ331",
+"ANZ332",
+"ANZ335"
+]
+},
+{
+"event": "Storm Watch",
+"sent": "2026-12-26",
+"where": "Waters from Sandy Hook NJ to Montauk Point NY from 20 to 60 nm, Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River, Long Island Sound East of the Mouth of the Connecticut River, Long Island Sound West of New Haven CT/Port Jefferson NY, New York Harbor, Peconic and Gardiners Bays, and South Shore Bays from Jones Inlet through Shinnecock Bay.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound East of the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor; Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay; Waters from Moriches Inlet NY to Montauk Point NY from 20 to 60 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ331",
+"ANZ332",
+"ANZ335",
+"ANZ338",
+"ANZ340",
+"ANZ345",
+"ANZ380",
+"ANZ383",
+"ANZ385"
+]
+},
+{
+"event": "Storm Warning",
+"sent": "2026-12-27",
+"where": "Waters from Sandy Hook NJ to Montauk Point NY from 20 to 60 nm, Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River, Long Island Sound East of the Mouth of the Connecticut River, Long Island Sound West of New Haven CT/Port Jefferson NY, New York Harbor, Peconic and Gardiners Bays, South Shore Bays from Jones Inlet through Shinnecock Bay, and Sandy Hook NJ to Fire Island Inlet NY out 20 NM.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound East of the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor; Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay; Sandy Hook NJ to Fire Island Inlet NY out 20 NM; Waters from Moriches Inlet NY to Montauk Point NY from 20 to 60 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ331",
+"ANZ332",
+"ANZ335",
+"ANZ338",
+"ANZ340",
+"ANZ345",
+"ANZ355",
+"ANZ380",
+"ANZ383",
+"ANZ385"
+]
+},
+{
+"event": "Storm Warning",
+"sent": "2026-12-27",
+"where": "Fire Island Inlet NY to Moriches Inlet NY out 20 NM.",
+"area": "Fire Island Inlet NY to Moriches Inlet NY out 20 NM",
+"codes": [
+"ANZ353"
+]
+},
+{
+"event": "Storm Warning",
+"sent": "2026-12-27",
+"where": "Sandy Hook NJ to Montauk Point NY out 60 nm, Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River, Long Island Sound East of the Mouth of the Connecticut River, Long Island Sound West of New Haven CT/Port Jefferson NY, New York Harbor, Peconic and Gardiners Bays, and South Shore Bays from Jones Inlet through Shinnecock Bay.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound East of the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor; Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay; Moriches Inlet NY to Montauk Point NY out 20 NM; Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Sandy Hook NJ to Fire Island Inlet NY out 20 NM; Waters from Moriches Inlet NY to Montauk Point NY from 20 to 60 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ331",
+"ANZ332",
+"ANZ335",
+"ANZ338",
+"ANZ340",
+"ANZ345",
+"ANZ350",
+"ANZ353",
+"ANZ355",
+"ANZ380",
+"ANZ383",
+"ANZ385"
+]
+},
+{
+"event": "Storm Warning",
+"sent": "2026-12-28",
+"where": "Sandy Hook NJ to Montauk Point NY out 60 nm, Long Island Sound, the south shore and eastern bays of Long Island, and New York Harbor, including Raritan Bay and Sandy Hook Bay.",
+"area": "Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River; Long Island Sound East of the Mouth of the Connecticut River; Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor; Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay; Moriches Inlet NY to Montauk Point NY out 20 NM; Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Sandy Hook NJ to Fire Island Inlet NY out 20 NM; Waters from Moriches Inlet NY to Montauk Point NY from 20 to 60 NM; Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM; Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM",
+"codes": [
+"ANZ331",
+"ANZ332",
+"ANZ335",
+"ANZ338",
+"ANZ340",
+"ANZ345",
+"ANZ350",
+"ANZ353",
+"ANZ355",
+"ANZ380",
+"ANZ383",
+"ANZ385"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-28",
+"where": "Sandy Hook NJ to Fire Island Inlet NY out 20 NM.",
+"area": "Sandy Hook NJ to Fire Island Inlet NY out 20 NM",
+"codes": [
+"ANZ355"
+]
+},
+{
+"event": "Gale Warning",
+"sent": "2026-12-28",
+"where": "Long Island Sound west of Port Jefferson and New Haven, and New York Harbor, including Raritan Bay and Sandy Hook Bay.",
+"area": "Long Island Sound West of New Haven CT/Port Jefferson NY; New York Harbor",
+"codes": [
+"ANZ335",
+"ANZ338"
+]
+},
+{
+"event": "Small Craft Advisory",
+"sent": "2026-12-28",
+"where": "Fire Island Inlet NY to Montauk Point NY out 20 nm.",
+"area": "Moriches Inlet NY to Montauk Point NY out 20 NM; Fire Island Inlet NY to Moriches Inlet NY out 20 NM",
+"codes": [
+"ANZ350",
+"ANZ353"
+]
+},
+{
+"event": "Small Craft Advisory",
+"sent": "2026-12-28",
+"where": "The south shore and eastern bays of Long Island.",
+"area": "Peconic and Gardiners Bays; South Shore Bays from Jones Inlet through Shinnecock Bay",
+"codes": [
+"ANZ340",
+"ANZ345"
+]
+},
+{
+"event": "Coastal Flood Warning",
+"sent": "2026-12-24",
+"where": "Southern Nassau County.",
+"area": "Southern Nassau",
+"codes": [
+"NYZ179"
+]
+},
+{
+"event": "Coastal Flood Warning",
+"sent": "2026-12-24",
+"where": "Kings (Brooklyn) and Southern Queens Counties.",
+"area": "Kings (Brooklyn); Southern Queens",
+"codes": [
+"NYZ075",
+"NYZ178"
+]
+},
+{
+"event": "Coastal Flood Warning",
+"sent": "2026-12-24",
+"where": "Northeast Suffolk, Southwest Suffolk and Southeast Suffolk Counties.",
+"area": "Northeast Suffolk; Southwest Suffolk; Southeast Suffolk",
+"codes": [
+"NYZ079",
+"NYZ080",
+"NYZ081"
+]
+},
+{
+"event": "Coastal Flood Warning",
+"sent": "2026-12-24",
+"where": "In Connecticut, Southern Fairfield, Southern New Haven, Southern Middlesex and Southern New London Counties. In New York, Southern Westchester and Bronx Counties.",
+"area": "Southern Fairfield; Southern New Haven; Southern Middlesex; Southern New London; Southern Westchester; Bronx",
+"codes": [
+"CTZ009",
+"CTZ010",
+"CTZ011",
+"CTZ012",
+"NYZ071",
+"NYZ073"
+]
+},
+{
+"event": "Coastal Flood Advisory",
+"sent": "2026-12-24",
+"where": "In New Jersey, Hudson, Eastern Bergen, Eastern Essex and Eastern Union Counties. In New York, New York (Manhattan) and Richmond (Staten Island) Counties.",
+"area": "Hudson; Eastern Bergen; Eastern Essex; Eastern Union; New York (Manhattan); Richmond (Staten Island)",
+"codes": [
+"NJZ006",
+"NJZ104",
+"NJZ106",
+"NJZ108",
+"NYZ072",
+"NYZ074"
+]
+},
+{
+"event": "Coastal Flood Advisory",
+"sent": "2026-12-24",
+"where": "Northwest Suffolk, Northern Queens and Northern Nassau Counties.",
+"area": "Northwest Suffolk; Northern Queens; Northern Nassau",
+"codes": [
+"NYZ078",
+"NYZ176",
+"NYZ177"
+]
+},
+{
+"event": "Coastal Flood Advisory",
+"sent": "2025-03-30",
+"where": "In Connecticut, Southern Fairfield County. In New York, Southern Westchester County.",
+"area": "Southern Fairfield; Southern Westchester",
+"codes": [
+"CTZ009",
+"NYZ071"
+]
+},
+{
+"event": "Coastal Flood Statement",
+"sent": "2025-03-30",
+"where": "Bronx and Northern Queens Counties.",
+"area": "Bronx; Northern Queens",
+"codes": [
+"NYZ073",
+"NYZ176"
+]
+},
+{
+"event": "Coastal Flood Statement",
+"sent": "2025-03-30",
+"where": "Southern New Haven County.",
+"area": "Southern New Haven",
+"codes": [
+"CTZ010"
+]
+}
+]

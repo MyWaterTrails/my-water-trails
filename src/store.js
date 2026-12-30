@@ -59,7 +59,7 @@ export const S = {
   wx: {}, waves: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, waterE: null, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
-  cg: lsGet('mwt14-cg3', null),
+  cg: lsGet('mwt14-cg4', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 /** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
@@ -406,6 +406,11 @@ export function waterAlerts(p, now = Date.now()) {
   const had = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null }, src = w.lost ? { ...had, at: null, missed: true } : had;
   return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at, lost: w.lost };
 }
+/** The NWS zones a list of alerts is about: those of the water at a place, or without one the bell's. Empty while that is not known. */
+export function zonesInView(p) {
+  if (p && p !== HARBOR) return waterAsk(p)?.codes || new Set();
+  const r = bellPlace(); return r === HARBOR || p ? nws.NYC_CODES : new Set(zonesOf(r));
+}
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
  *  they are there, or still loading. */
 export const alertsOut = (now = Date.now()) => (S.alerts === false ? 'none' : alertsGap(now));
@@ -418,7 +423,7 @@ export async function loadCoastGuard() {
   try {
     const next = readFile(await fetchNotices(), S.cg || null); cgOk = true;
     // an older copy from a cache never replaces a newer list
-    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg3', next); }
+    if (!(S.cg && S.cg.checked > next.checked) && JSON.stringify(next) !== JSON.stringify(S.cg)) { S.cg = next; lsSet('mwt14-cg4', next); }
   } catch { if (!S.cg) { S.cg = false; retryLater('cg', loadCoastGuard); } } finally { cgBusy = false; }
   emit();
 }
