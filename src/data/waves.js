@@ -12,8 +12,14 @@
 // H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
+import { cellFor } from '../water.js';
 
-// Water points to try when the location's own grid cell has no wave values (a land or shoreline cell).
+/** A wave forecast speaks for a place when the middle of its cell is on the same water, within 3 nautical miles over the water: the wave model's cells are
+ *  5 miles wide. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
+ *  and Montauk could have had Upper New York Bay's. With no such cell there is no wave forecast for the place, and the card says so. */
+const CELL_NM = 3;
+
+// Names for a neighboring forecast cell in the harbor, where the card says which water its waves are for.
 export const HARBOR_WATER = [
   { name: 'Upper New York Bay', lat: 40.668, lon: -74.04 },
   { name: 'The Narrows', lat: 40.607, lon: -74.045 },
@@ -24,7 +30,6 @@ export const HARBOR_WATER = [
 
 export const waveEnergyKJ = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 || tS <= 0 ? null : 1.962 * (hFt * 0.3048) ** 2 * tS ** 2);
 
-/** Find the nearest NWS grid cell with wave values: the location first, then harbor water points. */
 /** The NWS wave forecast for a place (decision, Dec 19). The place's own forecast cell when it is a water cell.
  *  A shoreline or land cell (one flat 0 for the whole week) has no wave forecast, so the nearest water cell around the
  *  place is used and the card names it, with its distance and direction: never shown as the conditions at the place. */
@@ -39,16 +44,13 @@ export async function waveGrid(loc) {
   for (const r of [1, 2]) {
     const cells = [];
     for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
-    const got = (await Promise.all(cells.map((c) => grid(c).catch(() => null)))).filter((g) => usable(g) && g.lat != null);
+    const got = (await Promise.all(cells.map((c) => grid(c).catch(() => null)))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
       const named = [...HARBOR_WATER].sort((a, b) => nmBetween(g, a) - nmBetween(g, b))[0];
       const name = nmBetween(g, named) <= 3 ? named.name : 'Open water';
       return { g, at: { name, lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
     }
-  }
-  for (const c of HARBOR_WATER) {
-    try { const g = await grid(await point(c.lat, c.lon)); if (usable(g)) return { g, at: { ...c, here: false, dist: nmBetween(loc, c), dir: bearing(loc, c) } }; } catch (e) {}
   }
   return null;
 }
@@ -78,5 +80,6 @@ export async function openMeteoWaves(loc) {
     swellH: map(h.swell_wave_height, (x) => x * M), swellP: map(h.swell_wave_period), swellD: map(h.swell_wave_direction), windH: map(h.wind_wave_height, (x) => x * M) };
   if (![...g.waveH.values()].some((x) => x != null)) return null;
   const cell = { lat: +raw.latitude, lon: +raw.longitude }, dist = nmBetween(loc, cell);
+  if (!cellFor(loc, cell, CELL_NM)) return null;
   return { g, src: 'om', at: { name: 'Open-Meteo wave model', lat: cell.lat, lon: cell.lon, here: dist < 0.3, dist, dir: bearing(loc, cell) } };
 }

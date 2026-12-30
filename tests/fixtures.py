@@ -234,7 +234,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         if lat > 40.74:
             nul = [None] * n; body = {"latitude": lat, "longitude": float(q['longitude']), "hourly": {"time": T, "wave_height": nul, "wave_period": nul, "wave_direction": nul}}
         else:
-            body = {"latitude": round(lat - 0.02, 3), "longitude": float(q['longitude']), "hourly": {"time": T,
+            body = {"latitude": round(lat - 0.02, 3), "longitude": round(float(q['longitude']) - 0.02, 3), "hourly": {"time": T,
                 "wave_height": [round(0.40 + 0.10 * math.sin(i / 6), 2) for i in range(n)], "wave_period": [9.0] * n, "wave_direction": [150.0] * n,
                 "swell_wave_height": [0.30] * n, "swell_wave_period": [11.0] * n, "swell_wave_direction": [150.0] * n, "wind_wave_height": [0.20] * n, "wind_wave_period": [3.0] * n}}
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})

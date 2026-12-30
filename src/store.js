@@ -10,7 +10,7 @@ import { NEAR_MI, covered, fetchNotices, readFile, sortNotices } from './data/us
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { sameWater } from './water.js';
+import { sameWater, nearestByWater } from './water.js';
 import { HARBOR, SKIPPED, refOfPlace, nearestStation, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
@@ -582,8 +582,10 @@ setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }
 /** Current stations on the same water as p, nearest first: never one across land, such as a Hudson station for the Harlem River (MWT-042).
  *  One that NOAA lists as weak and variable counts too: where it is the nearest, there is no prediction, and a farther one never stands in. */
 export const stationsNear = (p) => sameWater(S.cst, p);
-const TIDE_NM = 15; // farther than this a tide station says nothing about the water in view, so none is given (Dec 29: at Montauk the app showed one 57 miles off)
-export const nearestTide = (p) => (S.tst || []).map((s) => ({ s, d: nm(p, s) })).filter((x) => x.d <= TIDE_NM).sort((a, b) => a.d - b.d)[0] || null;
+/** A tide station speaks for water within 6 nautical miles of it, measured over the water, never across land. By a straight line Shoelace Park on the
+ *  Bronx River had the Hudson's tide, its highs three hours early, and Montauk's ocean side the bay's (Dec 30). Every launch and landing is within 6. */
+const TIDE_NM = 6;
+export const nearestTide = (p) => nearestByWater(S.tst, p, TIDE_NM);
 /** Whether New York's own measurements are about this water: The Battery's wind and temperatures, and the wave buoy off the harbor. Within 55 nautical
  *  miles of The Battery is all the water the app covered before Montauk. Beyond it they are left out, never shown as if they were local. */
 export const nyWater = (p) => nm(p, BATTERY) <= 55;
@@ -592,7 +594,7 @@ const MONTAUK = { lat: 41.0483, lon: -71.9594 }; let waterEAt = 0;
 /** Water temperature, measured: New York's in New York, Montauk's own station near Montauk, asked for once someone looks there. false: none near. */
 export function waterTempFor(p) {
   if (nyWater(p)) return S.water;
-  if (nm(p, MONTAUK) > TIDE_NM) return false;
+  if (nm(p, MONTAUK) > 15) return false;
   if (Date.now() - waterEAt > 10 * 60e3) { waterEAt = Date.now(); noaa.waterTemp(['8510560']).then((w) => { S.waterE = w || false; }).catch(() => { S.waterE = false; }).then(emit); }
   return S.waterE;
 }
