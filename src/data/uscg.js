@@ -9,7 +9,7 @@
 //  - A notice belongs to a place. Those within NEAR_MI of it come first; the rest stay one tap away.
 import { getJSON, nm, miles, localMidnight, TZ, HOUR } from '../util.js';
 import { noticeLines } from './noticeText.js';
-import { AID_AT, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
+import { AID_AT, AID_FAR, AIDS, BRIDGES, WATERS, ELSEWHERE } from './aidPlaces.js';
 
 // The live file is written every 10 minutes by the notices job on AWS, once that is on (pull request 5 in the data repository).
 // The GitHub copy is the one that exists today; its job runs hours apart. The newer of the two is used.
@@ -38,14 +38,16 @@ const RULES = {
 const NUMBERS = /\b(\d{5}(?:\.\d+)?)\b/g;
 /** Every Light List number in a notice: "LLNR: 27330", "LLNR: 38385, 38410", "(LLNR-34630)". */
 const listNumbers = (t) => [...new Set([...t.matchAll(/LL?N+R\b[-:\s]*((?:\d{5}(?:\.\d+)?[,\s]*)+)/gi)].flatMap((m) => m[1].match(NUMBERS) || []).map(Number))];
-const EXACT = new Map(AID_AT.split('|').map((x) => { const [n, lat, lon] = x.split(' ').map(Number); return [n, [40 + lat / 1000, -(70 + lon / 1000)]]; }));
-/** Where one Light List number is: its own position, else its neighbours' (rough: true), 'outside' the city's waters, or null
+const table = (t) => new Map(t.split('|').map((x) => { const [n, lat, lon] = x.split(' ').map(Number); return [n, [40 + lat / 1000, -(70 + lon / 1000)]]; }));
+const EXACT = table(AID_AT), FAR = table(AID_FAR);
+/** Where one Light List number is: its own position, else its neighbours' (rough: true), 'outside' the city's waters with no position, or null
  *  when it is not known or when the number and the notice's own words name different waters. */
 function aidAt(n, words) {
   if (EXACT.has(n)) return EXACT.get(n);
   const r = AIDS.find(([a, b]) => n >= a && n <= b);
-  if (!r) return null;
-  if (r[2] instanceof RegExp) return r[2].test(words) ? 'outside' : null;
+  if (!r || (r[2] instanceof RegExp && !r[2].test(words))) return null;
+  if (FAR.has(n)) return FAR.get(n);
+  if (r[2] instanceof RegExp) return 'outside';
   return Object.assign([r[2], r[3]], { rough: true });
 }
 /** Positions printed as degrees and minutes, "40-36.117N 074-0.800W": for an aid off station, where it is now. */
@@ -53,11 +55,27 @@ const printed = (t) => [...t.matchAll(/\b(\d{2})-(\d{1,2}(?:\.\d+)?)\s*N[\s,/]*0
 /** Hudson River numbered buoys: the city has only 2 and 3 (NOAA chart). Higher numbers are upriver. */
 const upriver = (names) => names.length > 0 && names.every((a) => +(/^hudson river\b.*?(\d+)[a-z]?$/i.exec(a) || [])[1] > 4);
 
+// ---------- outside the harbor ----------
+/** The water of the two sectors whose notices the app has, New York and Long Island Sound: latitude, longitude (33 CFR 3.05-30 and 3.05-35;
+ *  the state lines inland, where there is no water to paddle, are simplified). */
+const SECTORS = [[40.3, -74.51], [40.3, -73.98], [38.47, -70.18], [37.95, -69.3], [38.41, -67.69], [41.304, -71.858], [41.35, -71.808], [41.4, -71.8], [42.01, -71.8],
+  [42.05, -73.5], [42.75, -73.27], [43.55, -73.25], [43.6, -74.65], [42, -74.65], [42, -75.36], [41.357, -74.695]];
+const inSectors = (p) => SECTORS.reduce((c, a, i) => { const b = SECTORS.at(i - 1); return (a[0] > p.lat) !== (b[0] > p.lat) && p.lon < ((b[1] - a[1]) * (p.lat - a[0])) / (b[0] - a[0]) + a[1] ? !c : c; }, false);
+/** False where the water within NEAR_MI is not all in those sectors: the app can then never say there are no notices. */
+export const covered = (p) => { const d = NEAR_MI / 69, e = d / Math.cos((p.lat * Math.PI) / 180); return [[0, 0], [d, 0], [-d, 0], [0, e], [0, -e]].every(([a, o]) => inSectors({ lat: p.lat + a, lon: p.lon + o })); };
+/** The side of the harbor a place is on, or null in the harbor itself, which ends 5 miles inside the waters where every aid is placed. */
+const sideOf = (p) => (p.lat > 41.35 && p.lon < -73.5 ? 'hudson' : p.lon > -73.7 ? 'sound' : p.lat < 40.48 ? 'jersey' : p.lat > 40.9 && p.lon < -73.8 ? 'hudson' : null);
+/** The side a notice is on, by its words, and for the Hudson how far up it can be: NOAA's list places every numbered aid up to Poughkeepsie. */
+const SIDES = [['jersey', /shrewsbury|navesink|manasquan|shark river|barnegat/i], ['hudson', /hudson|albany|troy|selkirk|livingston ave|catskill|kingston|saugerties|poughkeepsie|newburgh|beacon harbor|peekskill|haverstraw|tappan|cuomo|bear mountain/i]];
+const FROM = [[/peekskill|haverstraw|tappan|cuomo/i, 40.9], [/newburgh|beacon harbor|poughkeepsie|bear mountain/i, 41.2], [/./, 41.64]];
+const side = (words) => { const s = (SIDES.find(([, re]) => re.test(words)) || ['sound'])[0]; return { side: s, from: s === 'hudson' ? FROM.find(([re]) => re.test(words))[1] : -90 }; };
+
 /** Places a notice by the first of these it has: a rule read by a person, a printed position, Light List numbers, a bridge on
- *  the chart, the name of the water. {pts, outside, sure, rough}: sure is false when only a large water's name is known; rough is
+ *  the chart, the name of the water. {pts, outside, sure, rough, side, from}: sure is false when only a large water's name is known; rough is
  *  true when a position comes from an aid's neighbours. */
 export function locate(n) {
-  const text = `${n.place || ''} ${n.title || ''} ${n.text || ''}`, names = n.aids || [], words = `${n.place || ''} ${names.join(' ')}`;
+  const text = `${n.place || ''} ${n.title || ''} ${n.text || ''}`, names = n.aids || [], words = `${n.place || ''} ${names.join(' ')} ${/long island sound/i.test(n.area || '') ? n.area : ''}`;
+  const out = (sure) => ({ outside: true, sure, ...side(`${words} ${n.title || ''} ${n.kind === 'bridge' ? text : ''}`) });
   if (RULES[n.id]) return { pts: RULES[n.id].pts, sure: true };
   const given = (n.points || []).length ? n.points : printed(text);
   if (given.length && n.kind !== 'aid-to-navigation') return { pts: given, sure: true };
@@ -65,13 +83,13 @@ export function locate(n) {
   const nums = listNumbers(text), found = nums.map((x) => aidAt(x, words)), pts = found.filter(Array.isArray);
   if (given.length) return { pts: [...given, ...pts], sure: true };
   if (pts.length) return { pts, sure: !found.includes(null), rough: pts.some((x) => x.rough) };
-  if (found.length && found.every((x) => x === 'outside')) return { outside: true, sure: true };
-  if (n.kind === 'bridge') { const b = BRIDGES.filter(([re]) => re.test(text)), on = b.filter((x) => x[2] != null); if (b.length) return on.length ? { pts: on.map((x) => [x[2], x[3]]), sure: true } : { outside: true, sure: true }; }
-  if (ELSEWHERE.test(`${n.place || ''} ${n.kind === 'bridge' ? text : ''}`)) return { outside: true, sure: true };
-  if (upriver(names)) return { outside: true, sure: !nums.length };
+  if (found.length && found.every((x) => x === 'outside')) return out(true);
+  if (n.kind === 'bridge') { const b = BRIDGES.filter(([re]) => re.test(text)), on = b.filter((x) => x[2] != null); if (b.length) return on.length ? { pts: on.map((x) => [x[2], x[3]]), sure: true } : out(true); }
+  if (ELSEWHERE.test(`${n.place || ''} ${n.kind === 'bridge' ? text : ''}`)) return out(true);
+  if (upriver(names)) return out(!nums.length);
   const w = WATERS.find(([re]) => re.test(n.place || '')) || WATERS.find(([re]) => re.test(text));
-  if (w) return { pts: w[2], sure: w[1] && !nums.length };
-  return /long island sound/i.test(n.area || '') ? { outside: true, sure: false } : { pts: null, sure: false };
+  if (w) return { pts: w[2], sure: w[1] && !nums.length, ...(/hudson/i.test(n.place || '') && { side: 'hudson', from: 40.97 }) }; // "Hudson River" alone can be any of it
+  return /long island sound/i.test(n.area || '') ? out(false) : { pts: null, sure: false };
 }
 
 // ---------- what ----------
@@ -107,7 +125,7 @@ export function readNotice(n) {
   const url = /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(n.url || '') ? n.url : null;
   const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${n.number ? ` · ${n.number}` : ''}`,
     issued: n.issued || null, starts: n.starts || null, ends: n.ends || null, retires: n.message_ends || null, sureTime: n.time_confirmed !== false, partTime: (n.checks || []).includes('enforced_part_time'), noEntry: !!n.no_entry,
-    pts: at.pts || null, outside: !!at.outside, sure: at.sure, rough: !!at.rough, text: noticeLines(t, [n.place, n.title, ...(n.aids || [])]), rule: fr, where: rule?.where || water || n.area || '' };
+    pts: at.pts || null, outside: !!at.outside, side: at.side, from: at.from, sure: at.sure, rough: !!at.rough, text: noticeLines(t, [n.place, n.title, ...(n.aids || [])]), rule: fr, where: rule?.where || water || n.area || '' };
   if (zone) {
     o.type = /regulated navigation/i.test(n.title) ? 'Regulated area' : 'Safety zone';
     if (/security/i.test(n.title)) o.type = 'Security zone';
@@ -187,7 +205,7 @@ export function noticeNow(o, now = Date.now()) {
 }
 
 /** Splits the notices that still stand by where they are from a place, or from the closest of several: near; unplaced, which could be near but the app cannot say
- *  so; and the rest. Only near ones count as "nearby". An unplaced one is shown with that said, never hidden and never counted.
+ *  so; afar, for a place outside the harbor: on the same side of it, at a distance the app does not know; and the rest. Only near ones count as "nearby". An unplaced one is shown with that said, never hidden and never counted.
  *  Order: no-entry zones in effect, zones, buoys and lights, bridges; nearest first. */
 export function sortNotices(items, p, now = Date.now()) {
   const rank = (x) => (x.now.level === 'warn' ? 0 : x.kind === 'zone' ? 1 : x.kind === 'bridge' ? 3 : 2);
@@ -197,8 +215,9 @@ export function sortNotices(items, p, now = Date.now()) {
   }).filter((x) => !x.now.gone)
     .sort((x, y) => rank(x) - rank(y) || (x.mi ?? 1e3) - (y.mi ?? 1e3) || (Date.parse(y.issued) || 0) - (Date.parse(x.issued) || 0));
   const group = (x) => (x.outside ? 'rest' : !x.sure && (x.mi == null || x.mi <= NEAR_MI + (x.rough ? ROUGH_MI : 0)) ? 'unplaced' : x.mi != null && x.mi <= NEAR_MI ? 'near' : 'rest');
-  const of = (g) => all.filter((x) => group(x) === g);
-  return { near: of('near'), unplaced: of('unplaced'), rest: of('rest') };
+  const at = from.length === 1 && sideOf(from[0]), afar = (x) => at && x.side === at && from[0].lat >= x.from && (x.outside || !x.sure);
+  const of = (g) => all.filter((x) => { const k = group(x); return (k === 'rest' && afar(x) ? 'afar' : k) === g; });
+  return { near: of('near'), unplaced: of('unplaced'), afar: of('afar'), rest: of('rest'), side: at || null };
 }
 
 // ---------- the file ----------
