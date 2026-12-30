@@ -21,4 +21,4 @@ async def main():
                 await send(f'full-{k}', await shot(0)); await pg.evaluate("document.querySelector('#exp').scrollBy(0,640)"); await asyncio.sleep(1)
             await pg.evaluate("location.hash='notifications-marine'"); await asyncio.sleep(5); await send('notices', await shot(0)); print('TEXT', tag, 'notices', await pg.evaluate(TXT, '#screen'), flush=True); await ctx.close()
         await b.close()
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
