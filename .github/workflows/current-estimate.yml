@@ -12,10 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 0 4'}
-          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 1 4'}
-          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 2 4'}
-          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 3 4'}
+          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/zone_shapes.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
@@ -35,5 +32,5 @@ jobs:
           NEAR='${{ matrix.near }}' bash ../look/tests/${{ matrix.hook || 'review_hook' }}.sh
           # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
           set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
-          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSEDG]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSEDGZ]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
