@@ -12,7 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: f7e38d079d5e4506dc36d1af79a90dfc7a149a37, run: 'python -u ../look/tests/water_south.py 0 1'}
+          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 0 4'}
+          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 1 4'}
+          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 2 4'}
+          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 3 4'}
+          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_spots.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
