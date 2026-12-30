@@ -12,7 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: import/app, run: 'python -u ../look/tests/land_look.py'}
+          - {ref: 4eb0494dd48ff3bc5bb0c2bbac8591eab1346948, run: 'python -u ../look/tests/montauk_after.py'}
+          - {ref: 6e7682671227ae1bc1ae966de602702f7d595aeb, run: 'python -u ../look/tests/montauk_after.py'}
+          - {ref: cd58e7d609490aa105bdfed1249f2f82679a1cd8, run: 'python -u ../look/tests/montauk_after.py'}
+          - {ref: 4eb0494dd48ff3bc5bb0c2bbac8591eab1346948, run: 'python -u tests/montauk.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
