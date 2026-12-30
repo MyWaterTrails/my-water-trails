@@ -247,6 +247,17 @@ async def checks(p, w, h, dpr):
     heads = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>e.textContent)")
     want = ['Tidal Conditions', 'Weather Conditions', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
     ok(f'{tag} expanded sections in order', heads == want, str(heads))
+    # Nearby places (owner, Dec 29): nearest first as before, each with its kind of place and nothing else; the title is 20 px
+    nb = await ev("""(()=>{const c=[...document.querySelectorAll('#exp article.card')].find(a=>a.querySelector('h2')&&a.querySelector('h2').textContent==='Nearby launches & landings'),M=window.__mwt,by={};
+      for(const id of M.placeIds()){M.openPlace(id);by[id]=document.querySelector('#ov-place .meta').innerText.split(' · ')}
+      document.querySelector('#ov-place .x').click();
+      const rows=[...c.querySelectorAll('.linkrow')].map(b=>({id:b.dataset.place,sub:b.querySelector('.sub').textContent,want:by[b.dataset.place][0]}));
+      return {rows,title:getComputedStyle(c.querySelector('h2')).fontSize,other:getComputedStyle(document.querySelector('#exp .ghead:not(.near) h2')).fontSize}})()""")
+    ok(f'{tag} Nearby: four places, each with its kind of place only, and no distance', len(nb['rows']) == 4 and all(r['sub'] == r['want'] and not re.search(r'\d|straight|\bmi\b|\bkm\b', r['sub']) for r in nb['rows']), str(nb['rows'])[:300])
+    ok(f'{tag} Nearby: its title is 20 px, the other section titles stay 24 px', nb['title'] == '20px' and nb['other'] == '24px', str([nb['title'], nb['other']]))
+    await ev(f"document.querySelector('#exp [data-place=\"{nb['rows'][0]['id']}\"]').click()"); await pg.wait_for_timeout(500)
+    ok(f'{tag} Nearby: a tap on a row still opens that place card', await ev("window.__mwt.S.place && window.__mwt.S.place.id") == nb['rows'][0]['id'])
+    await ev("document.querySelector('#ov-place .x').click()"); await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
     # Every chart label reads on the dark card: none falls back to the browser's default black (report, Dec 19)
     dark = await ev("[...document.querySelectorAll('#exp svg text')].filter(t=>t.textContent.trim()&&getComputedStyle(t).fill==='rgb(0, 0, 0)').map(t=>t.textContent.trim()).slice(0,6)")
     ok(f'{tag} no chart text in default black', not dark, str(dark))
@@ -445,7 +456,8 @@ async def checks(p, w, h, dpr):
     il = await ev("[...document.querySelectorAll('#g-weather .hstrip svg')].map(e=>e.getAttribute('aria-label'))[0]")
     ok(f'{tag} weather icons carry the NWS words as their label', bool(il) and il != 'Weather description not available', str(il))
     fs = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>getComputedStyle(e).fontSize)")
-    ok(f'{tag} all section titles the same size', len(set(fs)) == 1, str(fs))
+    # one size for the section titles, 24 px; the list of nearby places is a smaller section and takes 20 px (owner, Dec 29)
+    ok(f'{tag} section titles are 24 px, and Nearby is 20 px', fs == ['24px', '24px', '24px', '24px', '20px', '24px'], str(fs))
     kv = await ev("[...document.querySelectorAll('#g-weather .readout.wxhead .kv')].map(e=>getComputedStyle(e).fontSize)")
     ok(f'{tag} section titles 24 px, larger than the key figure at 20 px (owner, Dec 28)', fs[0] == '24px' and bool(kv) and all(x == '20px' for x in kv), str(fs[:1]) + str(kv))
     ok(f'{tag} no icon in a section title', await ev("document.querySelectorAll('#exp .ghead h2 svg').length") == 0)
@@ -703,8 +715,9 @@ async def data_states(p):
     wvm = (await pg.text_content('#readings [data-go=wind] .v')).strip()
     ok('Settings: wind can switch to mph', wvm.endswith('mph'), wvm)
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
-    near = await pg.evaluate("[...document.querySelectorAll('#exp .linkrow .sub')].map(e=>e.textContent).join(' | ')")
-    ok('Settings: distances switch to kilometers', ' km' in near, near[:120])
+    # the Nearby list no longer carries a distance (owner, Dec 29), so the unit is read where a distance still shows: the station lines
+    near = await pg.evaluate("[...document.querySelectorAll('#exp .srcacc li')].map(e=>e.textContent).filter(t=>/station:/.test(t)).join(' | ')")
+    ok('Settings: distances switch to kilometers', ' km' in near and ' mi ' not in near, near[:200])
     await pg.evaluate("localStorage.removeItem('mwt14-u-wind');localStorage.removeItem('mwt14-u-dist')")
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(600)
     # date picker opens with focus on the selected day
