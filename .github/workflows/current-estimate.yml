@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: f7e38d079d5e4506dc36d1af79a90dfc7a149a37, run: 'python -u ../look/tests/water_south.py 0 1'}
+          - {ref: f7e38d079d5e4506dc36d1af79a90dfc7a149a37, run: 'python -u ../look/tests/table_b.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
