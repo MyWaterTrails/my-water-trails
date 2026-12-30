@@ -115,7 +115,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} a duplicate within half a mile of a harmonic station is dropped', 'SUB0007' not in ids and 'NYH1920' in ids, str(ids))
     shapes = await ev("[...document.querySelectorAll('.mk.cur .arw')].map(a=>a.dataset.shape)")
     ok(f'{tag} every loaded current station draws an arrow or Slack bar (not only harmonic stations)', len(shapes) >= (5 if w >= 820 else 2) and sub and all(x in ('arrow', 'bar') for x in shapes), str(shapes))
-    ok(f'{tag} subordinate stations without a NOAA series show an estimate between published times', sub and all(('estimated between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
+    ok(f'{tag} subordinate stations without a NOAA series show a modeled speed between published times', sub and all(('modeled between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
     gaps = await ev("""[...document.querySelectorAll('.mk.cur:not(.off):not(.compact)')].map(e=>{const g=e.querySelector('.arw path, .arw rect'),svg=g.ownerSVGElement,m=g.getScreenCTM(),n=g.getTotalLength(),b=e.querySelector('.lbl').getBoundingClientRect(),r=b.height/2,x0=b.left+r,x1=b.right-r,y=b.top+r;let d=1e9;
       for(let i=0;i<=400;i++){const q=g.getPointAtLength(n*i/400),p=svg.createSVGPoint();p.x=q.x;p.y=q.y;const s=p.matrixTransform(m);d=Math.min(d,Math.hypot(s.x-Math.max(x0,Math.min(x1,s.x)),s.y-y)-r)}return +(d-0.8*Math.hypot(m.a,m.b)).toFixed(2)})""")
     ok(f'{tag} every speed touches its arrow or sits at most 1 px away', gaps and all(-0.6 <= g <= 1.1 for g in gaps), str(gaps))
@@ -686,7 +686,7 @@ async def data_states(p):
         swells[i] = (await pg.evaluate("document.getElementById('g-swell').innerText"), await pg.evaluate("!!document.querySelector('#g-swell .swchart')"))
     nar, hud = swells.values()
     ok('swell: where the wave model has no values, the chart falls back to the NWS forecast for that water', 'Open-Meteo' not in nar[0] and nar[1], nar[0][:160])
-    ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No NWS wave forecast is available for this place' in hud[0] and not hud[1], hud[0][:200])
+    ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No local wave forecast available' in hud[0] and not hud[1], hud[0][:200])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
     ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
     ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
@@ -797,7 +797,7 @@ async def review_checks(p):
     await pg.evaluate("window.__mwt.set({focus:{kind:'water',id:'away',name:'Test inlet',lat:40.51,lon:-74.2},cst:[],tst:[]})")
     await pg.wait_for_timeout(500)
     ok('Current unavailable', 'No nearby current station' in await pg.inner_text('#p-current'))
-    ok('Tide unavailable', 'No tide station available' in await pg.inner_text('#p-tide'))
+    ok('Tide unavailable', 'No local tide prediction available' in await pg.inner_text('#p-tide'))
     # The Marine notices view names the water in view, the one its list and the count are about (owner, Dec 29); the bell names the launch
     await pg.evaluate("document.getElementById('m-notices').click()"); await pg.wait_for_timeout(400)
     ok('Inspected water keeps notice coverage explicit', 'NWS marine alerts for the water at Test inlet' in await pg.inner_text('#screen') or 'NWS marine alerts for water within 5 miles of Test inlet' in await pg.inner_text('#screen'), (await pg.inner_text('#screen'))[:200])
@@ -889,7 +889,7 @@ async def refresh_state_checks(p):
         await pg.wait_for_timeout(9000)
         ok(f'Far date {card}: the chart once NOAA answers', await pg.evaluate(f"!!document.querySelector('{cls} svg')"), (await pg.inner_text(cls))[:80])
         st['mode'] = 'fail'; await pg.evaluate("window.__mwt.set({day:60})"); await pg.wait_for_timeout(10500)
-        ok(f'Far date {card}: a failed load says could not be loaded', f'NOAA {word} predictions could not be loaded' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
+        ok(f'Far date {card}: a failed load says could not be loaded', ('Tide' if word == 'tide' else f'NOAA {word}') + ' predictions could not be loaded' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
         ok(f'Far date {card}: no page errors', not errs, errs)
         await b.close()
 
