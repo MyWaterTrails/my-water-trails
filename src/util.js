@@ -36,6 +36,8 @@ export function agoText(ms) {
 export const floorHour = (t) => Math.floor(t / HOUR) * HOUR;
 
 export const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+/** Feet with one decimal. A hair under the datum is 0.0, never -0.0. */
+export const ft1 = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
 export const card = (d) => (d == null || !Number.isFinite(d) ? '' : CARD[Math.round((((d % 360) + 360) % 360) / 22.5) % 16]);
 export const deg3 = (d) => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0') + '°';
 

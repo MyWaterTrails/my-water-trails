@@ -15,7 +15,8 @@ const AWAY = [{ name: 'Montauk', lat: 41.0359, lon: -71.9545, mi: 10.5 }];
 export const inArea = (x) => (x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e) || AWAY.some((a) => nm(a, x) * 1.15078 <= a.mi);
 const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
 const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
-const num = (x) => (x == null || x === '' ? NaN : Number(x));
+/** A value from NOAA. An empty one is missing, never 0: NOAA leaves the text empty when a sensor or a prediction has nothing for that time. */
+const num = (x) => (x == null || String(x).trim() === '' ? NaN : Number(x));
 
 async function api(p) {
   const j = await getJSON(NOAA + '?' + new URLSearchParams({ units: 'english', time_zone: 'gmt', format: 'json', application: 'MyWaterTrails', ...p }));
@@ -211,13 +212,13 @@ export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t >
 /** Tide high/low events for 16 days, MLLW, feet. */
 export async function tideHilo(id, from = Date.now() - DAY, hours = 16 * 24) {
   const start = new Date(from);
-  return kept(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return kept(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v), type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
 /** Merge high/low lists by time. */
 export const mergeHilo = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) m.set(e.t, e); return [...m.values()].sort((x, y) => x.t - y.t); };
 /** Tide 6-minute series for 36 hours from `from`. */
 export async function tideSeries(id, from) {
-  return kept(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return kept(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
 /** Tide Height at t: from the 6-minute series when covered, else cosine between published high/low (estimated). */
 export function tideAt(tp, t) {
@@ -243,7 +244,7 @@ export async function waterTemp(stationIds) {
     try {
       const j = await api({ product: 'water_temperature', station: id, date: 'latest' });
       const d = (j.data || [])[0];
-      if (d && Number.isFinite(+d.v) && Date.now() - gmt(d.t) < 6 * 3600e3) return { f: +d.v, t: gmt(d.t), id, name: j.metadata?.name || id };
+      if (d && Number.isFinite(num(d.v)) && Date.now() - gmt(d.t) < 6 * 3600e3) return { f: num(d.v), t: gmt(d.t), id, name: j.metadata?.name || id };
     } catch (e) {}
   }
   return null;

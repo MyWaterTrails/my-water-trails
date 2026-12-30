@@ -49,10 +49,10 @@ for (const [name, lat, lon, yes] of [['New York Harbor', 40.7, -73.965, true], [
   ['Barnegat Bay', 39.9, -74.12, false], ['Long Branch, where the sector ends within 5 miles', 40.305, -73.97, false], ['Newport, RI', 41.48, -71.33, false], ['Boston', 42.35, -71.03, false], ['Lake Champlain', 44.5, -73.3, false]]) check(`${name}: ${yes ? 'covered' : 'not covered'}`, covered({ lat, lon }) === yes);
 
 // ---------- the count ----------
-const count = (lat, lon) => { const p = { kind: 'water', id: 'w', lat, lon }, k = lat.toFixed(3) + ',' + lon.toFixed(3); S.mzone[k] = null; S.mz[k] = null; S.cg = { items, checked: T, bySource: [T, T], missing: false };
+const count = (lat, lon, zone = null) => { const p = { kind: 'water', id: 'w', lat, lon }, k = lat.toFixed(3) + ',' + lon.toFixed(3); S.mzone[k] = zone && { id: zone }; S.mz[k] = null; S.cg = { items, checked: T, bySource: [T, T], missing: false };
   S.near[`w`] = { list: [], at: Date.now(), missed: false }; return noticesNearby(p); };
 S.alerts = []; S.alertsAt = Date.now();
-check('New Haven counts its notice', count(41.27, -72.92) === 1, count(41.27, -72.92));
+check('New Haven counts its notice', count(41.27, -72.92, 'ANZ335') === 1, count(41.27, -72.92, 'ANZ335')); check('and with its zone not known, a dash', count(41.27, -72.92) === 'unknown', count(41.27, -72.92));
 check('Kingston: a dash, not zero', count(41.92, -73.96) === 'unknown', count(41.92, -73.96));
 check('Barnegat Bay: a dash, not zero', count(39.9, -74.12) === 'unknown', count(39.9, -74.12));
 check('Stamford: zero, since it is known', count(41.01, -73.54) === 0, count(41.01, -73.54));
