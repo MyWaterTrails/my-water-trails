@@ -97,6 +97,8 @@ export function timeChart(host, o) {
   const dim = []; // event dots and their labels, dimmed once their time has passed
   // event dots, then their labels. Labels never overlap (feedback, Dec 19; review "event label collisions"): each
   // label is placed in time order and, if it would touch one already placed, moves a row further from its dot.
+  // A row is 16 units: at 14 a value stacked over its own time touched it by a pixel (Dec 29, a station with event times
+  // only); tests/chart_labels_test.py walks the clock to keep it so.
   const labels = [];
   for (const d of o.dots || []) {
     if (d.t < o.t0 || d.t > o.t1) continue;
@@ -173,14 +175,19 @@ export function timeChart(host, o) {
   }
   const snap = o.snap || 6 * 60e3;
   const at = (e) => { const b = svg.getBoundingClientRect(); const t = o.t0 + (((e.clientX - b.left) * (W / b.width) - PADL) / (W - PADL - PADR)) * (o.t1 - o.t0); select(Math.round(t / snap) * snap); };
-  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); at(e); });
+  // a finger or mouse on the chart never draws the keyboard focus outline: an iPhone treats the touched chart as focused
+  // (owner's phone, Dec 29). The outline is for keyboard use, and comes back with the first key.
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.classList.add('ptr'); svg.setPointerCapture(e.pointerId); at(e); });
+  svg.addEventListener('touchstart', () => svg.classList.add('ptr'), { passive: true });
   // a long press or drag on the chart must never select text or open the iOS callout (decision, Dec 28)
   if (!host.dataset.nosel) { host.dataset.nosel = '1'; for (const n of ['selectstart', 'contextmenu', 'dragstart']) host.addEventListener(n, (e) => e.preventDefault()); }
   svg.addEventListener('pointermove', (e) => { if (drag) at(e); });
   // with a header readout, lifting the finger returns the header to the day's figures (decision, Dec 27)
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(n, () => { const was = drag; drag = false; if (o.head && was) select(null); });
   if (o.head) svg.addEventListener('blur', () => { if (!drag) select(null); });
+  svg.addEventListener('blur', () => svg.classList.remove('ptr'));
   svg.addEventListener('keydown', (e) => {
+    svg.classList.remove('ptr');
     const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(k)) return; e.preventDefault();
     const base = sel ?? o.initial ?? o.t0;
     select(k === 'Escape' ? null : k === 'Home' ? o.t0 : k === 'End' ? o.t1 : base + (k === 'ArrowRight' ? HOUR : -HOUR));

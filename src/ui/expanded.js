@@ -589,9 +589,11 @@ function marineHTML(p) {
 }
 
 // ---------------- Nearby & sources ----------------
+// The four nearest places, nearest first, each with its kind and nothing else: the name says where it is. No distance
+// (owner, Dec 29): paddling is not a straight line, and distance belongs to Route and Trip.
 function nearbyHTML(p) {
   const near = PLACES.map((x) => ({ x, d: nm(p, x) })).filter((o) => o.x.id !== p.id).sort((a, b) => a.d - b.d).slice(0, 4);
-  return `<div class="ghead"><h2>Nearby launches & landings</h2></div>${near.map(({ x, d }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${placeTypeName(x)} · ${fmtDist(d)} straight line</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
+  return `<div class="ghead near"><h2>Nearby launches & landings</h2></div>${near.map(({ x }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${placeTypeName(x)}</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
 }
 function sourcesHTML(p, st, nt, w, wv) {
   const li = [], sl = stationLines(p, st, nt);
