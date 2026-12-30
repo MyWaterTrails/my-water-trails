@@ -30,7 +30,7 @@ async def run(b, w, h, bad):
     box = await pg.evaluate("(()=>{const e=document.querySelector('#p-current svg.chart');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width*.6,r.y+r.height/2]})()"); await pg.mouse.click(*box); a = await look(); await arrives(56); c = await look()
     ok('a time touched on a chart stays, without the keyboard outline', a['tip'] and a['tip'] == c['tip'] and a['ptr'] == c['ptr'] == True, (a['tip'], c['tip'], a['ptr'], c['ptr']))
     # another day: the sections stay, the chart and the strip are that day's own
-    await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('[data-day=\"1\"]').click()"); await pg.wait_for_timeout(700); c = await look(); ok('another day: what is open stays, the chart and the strip start fresh', c['types'].startswith('true') and not c['tip'] and c['strip'] == 0, c)
+    await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('#g-tidal').dataset.old='1';document.querySelector('[data-day=\"1\"]').click()"); await pg.wait_for_function("!document.querySelector('#g-tidal').dataset.old", timeout=15000); await pg.wait_for_timeout(700); c = await look(); ok('another day: what is open stays, the chart and the strip start fresh', c['types'].startswith('true') and not c['tip'] and c['strip'] == 0, c)
     await pg.evaluate("window.__mwt.set({day:0})"); await pg.wait_for_timeout(500)
     # another place starts fresh, and so does the way back
     await pg.evaluate("document.querySelector('#srcacc').open=true;document.querySelector('.hstrip').scrollLeft=120;window.__mwt.set({focus:{kind:'water',id:'w1',name:'Upper Bay',sub:'',lat:40.67,lon:-74.04}})"); await pg.wait_for_timeout(900); c = await look()
