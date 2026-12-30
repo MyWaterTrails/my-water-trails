@@ -12,11 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 0 4'}
-          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 1 4'}
-          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 2 4'}
-          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_places.py 3 4'}
-          - {ref: 9b916be7138e0dba6cc6fc6e24e12027709c8dd3, run: 'python -u ../look/tests/ace_spots.py'}
+          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 0 4'}
+          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 1 4'}
+          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 2 4'}
+          - {ref: c7a802e2937b21e1c3fbbad77cb2b08706e4f7d9, run: 'python -u ../look/tests/reasons.py 3 4'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
