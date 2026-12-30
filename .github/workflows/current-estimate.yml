@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: a28887ca58c0c372053bbead87e631c7598cbc16, run: 'python -u ../look/tests/ace_waves.py'}
+          - {ref: a28887ca58c0c372053bbead87e631c7598cbc16, run: 'python -u ../look/tests/ace_tides.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
