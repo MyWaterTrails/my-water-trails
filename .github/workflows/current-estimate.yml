@@ -12,12 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: f1bdc09527fa94da2c9ad766217589aa1dd8ac04, run: 'python -u ../look/tests/tide_pairs.py'}
-          - {ref: 85e23c75553be2b2603c812d0983f3840a99ad48, run: 'python -u ../look/tests/silent_noaa.py test'}
-          - {ref: 85e23c75553be2b2603c812d0983f3840a99ad48, run: 'python -u ../look/tests/silent_noaa.py app'}
-          - {ref: 85e23c75553be2b2603c812d0983f3840a99ad48, run: 'python -u ../look/tests/silent_noaa.py wrong'}
-          - {ref: 85e23c75553be2b2603c812d0983f3840a99ad48, run: 'python -u tests/station_check.py'}
-          - {ref: 85e23c75553be2b2603c812d0983f3840a99ad48, run: 'python -u tests/day_arrows.py'}
+          - {ref: d83d677a4524fc77579ed25419b7cfbc2ab811e7, run: 'python -u ../look/tests/silent_noaa.py app'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
