@@ -4,6 +4,7 @@ import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
 import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { inChart } from './ui/nodepth.js';
 import { spotName, refOfPlace, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
@@ -276,7 +277,7 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
-    <div class="lcat">Map type</div><div class="bases" role="group" aria-label="Map type">${BASE_OPTS.map(([k, n, th]) => `<button data-base="${k}" aria-pressed="${S.base === k}"><span class="th">${th}</span><span class="bn">${n}</span></button>`).join('')}</div>${S.base === 'chart' && !chartMissing() ? '<p class="note" id="l-chart">Depths in feet at low water (MLLW)</p>' : ''}
+    <div class="lcat">Map type</div><div class="bases" role="group" aria-label="Map type">${BASE_OPTS.map(([k, n, th]) => `<button data-base="${k}" aria-pressed="${S.base === k}"><span class="th">${th}</span><span class="bn">${n}</span></button>`).join('')}</div>${S.base === 'chart' && !chartMissing() ? `<p class="note" id="l-chart">${depthLine()[0]}</p>` : ''}
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>`;
@@ -471,7 +472,9 @@ function loadForLoc() {
 }
 
 // ---------- connection status ----------
-const net = closer(), DEPTH_SEEN = 'mwt14-depth-seen';
+const net = closer(), DEPTH_SEEN = 'mwt14-depth-seen', NO_DEPTH_SEEN = 'mwt14-no-depth-seen';
+/** What the chart's line says, by the middle of the map: outside the area our chart covers there are no depths, so it says that (owner, Dec 30). */
+const depthLine = () => { const m = getMap(), c = m && m.getCenter(); return !c || inChart(c.lng, c.lat) ? ['Depths in feet at low water (MLLW)', DEPTH_SEEN] : ['No chart depths here yet', NO_DEPTH_SEEN]; };
 function renderNet() {
   const n = S.net, t = n.lastOk ? timeLabel(n.lastOk) : null, T = viewT(), cr = currentReading(T), wr = wxReading(T), far = tidalOnly();
   const tiles = asking() ? [] : [['Current', cr.failed], ['Wind', !far && wr.failed], ['Tide Height', tideReading(T).failed], ['Weather', !far && wr.failed]].filter((x) => x[1]).map((x) => x[0]); // while the sheet asks where, no reading is on screen
@@ -486,12 +489,14 @@ function renderNet() {
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } // only when it changes: it is read out, and the button must stay under the finger
   el.hidden = !show;
   // the chart's one line, until it is closed once on this device; it stays in Layers. Never together with the notice, which goes first
-  $('#depth').hidden = show || S.base !== 'chart' || chartStatus() !== 'ok' || lsGet(DEPTH_SEEN, false);
+  const [line, seen] = depthLine(), d = $('#depth span'); if (d.textContent !== line) d.textContent = line;
+  $('#depth').hidden = show || S.base !== 'chart' || chartStatus() !== 'ok' || lsGet(seen, false);
 }
 function closeTop(e, done) { const b = e.target.closest('.tx'); if (!b) return; const had = document.activeElement === b; done(); renderNet(); if (had) $('#c-layers').focus({ preventScroll: true }); emit(); }
 $('#net').onclick = (e) => closeTop(e, () => net.close());
-$('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, () => lsSet(DEPTH_SEEN, true));
-onMap('moved', () => { const was = $('#net').hidden; renderNet(); if ($('#net').hidden !== was) emit(); });
+$('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, () => lsSet(depthLine()[1], true)); // each of the two lines closes on its own
+const topLines = () => [$('#net').hidden, $('#depth').hidden, $('#depth span').textContent].join('|');
+onMap('moved', () => { const was = topLines(); renderNet(); if (topLines() !== was) emit(); });
 
 // ---------- render loop ----------
 let lastSheet = null, lastAsk = null, lastSeen = '';

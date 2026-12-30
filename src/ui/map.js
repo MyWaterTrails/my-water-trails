@@ -594,7 +594,7 @@ function peakOf(ev) { if (!peaks.has(ev)) peaks.set(ev, Math.max(0, ...ev.map((e
 const byPriority = (a, z) => (z.classList.contains('sel') - a.classList.contains('sel')) || (+z.dataset.focus - +a.dataset.focus) || (+z.dataset.h - +a.dataset.h) || (+z.dataset.peak - +a.dataset.peak || 0);
 /** Gives each arrow its full size and speed where they fit, and draws it small where they don't (rules in speeds.js). */
 let sheetPad = 0;
-const topNote = () => ['#net', '#depth'].map((q) => +!document.querySelector(q).hidden).join('');
+const topNote = () => ['#net', '#depth'].map((q) => +!document.querySelector(q).hidden).join('') + document.querySelector('#depth span').textContent; // the line's length changes the room beside it
 /** Current stations on screen, above the sheet, whose shown day failed to load: the harbor model or nothing stands in for their arrow. */
 export function failedInView() {
   if (!map || !S.cst || !S.layers.currents) return [];
