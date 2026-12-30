@@ -142,7 +142,7 @@ function noticeCard(a, inView) {
   const [cls, label] = noticeLevel(a.event), place = alertPlace(a, inView);
   const what = alertPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
   const full = [...alertParagraphs(a.desc), ...(a.advice ? [`PRECAUTIONARY/PREPAREDNESS ACTIONS...\n${alertParagraphs(a.advice).join('\n')}`] : [])];
-  const lines = `${what ? `<p class="at">${esc(what)}</p>` : ''}<p class="brief">${esc(alertWhen(a))}</p><p class="at">${esc(place)}</p>`;
+  const lines = `${what ? `<p class="at">${esc(what)}</p>` : ''}<p class="brief">${esc(alertWhen(a))}</p><p class="at">${esc(place).replace(/(\d) (?=nm\b)/gi, '$1&nbsp;')}</p>`; // a distance is never split over two lines
   const body = full.join(' ').length > what.length + 20 && `<h4>The National Weather Service's words</h4>${full.map((x) => `<p class="own">${esc(x)}</p>`).join('')}<p class="src">${esc(a.sender || 'National Weather Service')}</p>`;
   return openingCard({ cls, tag: `${label} · Weather`, id: esc(a.id), title: esc(a.event), lines, body });
 }
