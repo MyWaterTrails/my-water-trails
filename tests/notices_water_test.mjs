@@ -97,7 +97,7 @@ check('Old Place Creek: the nearest zone is New York Harbor', shown() === 'harbo
 // ---------- 4b. far from every known zone, and NWS names none for the water itself (Ace's review, Dec 30: Montauk had New York Harbor's and the Sound's) ----------
 const mtk = (n, lat = 41.085) => ({ kind: 'water', id: n, name: 'Off Montauk', lat, lon: -71.905 }); net.zoneAt = () => null; net.pointZone = 'NYZ081'; net.calls = [];
 await look(mtk('M1'));
-check('Montauk without a zone: never another water\'s alerts, never "none"', shown() === '' && !waterAlerts(loc()).far.length && waterAlerts(loc()).gap === 'part' && count() === false, [shown(), waterAlerts(loc()), count()]);
+check('Montauk without a zone: never another water\'s alerts, never "none"', shown() === '' && !waterAlerts(loc()).far.length && waterAlerts(loc()).gap === 'part' && count() === 'unknown', [shown(), waterAlerts(loc()), count()]);
 check('and NWS is not asked about New York Harbor for it', !net.calls.some((u) => u.includes('alerts') && /ANZ33[58]/.test(u)), net.calls);
 net.alerts.push(alert('shore', 'Coastal Flood Warning', ['NYZ081'])); await pass(2 * MIN); await settle();
 check('an alert NWS has for that very point still shows', shown() === 'shore' && waterAlerts(loc()).gap === 'part', [shown(), waterAlerts(loc())]);

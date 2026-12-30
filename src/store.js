@@ -404,7 +404,7 @@ export function waterAlerts(p, now = Date.now()) {
   if (p === HARBOR) return marineOf(bellList(), now);
   const w = waterAsk(p); if (!w) return { list: w, at: null, gap: null };
   const had = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null }, src = w.lost ? { ...had, at: null, missed: true } : had;
-  return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at };
+  return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at, lost: w.lost };
 }
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
  *  they are there, or still loading. */
@@ -442,7 +442,7 @@ export const cgNear = (p, now) => sortNotices(S.cg ? S.cg.items : [], p === HARB
  *  could not be loaded, since a number would then read as the whole story; 'unknown' where there would be none, but the app has no Coast Guard
  *  notices for that water or cannot say how far some of them are. */
 export function noticesNearby(p) {
-  const marine = countable(waterAlerts(p));
+  const w = waterAlerts(p), marine = countable(w); if (w.lost) return 'unknown';
   if (marine === false || S.cg === false || S.cg?.missing) return false;
   if (marine == null || S.cg == null) return null;
   const c = cgNear(p), n = marine.length + c.near.length;
@@ -587,7 +587,7 @@ setInterval(() => { if (document.visibilityState === 'visible') loadRainNow(); }
 export const stationsNear = (p) => sameWater(S.cst, p);
 /** A tide station speaks for water within 4 nautical miles of it, measured over the water, never across land. By a straight line Shoelace Park on the
  *  Bronx River had the Hudson's tide, its highs three hours early, and Montauk's ocean side the bay's (Dec 30). Every place on the harbor's waters is
- *  within 4; Shoelace Park, above the river's dams, is not. Farther out, as off Montauk Point, no station is known to fit, so none is given. */
+ *  within 4; Shoelace Park is not, and the river has no tide there (NYC DEP: fresh water north of East Tremont Avenue). Farther out, as off Montauk Point, no station is known to fit, so none is given. */
 const TIDE_NM = 4;
 export const nearestTide = (p) => nearestByWater(S.tst, p, TIDE_NM);
 /** Whether New York's own measurements are about this water: The Battery's wind and temperatures, and the wave buoy off the harbor. Within 55 nautical
