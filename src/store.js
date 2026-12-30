@@ -156,7 +156,7 @@ const dirWait = [30e3, 120e3, 600e3], dirPending = new Set();
 function directionLater(s, from, n) {
   const k = s.id + '|' + from; if (n >= dirWait.length || (n === 0 && dirPending.has(k))) return; dirPending.add(k);
   setTimeout(async () => {
-    let ser = null; try { ser = await noaa.currentSeries(s, from); } catch (e) { /* asked again below */ }
+    let ser = null; try { ser = (await noaa.mainStation(s, from, S.cev[s.id] || [], [], await noaa.currentSeries(s, from))).series; } catch (e) { /* asked again below */ }
     if (!ser || noaa.lacksDirection(s, ser)) { if (n + 1 < dirWait.length) directionLater(s, from, n + 1); else dirPending.delete(k); return; }
     dirPending.delete(k); S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); emit();
   }, dirWait[n]);
@@ -174,19 +174,20 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     else if (!full && !S.cevFull[s.id] && !noaa.eventsCover({ events: known }, from, nextDay(from))) lists.push(noaa.currentEvents(s, from - DAY, LIGHT));
     if ((full || S.cevFull[s.id]) && from - Date.now() > 13 * DAY) lists.push(noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     // both questions go out together, not one after the other (Dec 27: arrows were slow); the answers are still compared below
-    const [ser, ...fresh] = await Promise.all([noaa.currentSeries(s, from), ...lists]);
-    if (s.type === 'H') { S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = fresh.reduce((m, l) => noaa.mergeEvents(m, l), S.cev[s.id] || []); }
-    else {
-      const r = await noaa.agreedEvents(s, from, known, fresh, ser);
+    let [ser, ...fresh] = await Promise.all([noaa.currentSeries(s, from), ...lists]);
+    const main = s.type === 'H'; let whole = full; // whole: the 16-day list is in
+    {
+      const r = main ? await noaa.mainStation(s, from, known, fresh, ser) : await noaa.agreedEvents(s, from, known, fresh, ser); // no list or series is believed alone
       if (r.changed) (S.codd ||= []).push(s.id); // for the tests: NOAA's replies differed
       if (r.dropped) { // what was loaded before is wrong, so its other days are asked for again when shown
         for (const x of Object.keys(S.dload)) if (x.startsWith('c' + s.id + '|')) delete S.dload[x];
         for (const x of pending) if (x.startsWith(s.id + '|') && x !== k) pending.delete(x);
-        S.cevFull[s.id] = false;
+        S.cevFull[s.id] = false; if (main) whole = false; // only the days around this one came again
       }
-      S.cev[s.id] = r.dropped ? r.events : noaa.mergeEvents(S.cev[s.id], r.events); S.cser[s.id] = r.changed ? [] : noaa.mergeSeries(S.cser[s.id], ser);
+      S.cev[s.id] = r.dropped ? r.events : noaa.mergeEvents(S.cev[s.id], r.events);
+      if (main) { ser = r.series; S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); } else S.cser[s.id] = r.changed ? [] : noaa.mergeSeries(S.cser[s.id], ser);
     }
-    if (full) S.cevFull[s.id] = true;
+    if (whole) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
     if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
@@ -216,9 +217,11 @@ export async function ensureTide(id, from = dayStart()) {
   if (pending.has(k)) return; pending.add(k);
   if (S.dload[k] !== 'ok') S.dload[k] = 'loading';
   try {
-    if (!S.thl[id]) S.thl[id] = await noaa.tideHilo(id);
-    if (from - Date.now() > 13 * DAY) S.thl[id] = noaa.mergeHilo(S.thl[id], await noaa.tideHilo(id, from - DAY, 72)); // a day past the 16-day list
-    S.tser[id] = noaa.mergeSeries(S.tser[id], await noaa.tideSeries(id, from));
+    let hl = S.thl[id] || (await noaa.tideHilo(id));
+    if (from - Date.now() > 13 * DAY || !hl.some((e) => e.t > from + 24 * HOUR) || !hl.some((e) => e.t < from)) hl = noaa.mergeHilo(hl, await noaa.tideHilo(id, from - DAY, 72)); // a day outside the list that is loaded
+    let ser; try { ser = await noaa.tideSeries(id, from); } catch (e) { S.thl[id] ||= hl; throw e; } // the high and low tides are still shown
+    const r = await noaa.tidePair(id, from, hl, ser); // the two replies are held against each other
+    S.thl[id] = r.hilo; S.tser[id] = noaa.mergeSeries(S.tser[id], r.series);
     S.dload[k] = 'ok'; delete S.tfail[k]; ok('noaa');
   } catch (e) { // asked again every minute while that day is shown
     if (S.dload[k] !== 'ok') S.dload[k] = 'error'; S.tfail[k] = true; fail('noaa'); pending.delete(k);
