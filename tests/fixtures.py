@@ -29,7 +29,7 @@ CUR = [{"id": "NYH1920", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9
        # a second entry within half a mile of Brooklyn Bridge: dropped in favour of the harmonic station
        {"id": "SUB0007", "name": "Test East River, near Brooklyn Bridge", "lat": 40.7055, "lng": -73.9960, "currbin": 1, "type": "S", "depth": 8}]
 NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004', 'SUB0005', 'SUB0006', 'SUB0007'}
-TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
+TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8530645", "name": "Weehawken, Union City, N.J.", "lat": 40.765, "lng": -74.0183}]  # Pier 96 is more than 4 nautical miles over the water from The Battery
 WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
 MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
 CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386, "currbin": 3}]

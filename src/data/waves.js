@@ -12,7 +12,7 @@
 // H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
-import { cellFor } from '../water.js';
+import { cellFor, cellNear } from '../water.js';
 
 /** A wave forecast speaks for a place when the middle of its cell is on the same water, within 3 nautical miles over the water: the wave model's cells are
  *  5 miles wide. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
@@ -39,11 +39,12 @@ const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != nul
 export async function waveGrid(loc) {
   let pt;
   try { pt = await point(loc.lat, loc.lon); } catch (e) { return null; }
-  try { const g = await grid(pt); if (usable(g)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) {}
+  let mid = loc;
+  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) {}
   const base = pt.grid.replace(/\/\d+,\d+$/, '');
   for (const r of [1, 2]) {
     const cells = [];
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cellFor(loc, cellNear(mid, dx, dy), CELL_NM)) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
     const got = (await Promise.all(cells.map((c) => grid(c).catch(() => null)))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];

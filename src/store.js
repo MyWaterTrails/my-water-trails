@@ -346,7 +346,7 @@ const HARBOR_ZONE = 'ANZ338', marine = (c) => /^ANZ/.test(c);
  *  Far from all of them only NWS can say which water this is: null while it is being asked, false when it could not be asked.
  *  far: where no marine zone is that close (the Hudson above Pier 40, the Harlem and Bronx Rivers), the nearest one and New York Harbor, where
  *  those rivers end; only within FAR_MI. lost: farther than that no known zone is about this water, so another water's alerts never stand in
- *  for its own (Ace, Dec 30: New York Harbor's at Montauk): only the point is asked, and the list says that alerts may be missing. at: no launch or landing is that close, so the alerts are those for the water at the place itself.
+ *  for its own (Dec 30: New York Harbor's at Montauk, when NWS named no zone there): only the point is asked, and the list says that alerts may be missing. at: no launch or landing is that close, so the alerts are those for the water at the place itself.
  *  key: 'app' when one list, for all the app's waters, has the answer; else the place, which is then asked for by itself. */
 const FAR_MI = 30;
 function waterAsk(p) {

@@ -94,7 +94,7 @@ check('Dyckman Street: the nearest zone and New York Harbor are counted, and nam
 await look(at('old-place-creek-kayak-launch'));
 check('Old Place Creek: the nearest zone is New York Harbor', shown() === 'harbor' && waterAlerts(loc()).far.join() === 'ANZ338', [shown(), waterAlerts(loc()).far]);
 
-// ---------- 4b. far from every known zone, and NWS names none for the water itself (Ace's review, Dec 30: Montauk had New York Harbor's and the Sound's) ----------
+// ---------- 4b. far from every known zone, and NWS names none for the water itself (Dec 30: Montauk had New York Harbor's and the Sound's) ----------
 const mtk = (n, lat = 41.085) => ({ kind: 'water', id: n, name: 'Off Montauk', lat, lon: -71.905 }); net.zoneAt = () => null; net.pointZone = 'NYZ081'; net.calls = [];
 await look(mtk('M1'));
 check('Montauk without a zone: never another water\'s alerts, never "none"', shown() === '' && !waterAlerts(loc()).far.length && waterAlerts(loc()).gap === 'part' && count() === 'unknown', [shown(), waterAlerts(loc()), count()]);

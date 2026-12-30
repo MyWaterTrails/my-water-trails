@@ -60,6 +60,16 @@ export function cellFor(p, cell, maxNm) {
   if (inside(cell) && !wet(...rc(cell))) return false;
   return overWater(p, maxNm)(cell) !== null;
 }
+/** About where the middle of a neighboring forecast cell is: NWS's cells are 2.54 km on its own map of the country (Lambert, 95° W, 25° N), which near
+ *  p is turned a few degrees and drawn a little too large. Good to about a tenth of a mile over two cells, and only used to leave out cells that can't
+ *  count: the middle NWS gives with the forecast decides. */
+const RAD = Math.PI / 180, CONE = Math.sin(25 * RAD);
+export function cellNear(p, dx, dy) {
+  const turn = (p.lon + 95) * CONE * RAD, half = (lat) => Math.tan(Math.PI / 4 - (lat * RAD) / 2);
+  const big = (Math.cos(25 * RAD) * (half(p.lat) / half(25)) ** CONE) / Math.cos(p.lat * RAD), nmi = 2.539703 / 1.852 / big;
+  const east = (dx * Math.cos(turn) + dy * Math.sin(turn)) * nmi, north = (dy * Math.cos(turn) - dx * Math.sin(turn)) * nmi;
+  return { lat: p.lat + north / 60, lon: p.lon + east / 60 / Math.cos(p.lat * RAD) };
+}
 /** The station nearest to p that p's own water leads to, over water, up to maxNm: {s, d}, or null. The one rule for tide stations everywhere. */
 export function nearestByWater(stations, p, maxNm) {
   const near = (stations || []).filter((s) => nm(p, s) <= maxNm); if (!near.length) return null;
