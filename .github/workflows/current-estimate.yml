@@ -12,10 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u tests/arrow_land.py standard 3/4'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u tests/day_arrows.py'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u tests/station_check.py'}
-          - {ref: 26ef03f51160df4b0525e593c52f83052a5ce195, run: 'python -u ../look/tests/station_check_na.py'}
+          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 0/4'}
+          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 1/4'}
+          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 2/4'}
+          - {ref: 97a8f4c1da8a1c005f881acf797282955d07cb08, run: 'node ../look/tests/calib.mjs 3/4'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
