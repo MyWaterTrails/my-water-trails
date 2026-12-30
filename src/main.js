@@ -119,7 +119,7 @@ function route() {
     scr.innerHTML = `<h1>Settings</h1><p class="sub">Units are saved on this device.</p>
       <div class="card units"><h2>Units</h2>
         <div class="urow"><span><strong>Wind speed</strong><span class="sub">Knots is the marine standard used in NWS marine forecasts.</span></span>${seg('wind', [['kt', 'Knots'], ['mph', 'mph']])}</div>
-        <div class="urow"><span><strong>Distance</strong><span class="sub">Distances to places, visibility and measurements.</span></span>${seg('dist', [['mi', 'Miles'], ['nmi', 'Nautical miles'], ['km', 'Kilometers']])}</div>
+        <div class="urow"><span><strong>Distance</strong><span class="sub">Also used for visibility.</span></span>${seg('dist', [['mi', 'Miles'], ['nmi', 'Nautical miles'], ['km', 'Kilometers']])}</div>
         <p class="sub">Current speed is always in knots, as NOAA publishes it. Tide Height and waves are in feet.</p></div>
       <div class="card"><button class="linkrow" disabled><span><strong>Profile</strong><span class="sub">Profile lives in Settings. Not part of this test.</span></span></button></div>
       <a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
