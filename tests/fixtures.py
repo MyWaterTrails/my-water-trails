@@ -90,7 +90,10 @@ def grid(x, y, marine):
                   "waveDirection": layer(lambda i: 140, step=3), "primarySwellHeight": layer(lambda i: 0.3, step=3), "primarySwellDirection": layer(lambda i: 150, step=3)})
     else:
         p.update({"waveHeight": {"values": []}})
-    return {"properties": p}
+    # its corners, as NWS gives them: the app checks which water the cell is over
+    w, n = -75 + x / 40, 40 + y / 40
+    ring = [[w, n], [w + 1 / 40, n], [w + 1 / 40, n + 1 / 40], [w, n + 1 / 40], [w, n]]
+    return {"geometry": {"type": "Polygon", "coordinates": [ring]}, "properties": p}
 
 
 def hourly():

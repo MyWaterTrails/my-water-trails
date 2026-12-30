@@ -32,5 +32,5 @@ ok('every launch and Shore Stop reads the nearest station its own water leads to
   for (const p of PLACES) { const l = sameWater(KEPT, p); if (!l.length) { none++; continue; } const to = overWater(p, 2.5); assert.ok(to(at(spotOf(l[0].s)[1], spotOf(l[0].s)[0])) !== null); assert.ok(l.every((x) => x.d >= l[0].d && nm(p, x.s) <= 1.5), p.name); }
   assert.equal(none, 9);
 });
-ok('well inland, or outside the area the picture covers, the straight line counts', () => { assert.equal(overWater(at(40.7000, -73.8500), 9)(at(40.7060, -73.9977)), nm(at(40.7000, -73.8500), at(40.7060, -73.9977))); assert.ok(overWater(at(40.97, -73.2), 2)(at(40.97, -73.21)) < 1); });
+ok('well inland, or off the picture, no way over water is known, and the straight line never stands in for it', () => { assert.equal(overWater(at(40.7000, -73.8500), 9)(at(40.7060, -73.9977)), null); assert.equal(overWater(at(40.25, -73.95), 2)(at(40.25, -73.96)), null); });
 ok('it takes a few thousandths of a second', () => { const t = performance.now(); for (const p of PLACES) sameWater(KEPT, p); assert.ok((performance.now() - t) / PLACES.length < 25); });
