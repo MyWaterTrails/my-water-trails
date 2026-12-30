@@ -156,17 +156,17 @@ export function readNotice(n) {
         : /remain(?:s|ing)? (?:in the )?closed|closed position/i.test(t) ? [many ? 'stay closed' : 'stays closed', `The drawbridge${many ? 's' : ''} will not open${why}. Read the notice for the hours.`]
           : /out of service|\boos\b|inoperable|unable to open/i.test(t) ? ['out of service', `The drawbridge is reported out of service${why}.${open}`] : [': new notice', 'The Coast Guard has issued a notice about this bridge. Its words are below.'];
     o.type = 'Bridge'; o.title = `${what || 'Bridge'} ${how}`.replace(' : ', ': ') + (!what && of ? `, ${of}` : ''); if (of) o.where = of;
-    o.sum = sum;
+    o.sum = sum; o.unread = /new notice/.test(how); // the card cannot say what changed: tools/notice_review.mjs lists it
   } else if (names.length) {
     const c = (CONDITIONS.find(([re]) => re.test(t)) || [])[1], no = /not\s+verified|unverified/i.test(t), yes = !no && /verified|confirmed/i.test(t), one = names.length === 1;
     const same = names[0].replace(/\s+(channel\s+)?(lighted\s+)?(bell\s+)?(buoy|bouy)?\s*\d+\w*$/i, '');
-    o.type = 'Aid to navigation';
+    o.type = 'Aid to navigation'; o.unread = !c;
     o.title = `${one ? names[0] : `${names.length} buoys and lights, ${water || same}`}${c ? `${one ? '' : ':'} ${c}` : ''}`;
     o.sum = /removed|taken out/.test(c || '') ? `The Coast Guard has ${c === 'removed for the winter' ? 'taken ' + (one ? 'it' : 'them') + ' out for the winter' : 'taken ' + (one ? 'it' : 'them') + ' out'}.`
       : c === 'moved' ? `The Coast Guard has moved ${one ? 'it' : 'them'}.` : c ? `${yes ? 'Confirmed' : 'Reported'} ${PLAIN[c] || c}${no ? ', not yet verified' : ''}. Mariners are urged to use caution in the area.` : 'Read the notice for what changed.';
   } else {
     o.type = n.type || { 'marine-event': 'Marine event', 'marine-work': 'Marine work' }[n.kind] || 'Notice';
-    const spot = namedPlace(t), what = eventName(`${n.title} ${t}`); o.named = !!(what && spot);
+    const spot = namedPlace(t), what = eventName(`${n.title} ${t}`); o.named = !!(what && spot); o.unread = !what;
     o.title = what && spot ? `${what} near ${spot}` : `${what || o.type}${water ? `, ${water}` : ''}`; o.sum = 'The Coast Guard has issued a notice here. Its words are below.';
   }
   return o;
