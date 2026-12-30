@@ -89,8 +89,20 @@ export const alertParagraphs = (text) => String(text || '').replace(/\r/g, '').s
  *  flood warnings use. */
 export const NYC_CODES = new Set(['NYC005', 'NYC047', 'NYC061', 'NYC081', 'NYC085', ...PLACES.filter((p) => ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'].includes(p.borough))
   .flatMap((p) => [p.nwsZone, p.nwsMarineZone]).filter(Boolean)]);
-/** The short card's place line (owner, Dec 27). Only when the alert's own codes include NYC; otherwise the places NWS names. */
-export const alertPlace = (a) => (a.codes || []).some((c) => NYC_CODES.has(c)) ? 'Includes NYC area' : alertPart(a.desc, 'WHERE') || a.area || '';
+/** The short card's place line: the alert's own words, never a label of ours (owner, Dec 30). Its WHERE line, or without one the areas it
+ *  lists. More than about three lines on a phone is shortened to the NWS names of the areas in view, all of them, and a count of the others;
+ *  NWS lists the names in the order of its zone codes. When it can't be told which of them are in view, the whole line stays.
+ *  inView: the zone codes the screen is about. */
+const PLACE_MAX = 120;
+export function alertPlace(a, inView) {
+  const names = String(a.area || '').split(';').map((x) => x.trim()).filter(Boolean), codes = a.codes || [];
+  const whole = alertPart(a.desc, 'WHERE').replace(/\.$/, '') || names.join(', ');
+  if (!whole) return 'Area not given by NWS';
+  if (whole.length <= PLACE_MAX || names.length !== codes.length) return whole;
+  const near = names.filter((_, i) => inView?.has(codes[i])), others = names.length - near.length;
+  if (!near.length || !others) return whole;
+  return `${near.join(', ')} and ${others} other area${others > 1 ? 's' : ''}`;
+}
 /** When an alert applies: start and end until it begins, then only the end. A day a week or more away gets its date, since a
  *  weekday alone would read as this week. */
 export function alertWhen(a, now = Date.now()) {

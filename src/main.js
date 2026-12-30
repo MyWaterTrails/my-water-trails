@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zonesInView, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
@@ -71,7 +71,7 @@ function renderNotices(always = true) {
   const open = new Set($$('details[open][data-k],.notice.cg.open', scr).map((d) => d.dataset.k)), focus = scr.contains(document.activeElement) ? document.activeElement.dataset.f : null;
   scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = { alerts: S.alerts, key };
   $$('details[data-k]', scr).forEach((d) => { d.open = open.has(d.dataset.k); }); // what the paddler opened stays open
-  $$('.notice.cg', scr).forEach((c) => { if (open.has(c.dataset.k)) openCard(c, true); $('[data-open]', c).addEventListener('click', () => openCard(c, !c.classList.contains('open'))); });
+  $$('.notice[data-k]', scr).forEach((c) => { if (open.has(c.dataset.k)) openCard(c, true); $('[data-open]', c).addEventListener('click', () => openCard(c, !c.classList.contains('open'))); });
   if (focus) $$('[data-f]', scr).find((e) => e.dataset.f === focus)?.focus({ preventScroll: true });
   scr.scrollTop = y;
   scr.querySelector('#n-back')?.addEventListener('click', toExplore);
@@ -83,7 +83,7 @@ function renderNotices(always = true) {
     $('[data-open]', c).focus({ preventScroll: true });
   }));
 }
-/** Opens or closes one Coast Guard notice in its place. */
+/** Opens or closes one notice in its place. */
 function openCard(c, on) { c.classList.toggle('open', on); $('[data-open]', c).setAttribute('aria-expanded', on); $('.cgbody', c).hidden = !on; }
 /** Keyboard and screen reader focus on the notices screens (owner, Dec 27). The screen covers Explore, so Explore cannot be
  *  reached behind it. Focus starts at the screen's title, and goes back to the button that opened it. Not on the first load. */
@@ -137,15 +137,25 @@ addEventListener('hashchange', route);
 // Colour by NWS type: Warning red; Watch and Advisory amber (Figma has no Watch variant yet; the label keeps the NWS term);
 // Statement and other information blue.
 const noticeLevel = (ev = '') => { const t = nwsLevel(ev); return [t === 'Warning' ? 'warn' : t === 'Watch' || t === 'Advisory' ? 'adv' : 'inf', t]; };
-function noticeCard(a) {
-  // Short card: what, when and one place line. Every location, and what NWS advises, is in the full alert (owner, Dec 27).
-  const [cls, label] = noticeLevel(a.event), place = alertPlace(a);
+function noticeCard(a, inView) {
+  // Short card: what, when and where. The place is the alert's own, never ours (owner, Dec 30). All of it, and what NWS advises, is inside.
+  const [cls, label] = noticeLevel(a.event), place = alertPlace(a, inView);
   const what = alertPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
   const full = [...alertParagraphs(a.desc), ...(a.advice ? [`PRECAUTIONARY/PREPAREDNESS ACTIONS...\n${alertParagraphs(a.advice).join('\n')}`] : [])];
-  return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(a.event)}</div>
-    <h3>${esc(a.event)}</h3>${what ? `<p class="sum">${esc(what)}</p>` : ''}
-    <p class="meta">${esc(alertWhen(a))}${place ? `<br>${esc(place)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
-    ${full.join(' ').length > what.length + 20 ? `<details class="full" data-k="${esc(a.id)}"><summary data-f="${esc(a.id)}">Full alert</summary>${full.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</article>`;
+  const lines = `${what ? `<p class="at">${esc(what)}</p>` : ''}<p class="brief">${esc(alertWhen(a))}</p><p class="at">${esc(place)}</p>`;
+  const body = full.join(' ').length > what.length + 20 && `<h4>The National Weather Service's words</h4>${full.map((x) => `<p class="own">${esc(x)}</p>`).join('')}<p class="src">${esc(a.sender || 'National Weather Service')}</p>`;
+  return openingCard({ cls, tag: `${label} · Weather`, id: esc(a.id), title: esc(a.event), lines, body });
+}
+/** One card for every notice that opens, weather or Coast Guard (owner, Dec 30). Closed, its lines say how serious, what, when and where, always
+ *  in that order. A tap anywhere on it opens the rest in the same card; the arrow says so. Close stays in view while a long one is read. The
+ *  title is the button, so keyboard and screen readers get one control with the notice's own name. With nothing more to read it has no arrow. */
+function openingCard({ cls, tag, id, title, lines, body, link = '', attrs = '' }) {
+  const lvl = `<p class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${tag}</p>`;
+  if (!body) return `<article class="notice cg lv-${cls}"><div class="cghead">${lvl}<h3>${title}</h3>${lines}</div></article>`;
+  return `<article class="notice cg lv-${cls}"${attrs} data-k="n-${id}"><div class="cghead">${lvl}
+      <h3><button data-open data-f="n-${id}" aria-expanded="false" aria-controls="b-${id}">${title}</button></h3>${lines}${I.chev}</div>
+    <div class="cgbody" id="b-${id}" hidden>${body}
+      <div class="ntbar">${link}<button data-close data-f="c-${id}" aria-label="Close: ${title}">Close ${I.up}</button></div></div></article>`;
 }
 /** Coast Guard notice (owner, Dec 30). Closed, it says how serious, what, when and where, so a list can be scanned. One tap on it opens the
  *  rest in the same card: the rule, the Coast Guard's own words and the original. Close stays in view while a long one is read. The file holds
@@ -154,12 +164,12 @@ function noticeCard(a) {
 function cgCard(o, grouped = false) {
   const cls = o.now.level, label = { warn: 'Warning', adv: 'Advisory', inf: 'Information' }[cls], id = esc(o.id), title = esc(o.now.title), name = o.rule ? 'Full rule, Federal Register' : 'Original at the Coast Guard';
   const lost = !o.sure && grouped !== true, water = o.where && !o.now.title.toLowerCase().includes(o.where.toLowerCase()) && !(lost && o.named) ? o.where : '', where = [water, lost && 'Exact position not known'].filter(Boolean).join(' · ');
-  return `<article class="notice cg lv-${cls}" data-cg data-k="n-${id}"><div class="cghead"><p class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(o.type)}</p>
-      <h3><button data-open data-f="n-${id}" aria-expanded="false" aria-controls="b-${id}">${title}</button></h3><p class="brief">${esc(o.now.brief)}</p>${where ? `<p class="at">${esc(where)}</p>` : ''}${o.exception ? '<p class="brief">Exception for paddlers</p>' : ''}${I.chev}</div>
-    <div class="cgbody" id="b-${id}" hidden><p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
+  const lines = `<p class="brief">${esc(o.now.brief)}</p>${where ? `<p class="at">${esc(where)}</p>` : ''}${o.exception ? '<p class="brief">Exception for paddlers</p>' : ''}`;
+  const body = `<p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
       ${o.now.unsure && o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}
-      ${o.text?.length ? `<h4>${o.rule ? "The rule's dates" : "The Coast Guard's words"}</h4>${o.text.map((x) => `<p class="own">${esc(x)}</p>`).join('')}` : ''}<p class="src">${esc(o.src)}</p>
-      <div class="ntbar">${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${id}" aria-label="${name}: ${title}. Opens in a new tab">${name}</a>` : ''}<button data-close data-f="c-${id}" aria-label="Close: ${title}">Close ${I.up}</button></div></div></article>`;
+      ${o.text?.length ? `<h4>${o.rule ? "The rule's dates" : "The Coast Guard's words"}</h4>${o.text.map((x) => `<p class="own">${esc(x)}</p>`).join('')}` : ''}<p class="src">${esc(o.src)}</p>`;
+  const link = o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${id}" aria-label="${name}: ${title}. Opens in a new tab">${name}</a>` : '';
+  return openingCard({ cls, tag: `${label} · ${esc(o.type)}`, id, title, lines, body, link, attrs: ' data-cg' });
 }
 const secHead = (title, note, old) => `<div class="nhead${old ? ' old' : ''}${title === 'Weather alerts' ? ' nws' : ''}"><h2>${title}</h2><span>${esc(note)}</span></div>`;
 const SPIN = '<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>';
@@ -226,7 +236,7 @@ function notificationsHTML(marineOnly = false) {
     <p class="sub">${marineOnly && loc() !== HARBOR ? waterLine(src) : `${marineOnly ? 'NWS marine alerts' : 'NWS alerts'} for ${bellPlace() !== HARBOR ? `${esc(S.ref.name)} and the harbor` : 'all New York City waters'}`}</p>
     ${marineOnly && others > 0 ? `<a class="textlink" id="n-all" data-f="all" href="#notifications">Show all NWS alerts (${all.length})</a>` : ''}
     ${gap && !(gap === 'late' && al.length) ? alertsGapHTML(marineOnly, al.length, src) : ''}
-    ${list === false || (list == null && S.nwsAsk) ? `<div class="notice"><p>NWS alerts could not be loaded.</p>${nwsBtn()}${nwsFailed()}</div>` : list == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : gap ? '' : none}
+    ${list === false || (list == null && S.nwsAsk) ? `<div class="notice"><p>NWS alerts could not be loaded.</p>${nwsBtn()}${nwsFailed()}</div>` : list == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map((a) => noticeCard(a, zonesInView(marineOnly ? loc() : null))).join('') : gap ? '' : none}
     ${coastGuardHTML(noticesPlace())}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }

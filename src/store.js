@@ -403,6 +403,11 @@ export function waterAlerts(p, now = Date.now()) {
   const src = onBell(w) ? bellList() : S.near[w.key] || { list: null, at: null };
   return { ...marineOf(src, now, (a) => w.key !== 'app' || !a.codes?.length || a.codes.some((c) => w.codes.has(c))), far: w.far, spot: w.at };
 }
+/** The NWS zones a list of alerts is about: those of the water at a place, or without one the bell's. Empty while that is not known. */
+export function zonesInView(p) {
+  if (p && p !== HARBOR) return waterAsk(p)?.codes || new Set();
+  const r = bellPlace(); return r === HARBOR || p ? nws.NYC_CODES : new Set(zonesOf(r));
+}
 /** What a paddler could be missing without knowing: 'none' = no weather alerts could be loaded, 'part' and 'late' as in alertsGap; null when
  *  they are there, or still loading. */
 export const alertsOut = (now = Date.now()) => (S.alerts === false ? 'none' : alertsGap(now));
