@@ -175,7 +175,7 @@ function coastGuardHTML(p) {
     ${S.cg.missing ? cgState('Some Coast Guard notices could not be loaded', FAILED) : at.late ? cgState('This list may be out of date', `It was last checked ${at.ago} ago. New notices may be missing, and some shown here may have ended.`) : ''}
     <p class="sub">Within ${NEAR_MI} miles of ${spot}</p>
     ${near.length ? near.map((o) => cgCard(o)).join('') : afar.length ? `<div class="notice"><p>We can't tell which notices are within ${NEAR_MI} miles of here. Read each one below for its location.</p></div>` : `<div class="notice"><p>${at.late || S.cg.missing ? 'This list has no notices' : unplaced.length ? 'No active Coast Guard notices are confirmed' : 'No active Coast Guard notices'} within ${NEAR_MI} miles of ${spot}.</p></div>`}
-    ${unplaced.length ? `<p class="sub unplaced"><b>Safety notices, exact position not known</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
+    ${unplaced.length ? `<p class="sub unplaced"><b>Notice position not known</b> · could be near you</p>${unplaced.map((o) => cgCard(o, true)).join('')}` : ''}
     ${afar.length ? `<p class="sub unplaced"><b>${AFAR[side]}</b> · distance not known</p>${afar.map((o) => cgCard(o, true)).join('')}` : ''}
     ${rest.length ? `<details class="region" data-k="region"><summary data-f="region"><span>Rest of the region (${rest.length})</span>${I.chev}</summary>${rest.map((o) => cgCard(o)).join('')}</details>` : ''}`;
 }
