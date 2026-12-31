@@ -15,6 +15,6 @@ jobs:
       - run: python3 -m pip install -q 'playwright>=1.55,<2' && python3 -m playwright install --with-deps chromium > /dev/null
       - run: |
           # this job only looks and measures, it checks nothing in the app: whatever it finds is written in the run's summary, and the run ends as passed
-          set +e; python3 -u tests/temp_live.py built 2>&1 | tee "$RUNNER_TEMP/found.txt"
+          set +e; python3 -u tests/temp_probe.py 2>&1 | tee "$RUNNER_TEMP/found.txt"
           { echo '```'; grep -v '^DATA' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
