@@ -111,15 +111,63 @@ export function addDirection(series, j) {
 }
 /** NOAA's 6-minute series for the 60 hours starting at `from` (ms), enough for today's slider, which runs 24 hours ahead of now. Harmonic stations always have one; NOAA may also
  *  compute one for a subordinate station. If NOAA declines, return [] and the map estimates between published events. */
-export async function currentSeries(s, from) {
-  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), interval: '6' }, day = `${s.id}-${ymd(from)}`;
+export async function currentSeries(s, from, again = false) {
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), interval: '6' }, day = `${s.id}-${ymd(from)}${again ? '-2' : ''}`; // again: a second reply, asked with other lengths
   if (s.bin != null) p.bin = s.bin;
-  const get = async () => parseCurrent(await ask(p, 'Velocity_Major', ['60', '62', '64']), false);
+  const get = async () => parseCurrent(await ask(p, 'Velocity_Major', again ? ['66', '68'] : ['60', '62', '64']), false);
   if (s.type !== 'H') return kept(`mwt14-cps5-${day}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
   // without the direction the series is still useful; the store asks for the direction again a little later
-  const own = async () => ({ current_predictions: { cp: (await ask({ ...p, vel_type: 'speed_dir' }, 'Direction', ['61', '63', '65'])).current_predictions.cp.map((e) => ({ Time: e.Time, Speed: e.Speed, Direction: e.Direction })) } });
+  const own = async () => ({ current_predictions: { cp: (await ask({ ...p, vel_type: 'speed_dir' }, 'Direction', again ? ['67', '69'] : ['61', '63', '65'])).current_predictions.cp.map((e) => ({ Time: e.Time, Speed: e.Speed, Direction: e.Direction })) } });
   const [ser, dir] = await Promise.all([kept(`mwt14-cps5-${day}`, 6 * 3600e3, get), kept(`mwt14-dir1-${day}`, 6 * 3600e3, own).catch(() => null)]);
   return dir ? addDirection(ser, dir) : ser;
+}
+/** Does a 6-minute series run with the published Max times (or high and low tides)? null when they share nothing strong enough to compare.
+ *  At each such time the series must give the published value. When every time in one of the two is hours off, it does not. */
+export function runsWith(series, peaks, off) {
+  let k = 0, n = 0, good = 0;
+  for (const e of peaks) {
+    while (k < series.length && series[k].t < e.t) k++;
+    if (k === 0 || k >= series.length) continue;
+    const a = series[k - 1], b = series[k], q = e.t - a.t < b.t - e.t ? a : b; if (Math.abs(q.t - e.t) > 6 * 60e3) continue;
+    n++; if (Math.abs(q.v - e.v) <= off(e.v)) good++;
+  }
+  return n ? good > n / 2 : null;
+}
+/** Two replies about the same water, held against each other: the pair as it is when it agrees, else both are asked for again and the pair that
+ *  agrees is used. With no pair it fails, so nothing is shown. Gives [list, series, was the list replaced, was anything asked again]. */
+async function agreeing(list, series, fits, askList, askSeries, name) {
+  if (fits(series, list) !== false) return [list, series, false, false];
+  const [ser, li] = await Promise.all([askSeries().catch(() => null), askList().catch(() => null)]);
+  if (ser && fits(ser, list) === true) return [list, ser, false, true];
+  if (li && fits(series, li) === true) return [li, series, true, true];
+  if (ser && li && fits(ser, li) === true) return [li, ser, true, true];
+  throw new Error('NOAA sent different times for ' + name);
+}
+const maxes = (events) => (events || []).filter((e) => (e.ty === 'flood' || e.ty === 'ebb') && Math.abs(e.v) >= 0.3), CURRENT_OFF = (v) => Math.max(0.15, Math.abs(v) * 0.25);
+/** Do NOAA's own speed and direction belong to the flood and ebb series they were added to? Over a tide the water runs with the flood
+ *  where the series says flood, at no less than its speed. null when there is nothing to compare. */
+export function ownFits(series) {
+  let n = 0, good = 0;
+  for (const e of series) {
+    if (e.sp == null || Math.abs(e.v) < 0.3) continue; const mean = e.v > 0 ? e.fd : e.ed; if (!Number.isFinite(mean)) continue;
+    n++; if (e.sp >= Math.abs(e.v) - 0.15 && Math.cos(((e.dir - mean) * Math.PI) / 180) > 0) good++;
+  }
+  return n ? good > n * 0.8 : null;
+}
+/** Slack and Max times and the 6-minute series of a main station, held against each other. Now and then every time in one of NOAA's replies is
+ *  about three hours off (Macombs Dam Bridge, Dec 27; Rockaway Inlet Entrance, Dec 30, in the speeds), which would turn an arrow the wrong way.
+ *  When they differ NOAA is asked for both again, and the pair that agrees is used; with no pair nothing is shown. A direction that does not
+ *  belong to the series is asked for again too, and left out when it still does not. known: events already loaded, fresh: new lists. */
+export async function mainStation(s, from, known, fresh, first, ask2 = (x, f) => currentSeries(x, f, true), again = currentEvents) {
+  const all = fresh.reduce((m, l) => mergeEvents(m, l), known || []); let two = null;
+  const [events, series, dropped, changed] = await agreeing(all, first, (ser, ev) => runsWith(ser, maxes(ev), CURRENT_OFF), () => again(s, from - DAY, 97), async () => (two = await ask2(s, from)), s.id), r = { events, series, dropped, changed };
+  if (ownFits(r.series) === false) {
+    r.changed = true; two ||= await ask2(s, from).catch(() => null);
+    const own = two && ownFits(two) === true ? new Map(two.filter((e) => e.sp != null).map((e) => [e.t, e])) : null, bare = r.series.map(({ sp, dir, ...e }) => e);
+    const mended = own && bare.map((e) => (own.has(e.t) ? { ...e, sp: own.get(e.t).sp, dir: own.get(e.t).dir } : e));
+    r.series = mended && ownFits(mended) === true ? mended : bare;
+  }
+  return r;
 }
 /** NOAA keeps a reply for a while and gives it to the next request for the same station, day and length, whatever vel_type that
  *  request asks for (seen Dec 27: a speed_dir request got the flood and ebb series back, and the other way round). So each kind
@@ -217,8 +265,12 @@ export async function tideHilo(id, from = Date.now() - DAY, hours = 16 * 24) {
 /** Merge high/low lists by time. */
 export const mergeHilo = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) m.set(e.t, e); return [...m.values()].sort((x, y) => x.t - y.t); };
 /** Tide 6-minute series for 36 hours from `from`. */
-export async function tideSeries(id, from) {
-  return kept(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+export async function tideSeries(id, from, again = false) {
+  return kept(`mwt14-ts3-${id}-${ymd(from)}${again ? '-2' : ''}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: again ? '66' : '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+}
+/** High and low tides and the 6-minute series of a station, held against each other the same way. */
+export async function tidePair(id, from, hilo, first, askSeries = (i, f) => tideSeries(i, f, true), again = tideHilo) {
+  const [h, series, dropped] = await agreeing(hilo, first, (ser, l) => runsWith(ser, l, () => 0.35), () => again(id, from - DAY, 97), () => askSeries(id, from), id); return { hilo: h, series, dropped };
 }
 /** Tide Height at t: from the 6-minute series when covered, else cosine between published high/low (estimated). */
 export function tideAt(tp, t) {
