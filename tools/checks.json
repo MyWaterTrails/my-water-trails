@@ -1,3 +1,5 @@
 [
-"look:python -u $CHART/tools/direct.py US5NYCIH US5NYCII"
+"look:python -u $CHART/tools/storedchart.py $CHART/mwt-enc-nyc-hudson-sound-v10.pmtiles",
+"look:python -u $CHART/tools/upriver.py index.html",
+"look:python -u $CHART/tools/oldcopy.py US5NYCIH US5NYCII US5NYCJH"
 ]

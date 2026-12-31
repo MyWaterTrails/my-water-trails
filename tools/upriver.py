@@ -10,15 +10,15 @@ def get(u):
     except Exception as e: return {'error': str(e)}
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx = await b.new_context(viewport={'width': 393, 'height': 1600}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE Error', e)); await open_app(pg, url=pathlib.Path(sys.argv[1]).resolve().as_uri() + '#explore', place=False)
-        for n, (la, lo) in P.items():
-            await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.evaluate("([o,a])=>window.__mwt.getMap().easeTo({center:[o,a],zoom:13,duration:200,essential:true,padding:{top:0,bottom:0,left:0,right:0}},{originalEvent:{}})", [lo, la]); await pg.wait_for_timeout(9000); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(14000)
-            for s in await pg.query_selector_all('#sheet button[aria-expanded="false"], .sheet button[aria-expanded="false"]'):
-                try: await s.click(timeout=1500); await pg.wait_for_timeout(200)
-                except Exception: pass
-            await pg.wait_for_timeout(2500); t = await pg.evaluate("(document.querySelector('#sheet')||document.querySelector('.sheet')||document.body).innerText"); at = await pg.evaluate("(()=>{const c=window.__mwt.getMap().getCenter();return [c.lat,c.lng]})()")
-            print(f'\n===== {n} at {at}'); print(re.sub(r'\n+', ' / ', t)[:5200], flush=True)
-        await b.close()
+        b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); gate = asyncio.Semaphore(3)
+        async def one(n, la, lo):  # a page of its own for each place
+            async with gate:
+                ctx = await b.new_context(viewport={'width': 393, 'height': 1600}, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE Error', n, e)); await open_app(pg, url=pathlib.Path(sys.argv[1]).resolve().as_uri() + '#explore', place=False)
+                await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.evaluate("([o,a])=>window.__mwt.getMap().easeTo({center:[o,a],zoom:13,duration:200,essential:true,padding:{top:0,bottom:0,left:0,right:0}},{originalEvent:{}})", [lo, la]); await pg.wait_for_timeout(9000); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(22000)
+                await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); t = await pg.evaluate("(document.querySelector('#sheet')||document.body).innerText"); at = await pg.evaluate("(()=>{const c=window.__mwt.getMap().getCenter();return [c.lat.toFixed(4),c.lng.toFixed(4)]})()")
+                t = re.sub(r'\s*\n+\s*', ' / ', t); cut = lambda a, z, k=420: (re.search(a + '.*?(?=' + z + ')', t) or [''])[0][:k]
+                print(f"\n===== {n} asked {la},{lo} shown {at}\n  TOP {t[:90]}\n  CURRENT {cut('Current / ', '/ kt', 160)} ... {cut('Now ', 'Modeled speed', 120)}\n  TIDE {cut('Tide Height', '/ ft', 160)}\n  TEMP {cut('Water temp', 'Swell', 90)}\n  WAVES {cut('Swell & Wave', 'Marine Activity', 260)} ... {cut('NWS marine forecast', 'Ocean swell', 200)}\n  NOTICES {cut('Ferries', 'Hide details|Show details', 60)}\n  NEAR {cut('Nearby launches', 'Data, Sources', 140)}", flush=True); await ctx.close()
+        await asyncio.gather(*[one(n, *q) for n, q in P.items()]); await b.close()
     for n, (la, lo) in P.items():
         j = get(f'https://api.weather.gov/points/{la},{lo}').get('properties', {}); a = get(f'https://api.weather.gov/alerts/active?point={la},{lo}'); print('NWS', n, j.get('forecastZone', '').split('/')[-1], j.get('gridId'), j.get('gridX'), j.get('gridY'), 'alerts:', [f['properties']['event'] for f in a.get('features', [])])
 asyncio.run(main())
