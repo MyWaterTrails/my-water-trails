@@ -4,8 +4,7 @@
 // map continues (owner, Dec 26). The layers are built the first time Nautical Chart is chosen, then shown or hidden.
 // The Standard map stays loaded underneath, so water checks and arrow placement keep using its water geometry.
 import { noDepthSource, stripesAfterChart, drawStripes } from './nodepth.js';
-// Test address: chart v10 waits on the branch change/hudson-chart-file. Before a merge it goes to the tiles bucket beside v8, and this line changes.
-export const CHART_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/1337ec4fa8b82c007e214c87480240a805ba47f6/mwt-enc-nyc-hudson-sound-v10.pmtiles';
+export const CHART_URL = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-hudson-sound-v10.pmtiles';
 const LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
 let ids = [], built = null, stripes = [];
 // Street map water names that NOAA's chart does not name (checked against the NYC harbor charts, Dec 2026).
