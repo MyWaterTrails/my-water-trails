@@ -38,7 +38,7 @@ CASES = [  # what, when, days ahead, currents, tides, words that must be there
     ('five minutes after midnight', '2027-01-01 00:05', 0, ALL, ALL, 'Yesterday 10:35 PM Slack'),
     ('in the minute of an event', '2026-12-31 19:40', 0, ALL, ALL, ''),
     ('tides and no current', '2026-12-30 21:30', 0, NONE, ALL, 'No nearby current station.'),
-    ('a current and no tides', '2026-12-30 21:45', 0, ALL, NONE, 'No local tide prediction available.'),
+    ('a current and no tides', '2026-12-30 21:45', 0, ALL, NONE, 'No local tide prediction available'),
     ('the next day: that day only', '2026-12-30 16:40', 1, ALL, ALL, ''),
     ('three days on: that day only', '2026-12-30 23:55', 3, ALL, ALL, ''),
     ('NOAA sends no currents', '2026-12-30 16:40', 0, None, ALL, ''),

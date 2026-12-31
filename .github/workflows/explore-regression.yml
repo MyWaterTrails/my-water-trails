@@ -76,6 +76,8 @@ jobs:
         run: python tests/missing_values_test.py
       - name: Nothing local to show, and why
         run: python tests/nothing_local_test.py
+      - name: When NOAA's tides or currents don't come, it says so
+        run: python tests/noaa_answers_test.py
 
       - name: Today's Tidal List leaves out no Slack, Max, High or Low
         run: python tests/list_no_gaps_test.py
@@ -94,6 +96,9 @@ jobs:
 
       - name: New readings never close what someone is reading
         run: python tests/keep_open_test.py
+
+      - name: Every section of the full sheet starts with the same header row
+        run: python tests/section_headers_test.py
 
       - name: The full map has no bottom navigation, and its name, time and slider fit every phone
         run: python tests/full_map_test.py

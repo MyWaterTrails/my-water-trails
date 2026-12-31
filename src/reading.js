@@ -31,7 +31,7 @@ export function tideReading(T, p = loc()) {
   const n = nearestTide(p);
   if (!n) return { loading: !S.tst && !S.tideIndexFailed, failed: S.tideIndexFailed };
   const tp = tidePred(n.s.id), v = tp ? tideAt(tp, T) : null;
-  const gone = !!S.tfail['t' + n.s.id + '|' + dayStart()];
+  const gone = !!S.missed['t' + n.s.id + '|' + dayStart()];
   return { v, station: n.s, d: n.d, pred: tp, failed: !v && gone, loading: !tp && !gone, label: `Predicted · Point · NOAA ${n.s.name} (${n.s.id})${n.d > 0.05 ? ', ' + fmtDist(n.d) : ''} · MLLW` };
 }
 

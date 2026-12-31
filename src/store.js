@@ -53,9 +53,10 @@ export const S = {
   place: null, // open place overlay
   screen: 'explore', // explore | notifications | route | trip | settings
   cgone: {}, // current stations that failed after a retry, with the day that failed (harbor model stands in on that day)
+  missed: {}, // NOAA's predictions that did not come after a retry, currents and tides alike, by station and day (as in dload): why() below; gone once they come
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
-  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, tfail: {}, wxfail: {}, model: null, modelErr: null,
+  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, wxfail: {}, model: null, modelErr: null,
   wx: {}, waves: {}, waveWhy: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, wst: null, wtemp: {}, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
@@ -164,7 +165,18 @@ function directionLater(s, from, n) {
 }
 /** NOAA lists the station but has no predictions for it: nothing failed to load, and there is nothing to wait for. */
 export const noPredictions = (id) => /not available from the requested station/.test(S.cfail[id] || '') || (S.cst || []).some((s) => s.id === id && s.type === 'W'); // W: weak and variable, listed without predictions
-const notBefore = new Map(); // station and day -> not asked again before this time
+/** Where NOAA's predictions for a station and a day stand, one rule for currents ('c') and tides ('t'), for the chart and the List (owner, Dec 31):
+ *  'here'; 'loading' until they came or failed twice; 'failed' from then until they do come, also while they are asked for again; 'none' without a station
+ *  for this water; 'empty' when NOAA answered and has none for that day. */
+/** 'empty' when NOAA said in words that it has no predictions; else 'failed', also for a reply with nothing in it, which NOAA sends when it is busy. */
+const why = (e) => (/No \w* ?data was found|not available from the requested station/i.test(e?.message || '') ? 'empty' : 'failed');
+export function noaaState(kind, s, from = dayStart()) {
+  const c = kind === 'c', k = kind + (s && s.id) + '|' + from;
+  if (!s) return (c ? S.cst : S.tst) ? 'none' : (c ? S.currentIndexFailed : S.tideIndexFailed) ? 'failed' : 'loading';
+  if ((c ? [S.cev[s.id], s.type === 'H' && S.cser[s.id]] : [S.thl[s.id], S.tser[s.id]]).some((l) => (l || []).some((e) => e.t >= from && e.t < nextDay(from)))) return 'here';
+  return S.dload[k] === 'ok' || (c && noPredictions(s.id)) ? 'empty' : S.missed[k] || 'loading';
+}
+const notBefore = new Map(), later = new Map(); // station and day -> not asked again before this time
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
   if (pending.has(k) || Date.now() < (notBefore.get(k) || 0)) return; pending.add(k);
@@ -189,16 +201,16 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
       if (main) { ser = r.series; S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); } else S.cser[s.id] = r.changed ? [] : noaa.mergeSeries(S.cser[s.id], ser);
     }
     if (whole) S.cevFull[s.id] = true;
-    delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
+    delete S.cfail[s.id]; delete S.cgone[s.id]; delete S.missed[lk]; S.dload[lk] = 'ok'; ok('noaa');
     if (noaa.lacksDirection(s, ser)) directionLater(s, from, 0);
   } catch (e) {
     // asked again after 8 seconds; then the message shows and the harbor model fills in, and while that day stays on screen
     // NOAA is asked again after 45 seconds, after 3 minutes and then every 5 minutes, but for a station it has no predictions for
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     const n = tries.get(k) || 0, again = [8e3, 45e3, 180e3][n] || (noPredictions(s.id) ? 0 : 300e3); tries.set(k, n + 1);
-    if (n > 0) { S.cgone[s.id] = from; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; if (Date.now() - noaaOk > 60e3) fail('noaa'); } // one station missing while NOAA answers for the others is not "NOAA could not be reached"
+    if (n > 0) { S.cgone[s.id] = from; S.missed[lk] = why(e); if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; if (Date.now() - noaaOk > 60e3) fail('noaa'); } // one station missing while NOAA answers for the others is not "NOAA could not be reached"
     notBefore.set(k, n > 0 && noPredictions(s.id) ? Infinity : Date.now() + 7900); // every redraw comes through here: without a pause a station without an answer was asked for over and over, until NOAA stopped answering
-    if (again) setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again);
+    clearTimeout(later.get(k)); if (again) later.set(k, setTimeout(() => { if (n === 0 || (from === dayStart() && S.dload[lk] !== 'ok')) ensureCurrent(s, from, full); }, again));
   }
   full ? emit() : emitSoon();
 }
@@ -210,6 +222,7 @@ export async function ensureObs(s) {
   pending.delete('o' + s.id); emit();
 }
 /** Asked for again on a tap: the list of stations when that is what didn't come, else this station's predictions. */
+export function retryCurrent(st) { if (!st) return loadStations(); notBefore.delete(st.id + '|' + dayStart() + '|true'); return ensureCurrent(st); }
 export const retryTide = (nt) => (nt ? ensureTide(nt.s.id) : loadStations());
 export const pred = (s) => (S.cev[s.id] ? { events: S.cev[s.id], series: S.cser[s.id] || [] } : null);
 
@@ -223,10 +236,11 @@ export async function ensureTide(id, from = dayStart()) {
     let ser; try { ser = await noaa.tideSeries(id, from); } catch (e) { S.thl[id] = hl; throw e; } // the high and low tides still show, as at NOAA's smaller tide stations, which have no 6-minute series
     const r = await noaa.tidePair(id, from, hl, ser); // the two replies are held against each other
     S.thl[id] = r.hilo; S.tser[id] = noaa.mergeSeries(S.tser[id], r.series);
-    S.dload[k] = 'ok'; delete S.tfail[k]; ok('noaa');
-  } catch (e) { // asked again every minute while that day is shown
-    if (S.dload[k] !== 'ok') S.dload[k] = 'error'; S.tfail[k] = true; fail('noaa'); pending.delete(k);
-    retryLater(k, () => { if (from === dayStart() && nearestTide(loc())?.s.id === id) ensureTide(id, from); });
+    S.dload[k] = 'ok'; delete S.missed[k]; tries.delete(k); ok('noaa');
+  } catch (e) { // asked again after 8 seconds, as a current station is; only then is it missing, and asked for every minute while that day is shown
+    const n = tries.get(k) || 0; tries.set(k, n + 1); pending.delete(k);
+    if (n > 0) { if (S.dload[k] !== 'ok') S.dload[k] = 'error'; S.missed[k] = why(e); fail('noaa'); }
+    retryLater(k, () => { if (from === dayStart() && nearestTide(loc())?.s.id === id) ensureTide(id, from); }, n > 0 ? 60e3 : 8e3);
   }
   emit();
 }
@@ -261,16 +275,15 @@ export const wxOldSince = (p) => { const k = p.lat.toFixed(3) + ',' + p.lon.toFi
 export const wxGone = (p) => !wxFor(p) && !!S.wxfail[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || null;
 
-/** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values.
- *  The harbor entrance (Outside the harbor) stays on the NWS grid. */
-export async function ensureWaves(p, model = true) {
+/** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values. */
+export async function ensureWaves(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   if ((k in S.waves && Date.now() - (S.wavesAt[k] || 0) < FRESH) || pending.has('v' + k)) return; pending.add('v' + k);
   let om = null, lost = null;
-  if (model) { try { om = await openMeteoWaves(p); } catch (e) { lost = 'model'; } }
+  try { om = await openMeteoWaves(p); } catch (e) { lost = 'model'; }
   try {
     const w = om || (await waveGrid(p)); if (!w && lost) throw new Error(lost); // "no forecast" is said only once every source has answered
-    S.waveWhy[k] = w ? null : model ? await whyNone(p) : 'none'; S.waves[k] = w; S.wavesAt[k] = Date.now();
+    S.waveWhy[k] = w ? null : await whyNone(p); S.waves[k] = w; S.wavesAt[k] = Date.now();
   } catch (e) { if (!S.waves[k]) { S.waves[k] = null; S.waveWhy[k] = e.message === 'model' ? 'model' : 'failed'; } S.wavesAt[k] = Date.now() - FRESH + 5 * 60e3; } // keep what is shown; retry in 5 minutes
   pending.delete('v' + k);
   emit();
@@ -278,7 +291,7 @@ export async function ensureWaves(p, model = true) {
 /** Why a place shows no waves: 'none', 'far', 'other' (data/waves.js), 'failed' when NWS didn't answer, or 'model' when the wave model didn't. */
 export const whyNoWaves = (p) => S.waveWhy[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 /** Asked for again on a tap. */
-export function retryWaves(p, model = true) { S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; return ensureWaves(p, model); }
+export function retryWaves(p) { S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; return ensureWaves(p); }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 
 /** The marine forecast at a place is that of the NWS marine zone nearest over its water, up to 5 miles (statute, as for the notices on the same screen):
@@ -305,8 +318,6 @@ export const zoneAway = (z) => (z && z.dist > IN_ZONE_NM ? miles(z.dist) : null)
 export const marineHere = (p) => { const m = marineFor(p); return m && zoneAway(m.zone) !== null ? { zone: null } : m; };
 /** Why a place has no marine forecast: 'far', or 'none' for water that leads to no zone. */
 export const whyNoMarine = (p) => (onWater(p) ? 'far' : 'none');
-/** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
-export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
 let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
@@ -574,9 +585,9 @@ export function refreshAll() {
   refreshPlace(); loadNear();
   emit();
 }
-/** Forecasts for the place in view that age: weather, waves (here and at the harbor entrance) and the NWS harbor
+/** Forecasts for the place in view that age: weather, waves and the NWS harbor
  *  forecast. Each loader fetches again only when its data is older than FRESH and keeps what is shown meanwhile. */
-function refreshPlace() { const p = loc(); if (asking()) { ensureWaves(HARBOR_ENTRANCE, false); return; } ensureWx(p); ensureWaves(p); ensureWaves(HARBOR_ENTRANCE, false); ensureMarine(p); }
+function refreshPlace() { const p = loc(); if (asking()) return; ensureWx(p); ensureWaves(p); ensureMarine(p); }
 // Stale data (feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
 // FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
 // on screen until the new data arrives; each source keeps its own "updated" time.
