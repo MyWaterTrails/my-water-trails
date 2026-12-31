@@ -12,11 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_look.py chart 0/4'}
-          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_look.py chart 1/4'}
-          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_look.py chart 2/4'}
-          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_look.py chart 3/4'}
-          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_look.py standard 0/3'}
+          - {ref: d2e5363f9c5f4c2308457574bfb9367358711b8c, run: 'python -u ../look/tests/edge_pic.py'}
+          - {ref: efd4bfa883b023b6cde5b7ab78fc4f4fe4c87011, run: 'python -u ../look/tests/edge_pic.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
