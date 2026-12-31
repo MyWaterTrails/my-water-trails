@@ -19,3 +19,10 @@ export function keepUp(p, now) {
 }
 /** True when a time is still to come, to the slider's step. */
 export const toCome = (t, now) => t != null && t >= firstStep(now);
+/** Where today's List of current and tide events ends: with the day, or later when the second next current event or the second next tide falls on
+ *  tomorrow. One end for both, so no Slack, Max, High or Low between two rows is ever left out (owner, Dec 31; the next two of each, Dec 28).
+ *  `lists` are NOAA's events for the place, each {t}; one that is missing counts for nothing. */
+export function listEnd(now, tomorrow, ...lists) {
+  const second = (all) => { const up = (all || []).map((e) => e.t).filter((t) => t > now).sort((a, b) => a - b); return up.length ? up[Math.min(1, up.length - 1)] : 0; };
+  return Math.max(tomorrow, ...lists.map((l) => second(l) + 1)); // up to, not including
+}

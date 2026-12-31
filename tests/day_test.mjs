@@ -1,6 +1,6 @@
 // The picked date and time while the clock moves on: past midnight, days later, and across the days the clocks change. No network, no browser.
 import assert from 'node:assert/strict';
-import { keepUp, toCome, STEP } from '../src/day.js';
+import { keepUp, toCome, listEnd, STEP } from '../src/day.js';
 import { localMidnight, dateLabel, timeLabel, HOUR } from '../src/util.js';
 import { registerHooks } from 'node:module';
 import { mock } from 'node:test';
@@ -59,4 +59,13 @@ set({ day: 3, t: null }); mock.timers.setTime(at('2027-01-01T14:00:00Z')); heard
 is('back from the background two days later: the picked date, now tomorrow', [screen()[0], S.day], ['Sat, Jan 2', 1]);
 mock.timers.setTime(at('2027-01-04T14:00:00Z')); heard.visibilitychange.forEach((f) => f());
 is('back after the picked date: Now', [S.day, S.t, screen()[0]], [0, null, 'Mon, Jan 4']);
+// where today's List ends: one end for currents and tides, so nothing between two rows is left out (owner, Dec 31)
+const DEC31 = localMidnight(at('2026-12-31T17:00:00Z')), NOW = at('2026-12-30T21:40:00Z'), ev = (...l) => l.map((t) => ({ t: at(t) }));
+const ends = (...l) => { const e = listEnd(NOW, DEC31, ...l); return e === DEC31 ? 'midnight' : new Date(e - 1).toISOString().slice(0, 16); };
+const cur = ev('2026-12-30T20:13:00Z', '2026-12-30T23:38:00Z', '2026-12-31T02:40:00Z', '2026-12-31T06:18:00Z'), tide = ev('2026-12-30T18:43:00Z', '2026-12-31T00:59:00Z', '2026-12-31T07:25:00Z', '2026-12-31T13:34:00Z');
+is('the List ends at the later of the second next current event and the second next tide', ends(cur, tide), '2026-12-31T07:25');
+is('whichever of the two comes first in the call, and in any order', ends([...tide].reverse(), cur), '2026-12-31T07:25');
+is('with today enough for both, at midnight', ends(cur), 'midnight');
+is('one next event loaded: at that one, when it falls on tomorrow', ends(cur, tide.slice(0, 3).filter((e) => e.t > DEC31)), '2026-12-31T07:25');
+is('nothing loaded, or a reply missing', [ends(), ends(undefined, null, []), ends(null, tide)], ['midnight', 'midnight', '2026-12-31T07:25']);
 console.log(`${n} checks passed (phone zone ${Intl.DateTimeFormat().resolvedOptions().timeZone})`);
