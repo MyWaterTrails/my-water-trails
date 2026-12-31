@@ -1,17 +1,18 @@
 // Nautical Chart (MWT-039, owner approved Dec 24; brought into the app Dec 26, MWT-061): NOAA ENC vector chart
-// (45 NYC harbor-scale cells, PMTiles on Cloudflare R2) drawn over a muted street map, exactly as on the approved
+// (75 harbor-scale cells: New York Harbor, the Hudson to Newburgh and Beacon, Long Island Sound to Stamford, in one PMTiles file) drawn over a muted street map, exactly as on the approved
 // comparison page (water-trail-explorer prototype/basemap-compare b802b7a). Beyond the chart cells the muted street
 // map continues (owner, Dec 26). The layers are built the first time Nautical Chart is chosen, then shown or hidden.
 // The Standard map stays loaded underneath, so water checks and arrow placement keep using its water geometry.
 import { noDepthSource, stripesAfterChart, drawStripes } from './nodepth.js';
-export const CHART_URL = 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles';
+// Test address: chart v10 waits on the branch change/hudson-chart-file. Before a merge it goes to the tiles bucket beside v8, and this line changes.
+export const CHART_URL = 'https://raw.githubusercontent.com/MyWaterTrails/my-water-trails/1337ec4fa8b82c007e214c87480240a805ba47f6/mwt-enc-nyc-hudson-sound-v10.pmtiles';
 const LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
 let ids = [], built = null, stripes = [];
 // Street map water names that NOAA's chart does not name (checked against the NYC harbor charts, Dec 2026).
 // Water name tiers (from the size of each named NOAA area, with hand corrections). Tiers set size and placement priority only.
 // 0 = large bay (19 px, zoom 11 to 14.5); 1 = river or strait (19 px); 2 to 4 = channels, flats and local names (16 px, as before tiers).
 // 9 = administrative or project title (anchorage areas, traffic schemes, dredging projects): not shown on the map.
-const NAME_TIER = {"Ambrose Channel": 2, "Anchorage Channel": 2, "Arthur Kill": 1, "Arthur Kill Channel": 2, "Bay Ridge Channel": 2, "Bay Ridge Flats": 3, "Beach Channel": 3, "Belford Harbor and Compton Creek Channel": 9, "Buttermilk Channel": 2, "City Island Harbor": 3, "East Bank": 3, "East River": 1, "East River Channel": 2, "East River Channel - Reach J": 9, "East River Channel - Reach K": 9, "East Rockaway Inlet": 3, "Eastchester Bay": 2, "False Hook": 2, "False Hook Channel": 3, "Flushing  Bay": 2, "Flushing Bay": 3, "Flushing Bay, Cape Ruth": 9, "Flushing Bay, College Point South": 9, "Flushing Bay, Southeast Area": 9, "Flushing Bay, Southwest Area": 9, "Flushing Bay, West Area": 9, "Flynns Knoll": 3, "Grass Hassock Channel": 3, "Grassy Bay": 3, "Gravesend Bay": 3, "Great Kills Harbor": 2, "Hackensack River": 2, "Hackensack River Channel": 3, "Harlem River": 1, "Hell Gate": 2, "Hudson River": 1, "Hudson River Channel": 2, "Island Channel": 3, "Jamaica Bay": 0, "Keyport Harbor": 3, "Kill Van Kull": 1, "Kill Van Kull Channel": 2, "Larchmont Harbor": 3, "Little Neck Bay": 2, "Long Island Sound": 0, "Long Island Sound Marine Inspection and Captain of the Port Zone": 9, "Lower Bay": 0, "Lower Bay , Raritan Bay Channel and Arthur Kill Channel": 9, "Lower Bay - Ambrose Channel": 9, "Lower Bay Channel": 2, "Lower Bay, Raritan Bay Channel": 9, "Lower Bay, Raritan Bay Channel and Arthur Kill Channel": 9, "Main Ship Channel": 2, "Manhasset Bay": 2, "Manhattan, Fort Washington Point Anchorage Are": 9, "Navy Terminal Channel": 2, "New Jersey Pierhead Channel": 3, "Newark Bay": 0, "Newark Bay Channel": 2, "North Atlantic Ocean": 0, "North Channel": 2, "Off New York Traffic Separation Scheme": 9, "Old Orchard Shoal": 2, "Passaic River": 3, "Pierhead Channel": 3, "Port Elizabeth Branch Reach Channel": 3, "Port Jersey Channel": 3, "Port Newark Channel": 3, "Pumpkin Patch Channel": 3, "Raritan Bay": 0, "Raritan River": 3, "Raritan River Channel": 3, "Red Hook Channel": 3, "Rockaway Inlet": 2, "Rockaway Inlet/Jamaica Bay Federal Navigation Channel": 9, "Romer Shoal": 2, "Round Shoal": 3, "Sandy Hook Bay": 0, "Sandy Hook Channel": 2, "Sandy Hook and Raritan Bay Channels": 9, "South Brother Island Channel": 3, "Swash Channel": 3, "The Narrows": 1, "West Bank": 3};
+const NAME_TIER = {"Ambrose Channel": 2, "Anchorage Channel": 2, "Arthur Kill": 1, "Arthur Kill Channel": 2, "Bay Ridge Channel": 2, "Bay Ridge Flats": 3, "Beach Channel": 3, "Belford Harbor and Compton Creek Channel": 9, "Buttermilk Channel": 2, "Captain Harbor": 2, "City Island Harbor": 3, "Cold Spring Harbor": 2, "Cos Cob Harbor": 3, "East Bank": 3, "East River": 1, "East River Channel": 2, "East River Channel - Reach J": 9, "East River Channel - Reach K": 9, "East Rockaway Inlet": 3, "Eastchester Bay": 2, "False Hook": 2, "False Hook Channel": 3, "Flushing  Bay": 2, "Flushing Bay": 3, "Flushing Bay, Cape Ruth": 9, "Flushing Bay, College Point South": 9, "Flushing Bay, Southeast Area": 9, "Flushing Bay, Southwest Area": 9, "Flushing Bay, West Area": 9, "Flynns Knoll": 3, "Grass Hassock Channel": 3, "Grassy Bay": 3, "Gravesend Bay": 3, "Great Kills Harbor": 2, "Greenwich Cove": 3, "Greenwich Harbor": 3, "Hackensack River": 2, "Hackensack River Channel": 3, "Harlem River": 1, "Hastings-on-Hudson": 9, "Haverstraw Bay": 0, "Hell Gate": 2, "Hempstead Harbor": 2, "Hudson River": 1, "Hudson River Channel": 2, "Huntington Bay": 2, "Island Channel": 3, "Jamaica Bay": 0, "Keyport Harbor": 3, "Kill Van Kull": 1, "Kill Van Kull Channel": 2, "Larchmont Harbor": 3, "Little Neck Bay": 2, "Lloyd Harbor": 3, "Long Island Sound": 0, "Long Island Sound Marine Inspection and Captain of the Port Zone": 9, "Lower Bay": 0, "Lower Bay , Raritan Bay Channel and Arthur Kill Channel": 9, "Lower Bay - Ambrose Channel": 9, "Lower Bay Channel": 2, "Lower Bay, Raritan Bay Channel": 9, "Lower Bay, Raritan Bay Channel and Arthur Kill Channel": 9, "Main Ship Channel": 2, "Mamaroneck Harbor": 3, "Manhasset Bay": 2, "Manhattan, Fort Washington Point Anchorage Are": 9, "Mianus River": 3, "Mill Neck Creek": 3, "Milton Harbor": 3, "Navy Terminal Channel": 2, "New Jersey Pierhead Channel": 3, "Newark Bay": 0, "Newark Bay Channel": 2, "North Atlantic Ocean": 0, "North Channel": 2, "Off New York Traffic Separation Scheme": 9, "Old Orchard Shoal": 2, "Oyster Bay": 2, "Oyster Bay Harbor": 2, "Oyster Bay Harbor Anchorae Area": 9, "Passaic River": 3, "Pierhead Channel": 3, "Port Chester Harbor": 3, "Port Elizabeth Branch Reach Channel": 3, "Port Jersey Channel": 3, "Port Newark Channel": 3, "Pumpkin Patch Channel": 3, "Raritan Bay": 0, "Raritan River": 3, "Raritan River Channel": 3, "Red Hook Channel": 3, "Rockaway Inlet": 2, "Rockaway Inlet/Jamaica Bay Federal Navigation Channel": 9, "Romer Shoal": 2, "Round Shoal": 3, "Sandy Hook Bay": 0, "Sandy Hook Channel": 2, "Sandy Hook and Raritan Bay Channels": 9, "Sheffield Island Harbor": 3, "South Brother Island Channel": 3, "Stamford Harbor": 2, "Stamford Harbor Anchorage": 9, "Swash Channel": 3, "Tappan Zee": 0, "The Narrows": 1, "West Bank": 3, "Westcott Cove": 3, "Yonkers, Greystone Station": 9, "Yonkers, JFK Marina": 9, "Yonkers, North Glenwood": 9};
 // Names NOAA's harbor-scale cells do not carry as an area name. "Upper Bay" follows NOAA's own usage (chart 12327, Upper Bay anchorages).
 const MWT_NAMES = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Upper Bay', tier: 0 }, geometry: { type: 'Point', coordinates: [-74.0450, 40.6600] } } ] };
 const OSM_WATER_NAMES = ["Barretto Cove", "Bashes Creek", "Bellmans Creek", "Betts Creek", "Black Bank Creek", "Bound Creek", "Bridge Creek", "Cornell Creek", "Deep Creek", "Doctor Creek", "East Creek", "Eleventh Street Basin", "Elizabeth River", "Goose Creek", "Goose Hill Channel", "Gowanus Canal", "Hammond Cove", "Hammond Creek", "Harlem River Ship Canal", "Harsimus Cove", "Hawtree Creek", "Head of Bay", "Kingsland Creek", "Little Basin", "Luyster Creek", "Marshes Creek", "Mitchell's Creek", "Mitchells Creek", "Monroe Inlet", "Moonachie Creek", "Morses Creek", "Neck Creek", "North Cove", "Old Place Creek", "Palmer Inlet", "Paunpeck Creek", "Pelham Bay", "Pierson's Creek", "Piles Creek", "Port Elizabeth Branch Reach", "Port Newark Inshore Reach East", "Pugsley's Creek", "Ralph\u2019s Creek", "Rum Creek", "Saw Mill Creek", "Sawmill Creek", "Secaucus Creek", "Seventh Street Basin", "Simonsons Creek", "Sixth Street Basin", "Sleight Creek", "Smiths Creek", "Spring Creek", "Spuyten Duyvil Creek", "The Lagoon", "Third River", "Wagner Cove", "West Creek"];
@@ -193,6 +194,20 @@ function pmtChart(m, before, top) {
 /* ENC vector test: query NOAA ENC Direct (harbor scale band) for the visible area and draw it with MapLibre.
    This measures clarity, not production speed: a real build would pre-cut these features into PMTiles. */
 
+/** The chart brings its own copy of the street map in quiet colors, so the Standard one underneath was drawn a second time and never seen.
+ *  While the chart shows, its layers are put away, but not the water and the ground beside it: arrow placement looks those up. */
+const ASKED = (l) => l.type !== 'symbol' && (/^(water|waterway|building|aeroway|landcover)$/.test(l['source-layer'] || '') || (l['source-layer'] === 'transportation' && l.type === 'fill'));
+let away = [];
+function streetOnce(m, chart) {
+  if (!chart) { for (const id of away) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible'); away = []; return; }
+  if (away.length) return;
+  for (const l of m.getStyle().layers) {
+    if (l.id.startsWith('hc-')) break; // the chart's own copy starts here
+    if (l.id.startsWith('base-') || ASKED(l) || (l.layout || {}).visibility === 'none') continue;
+    m.setLayoutProperty(l.id, 'visibility', 'none'); away.push(l.id);
+  }
+}
+
 /** Build the chart layers once (below the app's own overlays, which start at `top`), then show or hide them. The chart's plain land color
  *  covers the map underneath only once the chart's shapes in view are ready, so nothing blank comes in between; `covered` is called then. */
 let wanted = false;
@@ -214,11 +229,11 @@ export async function showChart(m, on, top, covered) {
     ids = []; stripes = []; built = null; throw e; });
   if (built) await built;
   const land = ids.filter((id) => m.getLayer(id)?.type === 'background'), show = (list, yes) => { for (const id of list) if (m.getLayer(id) && m.getLayoutProperty(id, 'visibility') !== (yes ? 'visible' : 'none')) m.setLayoutProperty(id, 'visibility', yes ? 'visible' : 'none'); };
-  show(ids.filter((id) => !land.includes(id)), wanted); if (!wanted) { show(land, false); return ids.length; }
+  show(ids.filter((id) => !land.includes(id)), wanted); if (!wanted) { show(land, false); streetOnce(m, false); return ids.length; }
   const t0 = Date.now(), cover = () => {
     if (!wanted) return; let here = true; try { here = m.isSourceLoaded('openmaptiles') && m.isSourceLoaded('hc-pmt'); } catch (e) {}
     if ((!here || Date.now() - t0 < 150) && Date.now() - t0 < 6000) { setTimeout(cover, 60); return; }
-    show(land, true); covered && covered();
+    show(land, true); streetOnce(m, true); covered && covered();
   };
   cover(); return ids.length;
 }
