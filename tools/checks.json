@@ -1,9 +1,10 @@
 [
-"look:python $CHART/tools/editions.py",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 0 6 1200 > tests/out/keep/grid0.txt; grep -c '^G' tests/out/keep/grid0.txt; tail -c 300 tests/out/keep/grid0.txt",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 1 6 1200 > tests/out/keep/grid1.txt; grep -c '^G' tests/out/keep/grid1.txt; tail -c 300 tests/out/keep/grid1.txt",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 2 6 1200 > tests/out/keep/grid2.txt; grep -c '^G' tests/out/keep/grid2.txt; tail -c 300 tests/out/keep/grid2.txt",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 3 6 1200 > tests/out/keep/grid3.txt; grep -c '^G' tests/out/keep/grid3.txt; tail -c 300 tests/out/keep/grid3.txt",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 4 6 1200 > tests/out/keep/grid4.txt; grep -c '^G' tests/out/keep/grid4.txt; tail -c 300 tests/out/keep/grid4.txt",
-"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 5 6 1200 > tests/out/keep/grid5.txt; grep -c '^G' tests/out/keep/grid5.txt; tail -c 300 tests/out/keep/grid5.txt"
+"look:node tests/marine_zones.mjs && mkdir -p tests/out/keep && cp src/data/marineZones.js tests/out/keep/marineZones.js",
+"look:git fetch -q --depth 1 origin import/app && git show FETCH_HEAD:index.html > before.html; python -u $CHART/tools/views.py now=before.html built=index.html",
+"look:python -u $CHART/tools/upriver.py index.html",
+"look:python -u $CHART/tools/satcheck.py gaps built=index.html",
+"python -u tests/hudson.py arrows",
+"python -u tests/hudson.py arrows sound",
+"look:python -u $CHART/tools/soundings.py; python -u $CHART/tools/soundings.py sound",
+"look:python -u $CHART/tools/depths.py; python -u $CHART/tools/depths.py sound"
 ]
