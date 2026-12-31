@@ -1,1 +1,1 @@
-["look:bash $CHART/tools/flicks.sh # 1","look:bash $CHART/tools/flicks.sh # 2","look:bash $CHART/tools/flicks.sh # 3"]
+["look:python -u $CHART/tools/phonelink.py https://raw.githack.com/MyWaterTrails/my-water-trails/88d4cb17a041711126cddeaf80919a5749a5559d/index.html"]
