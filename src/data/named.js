@@ -27,7 +27,8 @@ export function namedPlace(text) {
 }
 
 const EVENTS = [[/\bpaddle ?board/i, 'Paddleboard event'], [/\bswim (?:event|race)|swimmers will/i, 'Swim event'], [/filming event/i, 'Filming'], [/gathering of (?:approximately \d+ )?vessels/i, 'Gathering of vessels'],
-  [/live fire|gunnery/i, 'Live fire exercise'], [/right whale/i, 'Right whale slow zone']];
+  [/live fire|gunnery/i, 'Live fire exercise'], [/right whale/i, 'Right whale slow zone'],
+  [/\bre-?enactment/i, 'Reenactment'], [/firework/i, 'Fireworks'], [/\bregatta\b/i, 'Regatta'], [/\bdrone (?:display|disply|show|light show)/i, 'Drone display']];
 /** What a notice of no other kind is about, in plain words, or null. */
 export const eventName = (text) => (EVENTS.find(([re]) => re.test(text)) || [])[1] || null;
 /** What a zone is for: only when the notice says it, and says only one thing. */
@@ -37,3 +38,12 @@ export function zoneFor(text) {
 }
 /** The size of the zone is measured from the shore, not from a point on the water. */
 export const fromShore = (text) => /radius from the shoreline/i.test(text);
+/** A route in the notice's own words, "Glen Island Boat Ramp to Orchard Beach", or null. Both ends must read as places, by the rule above, or be a numbered street. */
+const END = '(?:(?:the|a) )?(?:barge near )?([A-Za-z0-9][A-Za-z0-9\'’ -]{4,48}?)', STREET = /^\d{1,3}(?:st|nd|rd|th) street$/i;
+export function routeOf(text) {
+  const t = String(text || '').replace(/\s+/g, ' '), found = [...t.matchAll(new RegExp(`\\bfrom ${END}(?: in [A-Za-z ,]{2,24}?)?(?: to |(?:,? (?:then|and))? (?:proceeds?|continues?) (?:[^.;:]{0,70}? )?to )${END}(?=[.,;]| in | then | and | where |$)`, 'gi'))];
+  if (found.length !== 1) return null;
+  const ends = found[0].slice(1, 3).map((x) => x.trim().split(' '));
+  if (!ends.every((w) => STREET.test(w.join(' ')) || (w.length <= 6 && w.every((x) => /^[A-Za-z][A-Za-z'’-]*$/.test(x)) && !w.some((x) => NOT_PLACE.test(x)) && (PLACE.test(w.join(' ')) || /\b(?:ramp|lighthouse)\b/i.test(w.join(' ')))))) return null;
+  return ends.map((w) => w.map(cap).join(' ')).join(' to ');
+}

@@ -24,7 +24,7 @@ export function reasons(n, o) {
   if (n.left_out) r.push('Its words may hold a name or a contact detail, so they were left out here. Read the original.');
   if (o.unread) r.push('The card can\'t say what changed.');
   if ((n.checks || []).includes('position_not_at_place')) r.push('Its printed position is far from the place it names.');
-  else if (!o.sure) r.push('The app can\'t tell exactly where it is.');
+  else if (!o.sure && !o.route) r.push('The app can\'t tell exactly where it is.');
   if (!o.sureTime) r.push('The hours could not be read.');
   if (o.rule && !RULES_READ[o.id]) r.push('New federal rule. Read it in full for an exception for paddlers.');
   return r;
