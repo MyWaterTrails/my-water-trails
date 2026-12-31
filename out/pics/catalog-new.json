@@ -1,0 +1,8902 @@
+[
+{
+"name": "US4CT1AA",
+"lname": "North Shore of Long Island Sound, Norwalk Harbor to Southport Harbor",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AA.zip",
+"zipfile_datetime": "20261231_004655",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:55Z",
+"zipfile_size": "81303",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-03-25",
+"isdt": "2026-03-25",
+"box": [
+-73.5,
+41.1,
+-73.2,
+41.4
+]
+},
+{
+"name": "US4CT1AB",
+"lname": "Connecticut",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AB.zip",
+"zipfile_datetime": "20261231_004655",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:55Z",
+"zipfile_size": "200417",
+"edtn": "1",
+"updn": "7",
+"uadt": "2024-08-08",
+"isdt": "2026-12-17",
+"box": [
+-73.2,
+41.1,
+-72.9,
+41.4
+]
+},
+{
+"name": "US4CT1AC",
+"lname": "Connecticut",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AC.zip",
+"zipfile_datetime": "20261231_004654",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:54Z",
+"zipfile_size": "293896",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-08-08",
+"isdt": "2026-04-17",
+"box": [
+-72.9,
+41.1,
+-72.6,
+41.4
+]
+},
+{
+"name": "US4CT1AD",
+"lname": "Connecticut",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AD.zip",
+"zipfile_datetime": "20261231_004654",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:54Z",
+"zipfile_size": "345927",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-10-24",
+"isdt": "2026-03-11",
+"box": [
+-72.6,
+41.1,
+-72.3,
+41.4
+]
+},
+{
+"name": "US4CT1AE",
+"lname": "Connecticut",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AE.zip",
+"zipfile_datetime": "20261231_004653",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:53Z",
+"zipfile_size": "389667",
+"edtn": "1",
+"updn": "10",
+"uadt": "2024-10-24",
+"isdt": "2026-10-30",
+"box": [
+-72.3,
+41.1,
+-72.0,
+41.4
+]
+},
+{
+"name": "US4CT1AF",
+"lname": "Connecticut",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1AF.zip",
+"zipfile_datetime": "20261231_004653",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:53Z",
+"zipfile_size": "237293",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-10-24",
+"isdt": "2024-10-24",
+"box": [
+-72.0,
+41.1,
+-71.7,
+41.4
+]
+},
+{
+"name": "US4CT1BC",
+"lname": "Connecticut",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1BC.zip",
+"zipfile_datetime": "20261231_004653",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:53Z",
+"zipfile_size": "25768",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-12-03",
+"isdt": "2024-12-03",
+"box": [
+-72.9,
+41.4,
+-72.6,
+41.7
+]
+},
+{
+"name": "US4CT1BD",
+"lname": "Connecticut",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1BD.zip",
+"zipfile_datetime": "20261231_004653",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:53Z",
+"zipfile_size": "38651",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-12-03",
+"isdt": "2024-12-03",
+"box": [
+-72.6,
+41.4,
+-72.3,
+41.7
+]
+},
+{
+"name": "US4CT1BE",
+"lname": "Connecticut",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1BE.zip",
+"zipfile_datetime": "20261231_004652",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:52Z",
+"zipfile_size": "45443",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-12-03",
+"isdt": "2024-12-03",
+"box": [
+-72.3,
+41.4,
+-72.0,
+41.7
+]
+},
+{
+"name": "US4CT1CC",
+"lname": "Connecticut",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4CT1CC.zip",
+"zipfile_datetime": "20261231_004652",
+"zipfile_datetime_iso8601": "2026-12-31T05:46:52Z",
+"zipfile_size": "22684",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-12-03",
+"isdt": "2024-12-03",
+"box": [
+-72.9,
+41.7,
+-72.6,
+42.0
+]
+},
+{
+"name": "US4NJ1DE",
+"lname": "North Atlantic Ocean - Barnegat Bay",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1DE.zip",
+"zipfile_datetime": "20261231_004411",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:11Z",
+"zipfile_size": "202498",
+"edtn": "1",
+"updn": "0",
+"uadt": "2025-06-17",
+"isdt": "2025-06-17",
+"box": [
+-74.4,
+39.6,
+-74.1,
+39.9
+]
+},
+{
+"name": "US4NJ1DF",
+"lname": "Approaches to Barnegat Inlet and New York Harbor",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1DF.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "68439",
+"edtn": "1",
+"updn": "2",
+"uadt": "2025-06-17",
+"isdt": "2026-11-02",
+"box": [
+-74.1,
+39.6,
+-73.8,
+39.9
+]
+},
+{
+"name": "US4NJ1DG",
+"lname": "Approaches to New York Harbor",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1DG.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "39538",
+"edtn": "1",
+"updn": "0",
+"uadt": "2025-06-17",
+"isdt": "2025-06-17",
+"box": [
+-73.8,
+39.6,
+-73.5,
+39.9
+]
+},
+{
+"name": "US4NJ1EE",
+"lname": "Barnegat Bay",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1EE.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "56175",
+"edtn": "1",
+"updn": "0",
+"uadt": "2025-06-17",
+"isdt": "2025-06-17",
+"box": [
+-74.4,
+39.9,
+-74.1,
+40.2
+]
+},
+{
+"name": "US4NJ1EF",
+"lname": "Approaches to Manasquan Inlet and New York Harbor",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1EF.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "172746",
+"edtn": "1",
+"updn": "0",
+"uadt": "2025-06-17",
+"isdt": "2025-06-17",
+"box": [
+-74.1,
+39.9,
+-73.8,
+40.2
+]
+},
+{
+"name": "US4NJ1EG",
+"lname": "Appraoches to New York Harbor",
+"cscale": "90000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1EG.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "56282",
+"edtn": "1",
+"updn": "0",
+"uadt": "2025-06-17",
+"isdt": "2025-06-17",
+"box": [
+-73.8,
+39.9,
+-73.5,
+40.2
+]
+},
+{
+"name": "US4NJ1FE",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FE.zip",
+"zipfile_datetime": "20261231_004410",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:10Z",
+"zipfile_size": "219104",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-05-15",
+"isdt": "2026-05-15",
+"box": [
+-74.4,
+40.2,
+-74.1,
+40.5
+]
+},
+{
+"name": "US4NJ1FF",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FF.zip",
+"zipfile_datetime": "20261231_004409",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:09Z",
+"zipfile_size": "410794",
+"edtn": "2",
+"updn": "7",
+"uadt": "2025-06-04",
+"isdt": "2026-10-22",
+"box": [
+-74.1,
+40.2,
+-73.8,
+40.5
+]
+},
+{
+"name": "US4NJ1FG",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FG.zip",
+"zipfile_datetime": "20261231_004409",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:09Z",
+"zipfile_size": "81976",
+"edtn": "2",
+"updn": "11",
+"uadt": "2024-07-18",
+"isdt": "2026-01-23",
+"box": [
+-73.8,
+40.2,
+-73.5,
+40.5
+]
+},
+{
+"name": "US4NJ1FH",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FH.zip",
+"zipfile_datetime": "20261231_004409",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:09Z",
+"zipfile_size": "89087",
+"edtn": "2",
+"updn": "17",
+"uadt": "2024-07-18",
+"isdt": "2026-08-12",
+"box": [
+-73.5,
+40.2,
+-73.2,
+40.5
+]
+},
+{
+"name": "US4NJ1FI",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FI.zip",
+"zipfile_datetime": "20261231_004408",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:08Z",
+"zipfile_size": "29748",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-10-21",
+"isdt": "2026-12-17",
+"box": [
+-73.2,
+40.2,
+-72.9,
+40.5
+]
+},
+{
+"name": "US4NJ1FJ",
+"lname": "New Jersey",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NJ1FJ.zip",
+"zipfile_datetime": "20261231_004408",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:08Z",
+"zipfile_size": "15626",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-10-21",
+"isdt": "2024-10-21",
+"box": [
+-72.9,
+40.2,
+-72.6,
+40.5
+]
+},
+{
+"name": "US4NY1AP",
+"lname": "Raritan River to Passaic River",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AP.zip",
+"zipfile_datetime": "20261231_004407",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:07Z",
+"zipfile_size": "507479",
+"edtn": "6",
+"updn": "6",
+"uadt": "2026-05-15",
+"isdt": "2026-12-18",
+"box": [
+-74.4,
+40.5,
+-74.1,
+40.8
+]
+},
+{
+"name": "US4NY1AQ",
+"lname": "New York Lower Bay to Hudson River",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AQ.zip",
+"zipfile_datetime": "20261231_004406",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:06Z",
+"zipfile_size": "1049093",
+"edtn": "13",
+"updn": "0",
+"uadt": "2026-10-22",
+"isdt": "2026-10-22",
+"box": [
+-74.1,
+40.5,
+-73.8,
+40.8
+]
+},
+{
+"name": "US4NY1AR",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AR.zip",
+"zipfile_datetime": "20261231_004406",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:06Z",
+"zipfile_size": "212767",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-29",
+"isdt": "2025-09-29",
+"box": [
+-73.8,
+40.5,
+-73.5,
+40.8
+]
+},
+{
+"name": "US4NY1AS",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AS.zip",
+"zipfile_datetime": "20261231_004406",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:06Z",
+"zipfile_size": "177861",
+"edtn": "2",
+"updn": "2",
+"uadt": "2026-04-10",
+"isdt": "2026-08-28",
+"box": [
+-73.5,
+40.5,
+-73.2,
+40.8
+]
+},
+{
+"name": "US4NY1AT",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AT.zip",
+"zipfile_datetime": "20261231_004406",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:06Z",
+"zipfile_size": "65941",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-07-19",
+"isdt": "2024-07-19",
+"box": [
+-73.2,
+40.5,
+-72.9,
+40.8
+]
+},
+{
+"name": "US4NY1AU",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AU.zip",
+"zipfile_datetime": "20261231_004406",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:06Z",
+"zipfile_size": "89621",
+"edtn": "1",
+"updn": "4",
+"uadt": "2024-07-19",
+"isdt": "2026-09-25",
+"box": [
+-72.9,
+40.5,
+-72.6,
+40.8
+]
+},
+{
+"name": "US4NY1AV",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AV.zip",
+"zipfile_datetime": "20261231_004405",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:05Z",
+"zipfile_size": "43401",
+"edtn": "2",
+"updn": "1",
+"uadt": "2024-04-25",
+"isdt": "2024-12-17",
+"box": [
+-72.6,
+40.5,
+-72.3,
+40.8
+]
+},
+{
+"name": "US4NY1AW",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1AW.zip",
+"zipfile_datetime": "20261231_004405",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:05Z",
+"zipfile_size": "33468",
+"edtn": "2",
+"updn": "1",
+"uadt": "2024-04-25",
+"isdt": "2024-12-17",
+"box": [
+-72.3,
+40.5,
+-72.0,
+40.8
+]
+},
+{
+"name": "US4NY1BP",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BP.zip",
+"zipfile_datetime": "20261231_004405",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:05Z",
+"zipfile_size": "33408",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-08-23",
+"isdt": "2026-07-17",
+"box": [
+-74.4,
+40.8,
+-74.1,
+41.1
+]
+},
+{
+"name": "US4NY1BQ",
+"lname": "Hudson and East Rivers",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BQ.zip",
+"zipfile_datetime": "20261231_004405",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:05Z",
+"zipfile_size": "530328",
+"edtn": "3",
+"updn": "3",
+"uadt": "2026-07-29",
+"isdt": "2026-09-10",
+"box": [
+-74.1,
+40.8,
+-73.8,
+41.1
+]
+},
+{
+"name": "US4NY1BR",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BR.zip",
+"zipfile_datetime": "20261231_004405",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:05Z",
+"zipfile_size": "315796",
+"edtn": "1",
+"updn": "15",
+"uadt": "2024-04-18",
+"isdt": "2026-08-07",
+"box": [
+-73.8,
+40.8,
+-73.5,
+41.1
+]
+},
+{
+"name": "US4NY1BS",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BS.zip",
+"zipfile_datetime": "20261231_004404",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:04Z",
+"zipfile_size": "226774",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-04-18",
+"isdt": "2026-06-03",
+"box": [
+-73.5,
+40.8,
+-73.2,
+41.1
+]
+},
+{
+"name": "US4NY1BT",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BT.zip",
+"zipfile_datetime": "20261231_004404",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:04Z",
+"zipfile_size": "136800",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-09-25",
+"isdt": "2026-05-13",
+"box": [
+-73.2,
+40.8,
+-72.9,
+41.1
+]
+},
+{
+"name": "US4NY1BU",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BU.zip",
+"zipfile_datetime": "20261231_004404",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:04Z",
+"zipfile_size": "157544",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-09-25",
+"isdt": "2025-06-13",
+"box": [
+-72.9,
+40.8,
+-72.6,
+41.1
+]
+},
+{
+"name": "US4NY1BV",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BV.zip",
+"zipfile_datetime": "20261231_004404",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:04Z",
+"zipfile_size": "473493",
+"edtn": "2",
+"updn": "4",
+"uadt": "2025-12-05",
+"isdt": "2026-12-09",
+"box": [
+-72.6,
+40.8,
+-72.3,
+41.1
+]
+},
+{
+"name": "US4NY1BW",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BW.zip",
+"zipfile_datetime": "20261231_004403",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:03Z",
+"zipfile_size": "179739",
+"edtn": "1",
+"updn": "5",
+"uadt": "2024-09-04",
+"isdt": "2026-10-22",
+"box": [
+-72.3,
+40.8,
+-72.0,
+41.1
+]
+},
+{
+"name": "US4NY1BX",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BX.zip",
+"zipfile_datetime": "20261231_004403",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:03Z",
+"zipfile_size": "102045",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-09-05",
+"isdt": "2026-04-17",
+"box": [
+-72.0,
+40.8,
+-71.7,
+41.1
+]
+},
+{
+"name": "US4NY1BY",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1BY.zip",
+"zipfile_datetime": "20261231_004403",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:03Z",
+"zipfile_size": "42513",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-07-31",
+"isdt": "2024-12-16",
+"box": [
+-71.7,
+40.8,
+-71.4,
+41.1
+]
+},
+{
+"name": "US4NY1CQ",
+"lname": "Hudson River, West Point to Nyack",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1CQ.zip",
+"zipfile_datetime": "20261231_004403",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:03Z",
+"zipfile_size": "304114",
+"edtn": "5",
+"updn": "3",
+"uadt": "2026-03-03",
+"isdt": "2026-09-10",
+"box": [
+-74.1,
+41.1,
+-73.8,
+41.4
+]
+},
+{
+"name": "US4NY1CY",
+"lname": "New York",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1CY.zip",
+"zipfile_datetime": "20261231_004403",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:03Z",
+"zipfile_size": "239415",
+"edtn": "3",
+"updn": "5",
+"uadt": "2024-10-08",
+"isdt": "2026-10-01",
+"box": [
+-71.7,
+41.1,
+-71.4,
+41.4
+]
+},
+{
+"name": "US4NY1DQ",
+"lname": "Hudson River, Poughkeepsie to West Point",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1DQ.zip",
+"zipfile_datetime": "20261231_004402",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:02Z",
+"zipfile_size": "172821",
+"edtn": "5",
+"updn": "2",
+"uadt": "2026-03-03",
+"isdt": "2026-09-10",
+"box": [
+-74.1,
+41.4,
+-73.8,
+41.7
+]
+},
+{
+"name": "US4NY1EQ",
+"lname": "Hudson River, Poughkeepsie to Barrytown",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1EQ.zip",
+"zipfile_datetime": "20261231_004402",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:02Z",
+"zipfile_size": "155991",
+"edtn": "8",
+"updn": "2",
+"uadt": "2026-03-03",
+"isdt": "2026-09-10",
+"box": [
+-74.1,
+41.7,
+-73.8,
+42.0
+]
+},
+{
+"name": "US4NY1FQ",
+"lname": "Hudson River, Barrytown to Hudson",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1FQ.zip",
+"zipfile_datetime": "20261231_004402",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:02Z",
+"zipfile_size": "192700",
+"edtn": "7",
+"updn": "3",
+"uadt": "2026-03-03",
+"isdt": "2026-09-10",
+"box": [
+-74.1,
+42.0,
+-73.8,
+42.3
+]
+},
+{
+"name": "US4NY1FR",
+"lname": "Hudson River, Hudson to Stottville",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1FR.zip",
+"zipfile_datetime": "20261231_004402",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:02Z",
+"zipfile_size": "45387",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-03-03",
+"isdt": "2026-08-28",
+"box": [
+-73.8,
+42.0,
+-73.5,
+42.3
+]
+},
+{
+"name": "US4NY1GQ",
+"lname": "Hudson River, Coxsackie",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1GQ.zip",
+"zipfile_datetime": "20261231_004401",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:01Z",
+"zipfile_size": "8882",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-03-04",
+"isdt": "2026-03-04",
+"box": [
+-74.1,
+42.3,
+-73.8,
+42.6
+]
+},
+{
+"name": "US4NY1GR",
+"lname": "Hudson River, Coxsackie to Albany",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1GR.zip",
+"zipfile_datetime": "20261231_004401",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:01Z",
+"zipfile_size": "166282",
+"edtn": "4",
+"updn": "2",
+"uadt": "2024-03-18",
+"isdt": "2026-11-12",
+"box": [
+-73.8,
+42.3,
+-73.5,
+42.6
+]
+},
+{
+"name": "US4NY1HR",
+"lname": "Hudson River, Albany to Troy",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4NY1HR.zip",
+"zipfile_datetime": "20261231_004401",
+"zipfile_datetime_iso8601": "2026-12-31T05:44:01Z",
+"zipfile_size": "175786",
+"edtn": "4",
+"updn": "1",
+"uadt": "2024-03-15",
+"isdt": "2026-11-12",
+"box": [
+-73.8,
+42.6,
+-73.5,
+42.9
+]
+},
+{
+"name": "US4RI1EA",
+"lname": "Rhode Island",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4RI1EA.zip",
+"zipfile_datetime": "20261231_004335",
+"zipfile_datetime_iso8601": "2026-12-31T05:43:35Z",
+"zipfile_size": "131608",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-05-15",
+"isdt": "2026-05-18",
+"box": [
+-71.7,
+41.4,
+-71.4,
+41.7
+]
+},
+{
+"name": "US4RI1FA",
+"lname": "Rhode Island",
+"cscale": "45000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US4RI1FA.zip",
+"zipfile_datetime": "20261231_004335",
+"zipfile_datetime_iso8601": "2026-12-31T05:43:35Z",
+"zipfile_size": "45082",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-12-13",
+"isdt": "2024-12-13",
+"box": [
+-71.7,
+41.7,
+-71.4,
+42.0
+]
+},
+{
+"name": "US5BDRAB",
+"lname": "Bridgeport",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5BDRAB.zip",
+"zipfile_datetime": "20261231_004141",
+"zipfile_datetime_iso8601": "2026-12-31T05:41:41Z",
+"zipfile_size": "154582",
+"edtn": "5",
+"updn": "1",
+"uadt": "2024-12-06",
+"isdt": "2026-05-05",
+"box": [
+-73.2,
+41.1,
+-73.125,
+41.175
+]
+},
+{
+"name": "US5BDRBB",
+"lname": "East Bridgeport",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5BDRBB.zip",
+"zipfile_datetime": "20261231_004141",
+"zipfile_datetime_iso8601": "2026-12-31T05:41:41Z",
+"zipfile_size": "70975",
+"edtn": "5",
+"updn": "1",
+"uadt": "2024-12-06",
+"isdt": "2026-05-05",
+"box": [
+-73.2,
+41.175,
+-73.125,
+41.25
+]
+},
+{
+"name": "US5CT1AA",
+"lname": "Long Island Sound and Port Chester",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1AA.zip",
+"zipfile_datetime": "20261231_004051",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:51Z",
+"zipfile_size": "105889",
+"edtn": "6",
+"updn": "3",
+"uadt": "2025-08-18",
+"isdt": "2026-11-06",
+"box": [
+-73.725,
+40.95,
+-73.65,
+41.025
+]
+},
+{
+"name": "US5CT1AB",
+"lname": "North Shore Long Island,Bryan Pt to Greenwich Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1AB.zip",
+"zipfile_datetime": "20261231_004051",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:51Z",
+"zipfile_size": "143471",
+"edtn": "5",
+"updn": "3",
+"uadt": "2025-07-29",
+"isdt": "2026-09-04",
+"box": [
+-73.65,
+40.95,
+-73.575,
+41.025
+]
+},
+{
+"name": "US5CT1AC",
+"lname": "Stamford Harbor and Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1AC.zip",
+"zipfile_datetime": "20261231_004051",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:51Z",
+"zipfile_size": "81201",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-04-06",
+"isdt": "2026-04-06",
+"box": [
+-73.575,
+40.95,
+-73.5,
+41.025
+]
+},
+{
+"name": "US5CT1AD",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1AD.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "40352",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-07-29",
+"isdt": "2025-07-29",
+"box": [
+-73.5,
+40.95,
+-73.425,
+41.025
+]
+},
+{
+"name": "US5CT1AE",
+"lname": "South Shore of Long Island Sound and Huntington Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1AE.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "52922",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-21",
+"isdt": "2025-08-21",
+"box": [
+-73.425,
+40.95,
+-73.35,
+41.025
+]
+},
+{
+"name": "US5CT1BB",
+"lname": "North Shore Long Island, Cos Cob to Mianus River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BB.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "33874",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-07-29",
+"isdt": "2026-09-04",
+"box": [
+-73.65,
+41.025,
+-73.575,
+41.1
+]
+},
+{
+"name": "US5CT1BC",
+"lname": "Stamford Harbor and Westcott Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BC.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "103599",
+"edtn": "6",
+"updn": "2",
+"uadt": "2026-04-06",
+"isdt": "2026-08-28",
+"box": [
+-73.575,
+41.025,
+-73.5,
+41.1
+]
+},
+{
+"name": "US5CT1BD",
+"lname": "Long Island Sound, Cove Harbor to Wilson Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BD.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "134214",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-29",
+"isdt": "2025-07-29",
+"box": [
+-73.5,
+41.025,
+-73.425,
+41.1
+]
+},
+{
+"name": "US5CT1BE",
+"lname": "North Shore of Long Island Sound, Sheffield Island Harbor to Cockenoe Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BE.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "157379",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-08-01",
+"isdt": "2026-05-22",
+"box": [
+-73.425,
+41.025,
+-73.35,
+41.1
+]
+},
+{
+"name": "US5CT1BF",
+"lname": "Long Island Sound \u2013 South of Southport Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BF.zip",
+"zipfile_datetime": "20261231_004050",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:50Z",
+"zipfile_size": "37375",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-01",
+"isdt": "2025-08-01",
+"box": [
+-73.35,
+41.025,
+-73.275,
+41.1
+]
+},
+{
+"name": "US5CT1BG",
+"lname": "Long Island Sound \u2013 South of Black Rock Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1BG.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "25844",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-01",
+"isdt": "2025-08-01",
+"box": [
+-73.275,
+41.025,
+-73.2,
+41.1
+]
+},
+{
+"name": "US5CT1CE",
+"lname": "North Shore of Long Island Sound, Norwalk Harbor to Saugatuck River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CE.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "75583",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-08-01",
+"isdt": "2026-05-22",
+"box": [
+-73.425,
+41.1,
+-73.35,
+41.175
+]
+},
+{
+"name": "US5CT1CF",
+"lname": "North Shore of Long Island Sound, Compo Cove to Southport",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CF.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "58359",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-01",
+"isdt": "2025-08-01",
+"box": [
+-73.35,
+41.1,
+-73.275,
+41.175
+]
+},
+{
+"name": "US5CT1CG",
+"lname": "North Shore of Long Island Sound, Black Rock Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CG.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "94718",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-08-01",
+"isdt": "2026-05-05",
+"box": [
+-73.275,
+41.1,
+-73.2,
+41.175
+]
+},
+{
+"name": "US5CT1CI",
+"lname": "Milford Point and Entrance to Housatonic River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CI.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "69310",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-13",
+"isdt": "2025-08-13",
+"box": [
+-73.125,
+41.1,
+-73.05,
+41.175
+]
+},
+{
+"name": "US5CT1CJ",
+"lname": "Long Island Sound - South of Milford Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CJ.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "28702",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-13",
+"isdt": "2025-08-13",
+"box": [
+-73.05,
+41.1,
+-72.975,
+41.175
+]
+},
+{
+"name": "US5CT1CK",
+"lname": "Long Island Sound - South of New Haven Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CK.zip",
+"zipfile_datetime": "20261231_004049",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:49Z",
+"zipfile_size": "26292",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-13",
+"isdt": "2025-08-13",
+"box": [
+-72.975,
+41.1,
+-72.9,
+41.175
+]
+},
+{
+"name": "US5CT1CL",
+"lname": "New Haven South Anchorage Area - West",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CL.zip",
+"zipfile_datetime": "20261231_004048",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:48Z",
+"zipfile_size": "23055",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.9,
+41.1,
+-72.825,
+41.175
+]
+},
+{
+"name": "US5CT1CM",
+"lname": "New Haven South Anchorage Area - East",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CM.zip",
+"zipfile_datetime": "20261231_004048",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:48Z",
+"zipfile_size": "18762",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.825,
+41.1,
+-72.75,
+41.175
+]
+},
+{
+"name": "US5CT1CN",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CN.zip",
+"zipfile_datetime": "20261231_004048",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:48Z",
+"zipfile_size": "17367",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.75,
+41.1,
+-72.675,
+41.175
+]
+},
+{
+"name": "US5CT1CO",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1CO.zip",
+"zipfile_datetime": "20261231_004048",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:48Z",
+"zipfile_size": "26962",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-01-14",
+"isdt": "2026-04-17",
+"box": [
+-72.675,
+41.1,
+-72.6,
+41.175
+]
+},
+{
+"name": "US5CT1DI",
+"lname": "Housatonic River and Milford Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DI.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "147544",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-08-13",
+"isdt": "2026-06-10",
+"box": [
+-73.125,
+41.175,
+-73.05,
+41.25
+]
+},
+{
+"name": "US5CT1DJ",
+"lname": "Connecticut- Milford Harbor to West Shore",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DJ.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "97524",
+"edtn": "5",
+"updn": "1",
+"uadt": "2025-08-13",
+"isdt": "2026-06-10",
+"box": [
+-73.05,
+41.175,
+-72.975,
+41.25
+]
+},
+{
+"name": "US5CT1DM",
+"lname": "Long Island Sound- Branford Reef",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DM.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "88678",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.825,
+41.175,
+-72.75,
+41.25
+]
+},
+{
+"name": "US5CT1DN",
+"lname": "Sachem Head",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DN.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "81999",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.75,
+41.175,
+-72.675,
+41.25
+]
+},
+{
+"name": "US5CT1DO",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DO.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "73028",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-06",
+"isdt": "2025-08-06",
+"box": [
+-72.675,
+41.175,
+-72.6,
+41.25
+]
+},
+{
+"name": "US5CT1DP",
+"lname": "Long Island Sound and Hammonasset Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DP.zip",
+"zipfile_datetime": "20261231_004047",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:47Z",
+"zipfile_size": "39065",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-06",
+"isdt": "2025-08-06",
+"box": [
+-72.6,
+41.175,
+-72.525,
+41.25
+]
+},
+{
+"name": "US5CT1DQ",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DQ.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "74401",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.525,
+41.175,
+-72.45,
+41.25
+]
+},
+{
+"name": "US5CT1DR",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1DR.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "60796",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.45,
+41.175,
+-72.375,
+41.25
+]
+},
+{
+"name": "US5CT1EI",
+"lname": "Housatonic River, Coram Hill, and Sentinel Hill",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EI.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "71409",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-13",
+"isdt": "2025-08-13",
+"box": [
+-73.125,
+41.25,
+-73.05,
+41.325
+]
+},
+{
+"name": "US5CT1EM",
+"lname": "Long Island Sound- Branford River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EM.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "189626",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-07-31",
+"isdt": "2026-02-02",
+"box": [
+-72.825,
+41.25,
+-72.75,
+41.325
+]
+},
+{
+"name": "US5CT1EN",
+"lname": "Flying Point to Chaffinch Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EN.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "122974",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-06",
+"isdt": "2025-08-06",
+"box": [
+-72.75,
+41.25,
+-72.675,
+41.325
+]
+},
+{
+"name": "US5CT1EO",
+"lname": "Guilford Point to Tuxis Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EO.zip",
+"zipfile_datetime": "20261231_004046",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:46Z",
+"zipfile_size": "123177",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-06",
+"isdt": "2025-09-22",
+"box": [
+-72.675,
+41.25,
+-72.6,
+41.325
+]
+},
+{
+"name": "US5CT1EP",
+"lname": "Middle Beach to Cedar Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EP.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "73125",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-06",
+"isdt": "2026-03-19",
+"box": [
+-72.6,
+41.25,
+-72.525,
+41.325
+]
+},
+{
+"name": "US5CT1EQ",
+"lname": "Cedar Island to Quotonset Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EQ.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "126948",
+"edtn": "4",
+"updn": "4",
+"uadt": "2025-08-14",
+"isdt": "2026-09-18",
+"box": [
+-72.525,
+41.25,
+-72.45,
+41.325
+]
+},
+{
+"name": "US5CT1ER",
+"lname": "Quotonset Beach to Knollwood",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1ER.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "142621",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-07",
+"isdt": "2025-08-07",
+"box": [
+-72.45,
+41.25,
+-72.375,
+41.325
+]
+},
+{
+"name": "US5CT1ES",
+"lname": "Knollwood to White Sands Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1ES.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "152105",
+"edtn": "6",
+"updn": "1",
+"uadt": "2025-09-22",
+"isdt": "2025-12-11",
+"box": [
+-72.375,
+41.25,
+-72.3,
+41.325
+]
+},
+{
+"name": "US5CT1ET",
+"lname": "Mile Creek to Giant Neck",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1ET.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "92481",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-07",
+"isdt": "2026-07-24",
+"box": [
+-72.3,
+41.25,
+-72.225,
+41.325
+]
+},
+{
+"name": "US5CT1EU",
+"lname": "Niantic Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EU.zip",
+"zipfile_datetime": "20261231_004045",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:45Z",
+"zipfile_size": "164216",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-07",
+"isdt": "2026-09-22",
+"box": [
+-72.225,
+41.25,
+-72.15,
+41.325
+]
+},
+{
+"name": "US5CT1EV",
+"lname": "Long Island Sound - Jordan Cove to New London Harbor and Thames River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EV.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "162553",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.15,
+41.25,
+-72.075,
+41.325
+]
+},
+{
+"name": "US5CT1EY",
+"lname": "North Atlantic Ocean and Block Island Sound from East Point Fishers Island to Watch Hill Point, RI",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1EY.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "106616",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-08-08",
+"isdt": "2025-12-18",
+"box": [
+-71.925,
+41.25,
+-71.85,
+41.325
+]
+},
+{
+"name": "US5CT1FR",
+"lname": "Connecticut River, South Cove to Deep River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FR.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "77249",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-08-07",
+"isdt": "2025-12-30",
+"box": [
+-72.45,
+41.325,
+-72.375,
+41.4
+]
+},
+{
+"name": "US5CT1FS",
+"lname": "Connecticut River at Quarry Hill",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FS.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "64839",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-08-07",
+"isdt": "2025-09-19",
+"box": [
+-72.375,
+41.325,
+-72.3,
+41.4
+]
+},
+{
+"name": "US5CT1FU",
+"lname": "Niantic River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FU.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "69680",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-07",
+"isdt": "2026-09-22",
+"box": [
+-72.225,
+41.325,
+-72.15,
+41.4
+]
+},
+{
+"name": "US5CT1FV",
+"lname": "Thames River - Greens Harbor to Smith Cove",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FV.zip",
+"zipfile_datetime": "20261231_004044",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:44Z",
+"zipfile_size": "259161",
+"edtn": "6",
+"updn": "3",
+"uadt": "2025-08-14",
+"isdt": "2026-12-21",
+"box": [
+-72.15,
+41.325,
+-72.075,
+41.4
+]
+},
+{
+"name": "US5CT1FW",
+"lname": "Baker Cover to Palmer Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FW.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "53680",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.075,
+41.325,
+-72.0,
+41.4
+]
+},
+{
+"name": "US5CT1FX",
+"lname": "Block Island Sound and Mystic River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FX.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "188608",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.0,
+41.325,
+-71.925,
+41.4
+]
+},
+{
+"name": "US5CT1FY",
+"lname": "Block Island Sound - Stonington Harbor to Wequetequock Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1FY.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "134707",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.925,
+41.325,
+-71.85,
+41.4
+]
+},
+{
+"name": "US5CT1GQ",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1GQ.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "40681",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.525,
+41.4,
+-72.45,
+41.475
+]
+},
+{
+"name": "US5CT1GR",
+"lname": "Connecticut River, Deep River to Lord Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1GR.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "46498",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-08-07",
+"isdt": "2025-09-19",
+"box": [
+-72.45,
+41.4,
+-72.375,
+41.475
+]
+},
+{
+"name": "US5CT1GV",
+"lname": "Thames River - Smith Cove to Massapeag",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1GV.zip",
+"zipfile_datetime": "20261231_004043",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:43Z",
+"zipfile_size": "100130",
+"edtn": "4",
+"updn": "4",
+"uadt": "2025-08-05",
+"isdt": "2026-12-18",
+"box": [
+-72.15,
+41.4,
+-72.075,
+41.475
+]
+},
+{
+"name": "US5CT1GW",
+"lname": "Thames River annd Poquetanuck Cove",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1GW.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "31324",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-08-05",
+"isdt": "2026-12-21",
+"box": [
+-72.075,
+41.4,
+-72.0,
+41.475
+]
+},
+{
+"name": "US5CT1HP",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1HP.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "30746",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.6,
+41.475,
+-72.525,
+41.55
+]
+},
+{
+"name": "US5CT1HQ",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1HQ.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "29724",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.525,
+41.475,
+-72.45,
+41.55
+]
+},
+{
+"name": "US5CT1HV",
+"lname": "Thames River - Mohegan to Yantic River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1HV.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "49289",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-12-21",
+"isdt": "2026-12-21",
+"box": [
+-72.15,
+41.475,
+-72.075,
+41.55
+]
+},
+{
+"name": "US5CT1HW",
+"lname": "Thames River - Poquetanuck Cove and Shetucket River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1HW.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "38340",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-05",
+"isdt": "2026-12-21",
+"box": [
+-72.075,
+41.475,
+-72.0,
+41.55
+]
+},
+{
+"name": "US5CT1IO",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1IO.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "64978",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.675,
+41.55,
+-72.6,
+41.625
+]
+},
+{
+"name": "US5CT1IP",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1IP.zip",
+"zipfile_datetime": "20261231_004042",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:42Z",
+"zipfile_size": "26256",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.6,
+41.55,
+-72.525,
+41.625
+]
+},
+{
+"name": "US5CT1JO",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1JO.zip",
+"zipfile_datetime": "20261231_004041",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:41Z",
+"zipfile_size": "44331",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.675,
+41.625,
+-72.6,
+41.7
+]
+},
+{
+"name": "US5CT1KO",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1KO.zip",
+"zipfile_datetime": "20261231_004041",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:41Z",
+"zipfile_size": "62099",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.675,
+41.7,
+-72.6,
+41.775
+]
+},
+{
+"name": "US5CT1LO",
+"lname": "Connecticut River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5CT1LO.zip",
+"zipfile_datetime": "20261231_004041",
+"zipfile_datetime_iso8601": "2026-12-31T05:40:41Z",
+"zipfile_size": "21234",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.675,
+41.775,
+-72.6,
+41.85
+]
+},
+{
+"name": "US5HEPBB",
+"lname": "Manhasset Bay and Hempstead Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HEPBB.zip",
+"zipfile_datetime": "20261231_003915",
+"zipfile_datetime_iso8601": "2026-12-31T05:39:15Z",
+"zipfile_size": "155462",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-21",
+"isdt": "2026-03-19",
+"box": [
+-73.725,
+40.8,
+-73.65,
+40.875
+]
+},
+{
+"name": "US5HEPCB",
+"lname": "Long Island Sound and Mamaroneck Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HEPCB.zip",
+"zipfile_datetime": "20261231_003915",
+"zipfile_datetime_iso8601": "2026-12-31T05:39:15Z",
+"zipfile_size": "113120",
+"edtn": "6",
+"updn": "3",
+"uadt": "2025-08-18",
+"isdt": "2026-10-27",
+"box": [
+-73.725,
+40.875,
+-73.65,
+40.95
+]
+},
+{
+"name": "US5HVNBB",
+"lname": "New Haven Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HVNBB.zip",
+"zipfile_datetime": "20261231_003844",
+"zipfile_datetime_iso8601": "2026-12-31T05:38:44Z",
+"zipfile_size": "53912",
+"edtn": "4",
+"updn": "3",
+"uadt": "2025-08-15",
+"isdt": "2026-02-12",
+"box": [
+-72.975,
+41.175,
+-72.9,
+41.25
+]
+},
+{
+"name": "US5HVNBC",
+"lname": "Long Island Sound- New Haven North Anchorage Area",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HVNBC.zip",
+"zipfile_datetime": "20261231_003844",
+"zipfile_datetime_iso8601": "2026-12-31T05:38:44Z",
+"zipfile_size": "99645",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-15",
+"isdt": "2025-08-15",
+"box": [
+-72.9,
+41.175,
+-72.825,
+41.25
+]
+},
+{
+"name": "US5HVNCB",
+"lname": "New Haven Harbor",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HVNCB.zip",
+"zipfile_datetime": "20261231_003843",
+"zipfile_datetime_iso8601": "2026-12-31T05:38:43Z",
+"zipfile_size": "202819",
+"edtn": "5",
+"updn": "5",
+"uadt": "2026-01-29",
+"isdt": "2026-12-17",
+"box": [
+-72.975,
+41.25,
+-72.9,
+41.325
+]
+},
+{
+"name": "US5HVNCC",
+"lname": "Long Island Sound- Short Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5HVNCC.zip",
+"zipfile_datetime": "20261231_003843",
+"zipfile_datetime_iso8601": "2026-12-31T05:38:43Z",
+"zipfile_size": "121892",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-07-31",
+"isdt": "2026-09-21",
+"box": [
+-72.9,
+41.25,
+-72.825,
+41.325
+]
+},
+{
+"name": "US5NJ1NK",
+"lname": "Barnegat Bay - Forked River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1NK.zip",
+"zipfile_datetime": "20261231_003541",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:41Z",
+"zipfile_size": "28912",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-05-20",
+"isdt": "2025-04-23",
+"box": [
+-74.25,
+39.825,
+-74.175,
+39.9
+]
+},
+{
+"name": "US5NJ1NL",
+"lname": "Atlantic Intracoastal Waterway - Potter Creek to Forked River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1NL.zip",
+"zipfile_datetime": "20261231_003541",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:41Z",
+"zipfile_size": "95610",
+"edtn": "1",
+"updn": "2",
+"uadt": "2024-05-20",
+"isdt": "2026-12-11",
+"box": [
+-74.175,
+39.825,
+-74.1,
+39.9
+]
+},
+{
+"name": "US5NJ1NM",
+"lname": "North Atlantic Ocean and Barnegat Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1NM.zip",
+"zipfile_datetime": "20261231_003541",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:41Z",
+"zipfile_size": "39383",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-05-20",
+"isdt": "2024-05-20",
+"box": [
+-74.1,
+39.825,
+-74.025,
+39.9
+]
+},
+{
+"name": "US5NJ1OK",
+"lname": "Toms River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1OK.zip",
+"zipfile_datetime": "20261231_003541",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:41Z",
+"zipfile_size": "25148",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-09-25",
+"isdt": "2025-05-02",
+"box": [
+-74.25,
+39.9,
+-74.175,
+39.975
+]
+},
+{
+"name": "US5NJ1OL",
+"lname": "Atlantic Intracoastal Waterway - Barnegat Bay and Toms River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1OL.zip",
+"zipfile_datetime": "20261231_003541",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:41Z",
+"zipfile_size": "88056",
+"edtn": "1",
+"updn": "3",
+"uadt": "2024-09-25",
+"isdt": "2026-11-09",
+"box": [
+-74.175,
+39.9,
+-74.1,
+39.975
+]
+},
+{
+"name": "US5NJ1OM",
+"lname": "Atlantic Intracoastal Waterway - North Atlantic Ocean, Barnegat Bay and Pelican Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1OM.zip",
+"zipfile_datetime": "20261231_003540",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:40Z",
+"zipfile_size": "66763",
+"edtn": "1",
+"updn": "1",
+"uadt": "2024-09-25",
+"isdt": "2025-04-23",
+"box": [
+-74.1,
+39.9,
+-74.025,
+39.975
+]
+},
+{
+"name": "US5NJ1PL",
+"lname": "Atlantic Intracoastal Waterway - Kettle Creek and Silver Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1PL.zip",
+"zipfile_datetime": "20261231_003540",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:40Z",
+"zipfile_size": "64198",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-09-25",
+"isdt": "2024-09-25",
+"box": [
+-74.175,
+39.975,
+-74.1,
+40.05
+]
+},
+{
+"name": "US5NJ1PM",
+"lname": "Atlantic Intracoastal Waterway - Mantoloking to Ocean Beach and North Atlantic Ocean",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1PM.zip",
+"zipfile_datetime": "20261231_003540",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:40Z",
+"zipfile_size": "99708",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-09-25",
+"isdt": "2024-09-25",
+"box": [
+-74.1,
+39.975,
+-74.025,
+40.05
+]
+},
+{
+"name": "US5NJ1QL",
+"lname": "Metedeconk River to Laurelton",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1QL.zip",
+"zipfile_datetime": "20261231_003540",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:40Z",
+"zipfile_size": "34125",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-07-30",
+"isdt": "2024-07-30",
+"box": [
+-74.175,
+40.05,
+-74.1,
+40.125
+]
+},
+{
+"name": "US5NJ1QM",
+"lname": "Atlantic Intracoastal Waterway - Manasquan Inlet to Bay Head",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1QM.zip",
+"zipfile_datetime": "20261231_003540",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:40Z",
+"zipfile_size": "221665",
+"edtn": "1",
+"updn": "2",
+"uadt": "2024-07-30",
+"isdt": "2025-08-21",
+"box": [
+-74.1,
+40.05,
+-74.025,
+40.125
+]
+},
+{
+"name": "US5NJ1QN",
+"lname": "North Atlantic Ocean - Approaches to Manasquan Inlet",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1QN.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "16702",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-07-30",
+"isdt": "2024-07-30",
+"box": [
+-74.025,
+40.05,
+-73.95,
+40.125
+]
+},
+{
+"name": "US5NJ1RM",
+"lname": "Shark River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1RM.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "53634",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-07-30",
+"isdt": "2024-07-30",
+"box": [
+-74.1,
+40.125,
+-74.025,
+40.2
+]
+},
+{
+"name": "US5NJ1RN",
+"lname": "North Atlantic Ocean - Shark River Inlet",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1RN.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "53783",
+"edtn": "1",
+"updn": "0",
+"uadt": "2024-07-30",
+"isdt": "2024-07-30",
+"box": [
+-74.025,
+40.125,
+-73.95,
+40.2
+]
+},
+{
+"name": "US5NJ1SM",
+"lname": "New Jersey - North Shark River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1SM.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "13213",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-12-23",
+"isdt": "2025-12-23",
+"box": [
+-74.1,
+40.2,
+-74.025,
+40.275
+]
+},
+{
+"name": "US5NJ1SN",
+"lname": "New Jersey Coast from Elberon to Bradley Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1SN.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "44614",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-23",
+"isdt": "2025-12-23",
+"box": [
+-74.025,
+40.2,
+-73.95,
+40.275
+]
+},
+{
+"name": "US5NJ1TM",
+"lname": "Shrewsbury",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1TM.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "82725",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-09-03",
+"isdt": "2026-09-03",
+"box": [
+-74.1,
+40.275,
+-74.025,
+40.35
+]
+},
+{
+"name": "US5NJ1TN",
+"lname": "Shrewsbury River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1TN.zip",
+"zipfile_datetime": "20261231_003539",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:39Z",
+"zipfile_size": "222270",
+"edtn": "7",
+"updn": "0",
+"uadt": "2026-09-03",
+"isdt": "2026-09-03",
+"box": [
+-74.025,
+40.275,
+-73.95,
+40.35
+]
+},
+{
+"name": "US5NJ1UM",
+"lname": "Navesink River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1UM.zip",
+"zipfile_datetime": "20261231_003538",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:38Z",
+"zipfile_size": "98798",
+"edtn": "7",
+"updn": "1",
+"uadt": "2026-09-03",
+"isdt": "2026-10-22",
+"box": [
+-74.1,
+40.35,
+-74.025,
+40.425
+]
+},
+{
+"name": "US5NJ1UN",
+"lname": "Navesink and Shrewsbury Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1UN.zip",
+"zipfile_datetime": "20261231_003538",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:38Z",
+"zipfile_size": "258840",
+"edtn": "9",
+"updn": "1",
+"uadt": "2026-09-03",
+"isdt": "2026-10-22",
+"box": [
+-74.025,
+40.35,
+-73.95,
+40.425
+]
+},
+{
+"name": "US5NJ1UO",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1UO.zip",
+"zipfile_datetime": "20261231_003538",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:38Z",
+"zipfile_size": "51741",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.95,
+40.35,
+-73.875,
+40.425
+]
+},
+{
+"name": "US5NJ1UP",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1UP.zip",
+"zipfile_datetime": "20261231_003538",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:38Z",
+"zipfile_size": "37343",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.875,
+40.35,
+-73.8,
+40.425
+]
+},
+{
+"name": "US5NJ1UQ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NJ1UQ.zip",
+"zipfile_datetime": "20261231_003538",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:38Z",
+"zipfile_size": "28549",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.8,
+40.35,
+-73.725,
+40.425
+]
+},
+{
+"name": "US5NY1AH",
+"lname": "Approaches to Rockaway",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1AH.zip",
+"zipfile_datetime": "20261231_003534",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:34Z",
+"zipfile_size": "36813",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-20",
+"isdt": "2025-08-20",
+"box": [
+-73.725,
+40.5,
+-73.65,
+40.575
+]
+},
+{
+"name": "US5NY1AI",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1AI.zip",
+"zipfile_datetime": "20261231_003534",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:34Z",
+"zipfile_size": "43211",
+"edtn": "5",
+"updn": "1",
+"uadt": "2025-08-20",
+"isdt": "2025-09-29",
+"box": [
+-73.65,
+40.5,
+-73.575,
+40.575
+]
+},
+{
+"name": "US5NY1AJ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1AJ.zip",
+"zipfile_datetime": "20261231_003534",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:34Z",
+"zipfile_size": "31315",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-20",
+"isdt": "2025-08-20",
+"box": [
+-73.575,
+40.5,
+-73.5,
+40.575
+]
+},
+{
+"name": "US5NY1AK",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1AK.zip",
+"zipfile_datetime": "20261231_003534",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:34Z",
+"zipfile_size": "26582",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-25",
+"isdt": "2026-08-28",
+"box": [
+-73.5,
+40.5,
+-73.425,
+40.575
+]
+},
+{
+"name": "US5NY1AL",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1AL.zip",
+"zipfile_datetime": "20261231_003534",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:34Z",
+"zipfile_size": "26231",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.425,
+40.5,
+-73.35,
+40.575
+]
+},
+{
+"name": "US5NY1BE",
+"lname": "Rockaway Inlet to Jamaica Bay and Western Basins",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BE.zip",
+"zipfile_datetime": "20261231_003533",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:33Z",
+"zipfile_size": "210699",
+"edtn": "12",
+"updn": "2",
+"uadt": "2025-11-25",
+"isdt": "2026-05-07",
+"box": [
+-73.95,
+40.575,
+-73.875,
+40.65
+]
+},
+{
+"name": "US5NY1BF",
+"lname": "Jamaica Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BF.zip",
+"zipfile_datetime": "20261231_003533",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:33Z",
+"zipfile_size": "355074",
+"edtn": "6",
+"updn": "2",
+"uadt": "2025-11-25",
+"isdt": "2026-05-13",
+"box": [
+-73.875,
+40.575,
+-73.8,
+40.65
+]
+},
+{
+"name": "US5NY1BG",
+"lname": "East Jamaica Bay to Head of Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BG.zip",
+"zipfile_datetime": "20261231_003533",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:33Z",
+"zipfile_size": "357745",
+"edtn": "12",
+"updn": "0",
+"uadt": "2026-10-14",
+"isdt": "2026-10-14",
+"box": [
+-73.8,
+40.575,
+-73.725,
+40.65
+]
+},
+{
+"name": "US5NY1BH",
+"lname": "Long Beach to Atlantic Beach",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BH.zip",
+"zipfile_datetime": "20261231_003533",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:33Z",
+"zipfile_size": "381035",
+"edtn": "5",
+"updn": "0",
+"uadt": "2025-08-20",
+"isdt": "2025-08-20",
+"box": [
+-73.725,
+40.575,
+-73.65,
+40.65
+]
+},
+{
+"name": "US5NY1BI",
+"lname": "Point Lookout to Long Beach",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BI.zip",
+"zipfile_datetime": "20261231_003533",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:33Z",
+"zipfile_size": "485112",
+"edtn": "10",
+"updn": "0",
+"uadt": "2025-09-29",
+"isdt": "2025-09-29",
+"box": [
+-73.65,
+40.575,
+-73.575,
+40.65
+]
+},
+{
+"name": "US5NY1BJ",
+"lname": "Merrick and East Bays, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BJ.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "373108",
+"edtn": "6",
+"updn": "2",
+"uadt": "2025-08-20",
+"isdt": "2026-05-08",
+"box": [
+-73.575,
+40.575,
+-73.5,
+40.65
+]
+},
+{
+"name": "US5NY1BK",
+"lname": "South Oyster Bay, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BK.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "238844",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-08-25",
+"isdt": "2026-05-13",
+"box": [
+-73.5,
+40.575,
+-73.425,
+40.65
+]
+},
+{
+"name": "US5NY1BL",
+"lname": "West Gilgo Beach to Cedar Beach, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1BL.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "119847",
+"edtn": "5",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.425,
+40.575,
+-73.35,
+40.65
+]
+},
+{
+"name": "US5NY1CE",
+"lname": "Newtown Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CE.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "36185",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-05-27",
+"isdt": "2026-05-27",
+"box": [
+-73.95,
+40.65,
+-73.875,
+40.725
+]
+},
+{
+"name": "US5NY1CF",
+"lname": "North Jamaica Bay to North Basins",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CF.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "41108",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-22",
+"isdt": "2025-08-22",
+"box": [
+-73.875,
+40.65,
+-73.8,
+40.725
+]
+},
+{
+"name": "US5NY1CI",
+"lname": "Upper Freeport Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CI.zip",
+"zipfile_datetime": "20261231_003532",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:32Z",
+"zipfile_size": "14163",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.65,
+40.65,
+-73.575,
+40.725
+]
+},
+{
+"name": "US5NY1CJ",
+"lname": "Merrick to Wantagh, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CJ.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "42733",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.575,
+40.65,
+-73.5,
+40.725
+]
+},
+{
+"name": "US5NY1CK",
+"lname": "Seaford to Nassau Shores, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CK.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "79510",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.5,
+40.65,
+-73.425,
+40.725
+]
+},
+{
+"name": "US5NY1CL",
+"lname": "Narraskatuck Creek to Lindenhurst, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1CL.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "75647",
+"edtn": "5",
+"updn": "0",
+"uadt": "2025-08-25",
+"isdt": "2025-08-25",
+"box": [
+-73.425,
+40.65,
+-73.35,
+40.725
+]
+},
+{
+"name": "US5NY1DE",
+"lname": "East River- Newtown Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1DE.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "204270",
+"edtn": "11",
+"updn": "0",
+"uadt": "2026-12-04",
+"isdt": "2026-12-04",
+"box": [
+-73.95,
+40.725,
+-73.875,
+40.8
+]
+},
+{
+"name": "US5NY1DF",
+"lname": "East River and Flushing Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1DF.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "170866",
+"edtn": "9",
+"updn": "0",
+"uadt": "2026-12-04",
+"isdt": "2026-12-04",
+"box": [
+-73.875,
+40.725,
+-73.8,
+40.8
+]
+},
+{
+"name": "US5NY1DG",
+"lname": "Long Island Sound and Little Neck Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1DG.zip",
+"zipfile_datetime": "20261231_003531",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:31Z",
+"zipfile_size": "65097",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-11-17",
+"isdt": "2026-11-17",
+"box": [
+-73.8,
+40.725,
+-73.725,
+40.8
+]
+},
+{
+"name": "US5NY1DH",
+"lname": "Manhasset Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1DH.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "13258",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-26",
+"isdt": "2025-08-26",
+"box": [
+-73.725,
+40.725,
+-73.65,
+40.8
+]
+},
+{
+"name": "US5NY1EI",
+"lname": "Hempstead Harbor and Glen Cove Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1EI.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "50553",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-21",
+"isdt": "2026-03-19",
+"box": [
+-73.65,
+40.8,
+-73.575,
+40.875
+]
+},
+{
+"name": "US5NY1EJ",
+"lname": "Oyster Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1EJ.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "19084",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-73.575,
+40.8,
+-73.5,
+40.875
+]
+},
+{
+"name": "US5NY1EK",
+"lname": "South Shore of Long Island Sound, Cold Spring Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1EK.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "26852",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-73.5,
+40.8,
+-73.425,
+40.875
+]
+},
+{
+"name": "US5NY1FF",
+"lname": "Hutchinson River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FF.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "25360",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-18",
+"isdt": "2026-03-31",
+"box": [
+-73.875,
+40.875,
+-73.8,
+40.95
+]
+},
+{
+"name": "US5NY1FG",
+"lname": "North Shore of Long Island Sound, New Rochelle Harbor to Mamaroneck Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FG.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "210093",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-08-18",
+"isdt": "2026-04-17",
+"box": [
+-73.8,
+40.875,
+-73.725,
+40.95
+]
+},
+{
+"name": "US5NY1FI",
+"lname": "North Shore Long Island, Glen Cove to Bayville",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FI.zip",
+"zipfile_datetime": "20261231_003530",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:30Z",
+"zipfile_size": "64093",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-73.65,
+40.875,
+-73.575,
+40.95
+]
+},
+{
+"name": "US5NY1FJ",
+"lname": "Oyster Bay and Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FJ.zip",
+"zipfile_datetime": "20261231_003529",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:29Z",
+"zipfile_size": "101109",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-27",
+"isdt": "2025-12-01",
+"box": [
+-73.575,
+40.875,
+-73.5,
+40.95
+]
+},
+{
+"name": "US5NY1FK",
+"lname": "South Shore of Long Island Sound, Oyster and Huntington Bays",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FK.zip",
+"zipfile_datetime": "20261231_003529",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:29Z",
+"zipfile_size": "117113",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-73.5,
+40.875,
+-73.425,
+40.95
+]
+},
+{
+"name": "US5NY1FL",
+"lname": "Huntington Bay to Northport Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1FL.zip",
+"zipfile_datetime": "20261231_003529",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:29Z",
+"zipfile_size": "114126",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-73.425,
+40.875,
+-73.35,
+40.95
+]
+},
+{
+"name": "US5NY1GG",
+"lname": "North Shore Long Island, Mamaroneck River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY1GG.zip",
+"zipfile_datetime": "20261231_003529",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:29Z",
+"zipfile_size": "9191",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-18",
+"isdt": "2025-08-18",
+"box": [
+-73.8,
+40.95,
+-73.725,
+41.025
+]
+},
+{
+"name": "US5NY2BD",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2BD.zip",
+"zipfile_datetime": "20261231_003528",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:28Z",
+"zipfile_size": "22857",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-72.6,
+40.65,
+-72.525,
+40.725
+]
+},
+{
+"name": "US5NY2CD",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2CD.zip",
+"zipfile_datetime": "20261231_003528",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:28Z",
+"zipfile_size": "16133",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-72.6,
+40.725,
+-72.525,
+40.8
+]
+},
+{
+"name": "US5NY2CE",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2CE.zip",
+"zipfile_datetime": "20261231_003528",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:28Z",
+"zipfile_size": "15287",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-72.525,
+40.725,
+-72.45,
+40.8
+]
+},
+{
+"name": "US5NY2CF",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2CF.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "14550",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-27",
+"isdt": "2025-08-27",
+"box": [
+-72.45,
+40.725,
+-72.375,
+40.8
+]
+},
+{
+"name": "US5NY2DD",
+"lname": "North Atlantic Ocean and Shinnecock Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2DD.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "86270",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-09-10",
+"isdt": "2025-09-10",
+"box": [
+-72.6,
+40.8,
+-72.525,
+40.875
+]
+},
+{
+"name": "US5NY2DE",
+"lname": "North Atlantic Ocean to Shinnecock Inlet to Shinnecock Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2DE.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "119603",
+"edtn": "5",
+"updn": "3",
+"uadt": "2025-09-10",
+"isdt": "2026-08-14",
+"box": [
+-72.525,
+40.8,
+-72.45,
+40.875
+]
+},
+{
+"name": "US5NY2DF",
+"lname": "North Atlantic Ocean and Heady Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2DF.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "53410",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.45,
+40.8,
+-72.375,
+40.875
+]
+},
+{
+"name": "US5NY2DG",
+"lname": "North Atlantic Ocean \u2013 South of Mecox Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2DG.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "15060",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.375,
+40.8,
+-72.3,
+40.875
+]
+},
+{
+"name": "US5NY2DH",
+"lname": "North Atlantic Ocean \u2013 South of Sagaponack",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2DH.zip",
+"zipfile_datetime": "20261231_003527",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:27Z",
+"zipfile_size": "12870",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.3,
+40.8,
+-72.225,
+40.875
+]
+},
+{
+"name": "US5NY2ED",
+"lname": "Flanders Bay to Great Peconic Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2ED.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "71478",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-72.6,
+40.875,
+-72.525,
+40.95
+]
+},
+{
+"name": "US5NY2EE",
+"lname": "Great Peconic Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EE.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "57227",
+"edtn": "5",
+"updn": "0",
+"uadt": "2025-09-10",
+"isdt": "2025-09-10",
+"box": [
+-72.525,
+40.875,
+-72.45,
+40.95
+]
+},
+{
+"name": "US5NY2EF",
+"lname": "Cow Neck",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EF.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "64813",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.45,
+40.875,
+-72.375,
+40.95
+]
+},
+{
+"name": "US5NY2EG",
+"lname": "Long Island, New York - Mecox Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EG.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "28326",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.375,
+40.875,
+-72.3,
+40.95
+]
+},
+{
+"name": "US5NY2EH",
+"lname": "Long Island, New York - Sagaponack",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EH.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "23726",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.3,
+40.875,
+-72.225,
+40.95
+]
+},
+{
+"name": "US5NY2EI",
+"lname": "Long Island, New York - Apaquogue; Hook Pond",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EI.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "21137",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-28",
+"isdt": "2025-08-28",
+"box": [
+-72.225,
+40.875,
+-72.15,
+40.95
+]
+},
+{
+"name": "US5NY2EJ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EJ.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "15516",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-28",
+"isdt": "2025-08-28",
+"box": [
+-72.15,
+40.875,
+-72.075,
+40.95
+]
+},
+{
+"name": "US5NY2EK",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2EK.zip",
+"zipfile_datetime": "20261231_003526",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:26Z",
+"zipfile_size": "12903",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-28",
+"isdt": "2025-08-28",
+"box": [
+-72.075,
+40.875,
+-72.0,
+40.95
+]
+},
+{
+"name": "US5NY2FD",
+"lname": "Mattituck Creek, Brushs Creek, and James Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FD.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "69524",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-09-03",
+"isdt": "2026-05-28",
+"box": [
+-72.6,
+40.95,
+-72.525,
+41.025
+]
+},
+{
+"name": "US5NY2FE",
+"lname": "Marratooka Point to Cutchogue Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FE.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "94693",
+"edtn": "2",
+"updn": "2",
+"uadt": "2025-09-03",
+"isdt": "2026-12-09",
+"box": [
+-72.525,
+40.95,
+-72.45,
+41.025
+]
+},
+{
+"name": "US5NY2FF",
+"lname": "Little Peconic Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FF.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "67095",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-08-29",
+"isdt": "2026-02-18",
+"box": [
+-72.45,
+40.95,
+-72.375,
+41.025
+]
+},
+{
+"name": "US5NY2FG",
+"lname": "Noyak Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FG.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "65597",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.375,
+40.95,
+-72.3,
+41.025
+]
+},
+{
+"name": "US5NY2FH",
+"lname": "Sag Harbor to the Entrance of Northwest Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FH.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "48555",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.3,
+40.95,
+-72.225,
+41.025
+]
+},
+{
+"name": "US5NY2FI",
+"lname": "North Atlantic Ocean - East Hampton and Threemile Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FI.zip",
+"zipfile_datetime": "20261231_003525",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:25Z",
+"zipfile_size": "30424",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.225,
+40.95,
+-72.15,
+41.025
+]
+},
+{
+"name": "US5NY2FJ",
+"lname": "North Atlantic Ocean - Napeague Beach and Gardiners Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FJ.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "48970",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-29",
+"isdt": "2026-10-22",
+"box": [
+-72.15,
+40.95,
+-72.075,
+41.025
+]
+},
+{
+"name": "US5NY2FK",
+"lname": "North Atlantic Ocean and Napeague Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FK.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "47266",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-28",
+"isdt": "2025-08-28",
+"box": [
+-72.075,
+40.95,
+-72.0,
+41.025
+]
+},
+{
+"name": "US5NY2FL",
+"lname": "North Atlantic Ocean - Long Island, Montauk Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FL.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "16755",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-72.0,
+40.95,
+-71.925,
+41.025
+]
+},
+{
+"name": "US5NY2FM",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FM.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "15354",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-71.925,
+40.95,
+-71.85,
+41.025
+]
+},
+{
+"name": "US5NY2FN",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2FN.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "17421",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-71.85,
+40.95,
+-71.775,
+41.025
+]
+},
+{
+"name": "US5NY2GD",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GD.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "36392",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-72.6,
+41.025,
+-72.525,
+41.1
+]
+},
+{
+"name": "US5NY2GE",
+"lname": "Long Island Sound, Goldsmith Inlet",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GE.zip",
+"zipfile_datetime": "20261231_003524",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:24Z",
+"zipfile_size": "44229",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-72.525,
+41.025,
+-72.45,
+41.1
+]
+},
+{
+"name": "US5NY2GF",
+"lname": "Southold Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GF.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "87363",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-09-08",
+"isdt": "2026-02-18",
+"box": [
+-72.45,
+41.025,
+-72.375,
+41.1
+]
+},
+{
+"name": "US5NY2GG",
+"lname": "Shelter Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GG.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "147265",
+"edtn": "3",
+"updn": "3",
+"uadt": "2025-09-08",
+"isdt": "2026-03-13",
+"box": [
+-72.375,
+41.025,
+-72.3,
+41.1
+]
+},
+{
+"name": "US5NY2GH",
+"lname": "Long Island Sound, Shelter Island to Northwest Harbor at Cedar Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GH.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "78699",
+"edtn": "2",
+"updn": "2",
+"uadt": "2025-09-08",
+"isdt": "2026-10-30",
+"box": [
+-72.3,
+41.025,
+-72.225,
+41.1
+]
+},
+{
+"name": "US5NY2GI",
+"lname": "Entrance to Threemile Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GI.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "41689",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.225,
+41.025,
+-72.15,
+41.1
+]
+},
+{
+"name": "US5NY2GJ",
+"lname": "Cherry Harbor; Tobaccolot Bay; Acabonack Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GJ.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "57827",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-29",
+"isdt": "2025-08-29",
+"box": [
+-72.15,
+41.025,
+-72.075,
+41.1
+]
+},
+{
+"name": "US5NY2GK",
+"lname": "Napeague Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GK.zip",
+"zipfile_datetime": "20261231_003523",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:23Z",
+"zipfile_size": "36943",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-72.075,
+41.025,
+-72.0,
+41.1
+]
+},
+{
+"name": "US5NY2GL",
+"lname": "Long Island - Montauk Harbor Entrance",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GL.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "106892",
+"edtn": "4",
+"updn": "4",
+"uadt": "2025-09-03",
+"isdt": "2026-08-17",
+"box": [
+-72.0,
+41.025,
+-71.925,
+41.1
+]
+},
+{
+"name": "US5NY2GM",
+"lname": "Long Island - Lake Montauk and Montauk Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GM.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "55353",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-09-03",
+"isdt": "2026-04-17",
+"box": [
+-71.925,
+41.025,
+-71.85,
+41.1
+]
+},
+{
+"name": "US5NY2GN",
+"lname": "North Atlantic Ocean Approach to Endeavor Shoals",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2GN.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "41618",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-03",
+"isdt": "2025-09-03",
+"box": [
+-71.85,
+41.025,
+-71.775,
+41.1
+]
+},
+{
+"name": "US5NY2HD",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HD.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "34789",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-72.6,
+41.1,
+-72.525,
+41.175
+]
+},
+{
+"name": "US5NY2HE",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HE.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "40168",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-72.525,
+41.1,
+-72.45,
+41.175
+]
+},
+{
+"name": "US5NY2HF",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HF.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "37375",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-08",
+"isdt": "2025-09-08",
+"box": [
+-72.45,
+41.1,
+-72.375,
+41.175
+]
+},
+{
+"name": "US5NY2HG",
+"lname": "Long Island Sound at East Marion and Orient Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HG.zip",
+"zipfile_datetime": "20261231_003522",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:22Z",
+"zipfile_size": "96782",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-09-08",
+"isdt": "2026-10-29",
+"box": [
+-72.375,
+41.1,
+-72.3,
+41.175
+]
+},
+{
+"name": "US5NY2HH",
+"lname": "Hallock Bay and Long Beach to Orient Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HH.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "79096",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-08",
+"isdt": "2025-09-08",
+"box": [
+-72.3,
+41.1,
+-72.225,
+41.175
+]
+},
+{
+"name": "US5NY2HI",
+"lname": "Gardiners Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HI.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "45342",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.225,
+41.1,
+-72.15,
+41.175
+]
+},
+{
+"name": "US5NY2HJ",
+"lname": "Block Island Sound and Bostwick Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HJ.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "53143",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.15,
+41.1,
+-72.075,
+41.175
+]
+},
+{
+"name": "US5NY2HK",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HK.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "22182",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.075,
+41.1,
+-72.0,
+41.175
+]
+},
+{
+"name": "US5NY2HL",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HL.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "41715",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.0,
+41.1,
+-71.925,
+41.175
+]
+},
+{
+"name": "US5NY2HM",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HM.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "37605",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-71.925,
+41.1,
+-71.85,
+41.175
+]
+},
+{
+"name": "US5NY2HN",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2HN.zip",
+"zipfile_datetime": "20261231_003521",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:21Z",
+"zipfile_size": "33370",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-71.85,
+41.1,
+-71.775,
+41.175
+]
+},
+{
+"name": "US5NY2IG",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IG.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "37426",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-02-02",
+"isdt": "2026-02-02",
+"box": [
+-72.375,
+41.175,
+-72.3,
+41.25
+]
+},
+{
+"name": "US5NY2IH",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IH.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "29259",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-02-02",
+"isdt": "2026-02-02",
+"box": [
+-72.3,
+41.175,
+-72.225,
+41.25
+]
+},
+{
+"name": "US5NY2II",
+"lname": "Long Island Sound in the Vicinity of Plum Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2II.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "71882",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-14",
+"isdt": "2026-01-14",
+"box": [
+-72.225,
+41.175,
+-72.15,
+41.25
+]
+},
+{
+"name": "US5NY2IJ",
+"lname": "Long Island Sound and Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IJ.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "50827",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.15,
+41.175,
+-72.075,
+41.25
+]
+},
+{
+"name": "US5NY2IK",
+"lname": "Long Island Sound and Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IK.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "43302",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-09-15",
+"isdt": "2026-10-30",
+"box": [
+-72.075,
+41.175,
+-72.0,
+41.25
+]
+},
+{
+"name": "US5NY2IL",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IL.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "28664",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-15",
+"isdt": "2025-09-15",
+"box": [
+-72.0,
+41.175,
+-71.925,
+41.25
+]
+},
+{
+"name": "US5NY2IM",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2IM.zip",
+"zipfile_datetime": "20261231_003520",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:20Z",
+"zipfile_size": "21912",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-71.925,
+41.175,
+-71.85,
+41.25
+]
+},
+{
+"name": "US5NY2JK",
+"lname": "Long Island Sound - Shennecosett Beach to Fishers Island Sound and Fishers Island West Harbor",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2JK.zip",
+"zipfile_datetime": "20261231_003519",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:19Z",
+"zipfile_size": "315002",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-08-14",
+"isdt": "2026-05-04",
+"box": [
+-72.075,
+41.25,
+-72.0,
+41.325
+]
+},
+{
+"name": "US5NY2JL",
+"lname": "North Atlantic Ocean and Block Island Sound - Fishers Island from Wilderness Point to East Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY2JL.zip",
+"zipfile_datetime": "20261231_003519",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:19Z",
+"zipfile_size": "211901",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-08-14",
+"isdt": "2025-08-14",
+"box": [
+-72.0,
+41.25,
+-71.925,
+41.325
+]
+},
+{
+"name": "US5NY3CK",
+"lname": "Erie Canal: Mohawk River - Isle of the Onondagas",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3CK.zip",
+"zipfile_datetime": "20261231_003519",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:19Z",
+"zipfile_size": "22704",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.025,
+42.75,
+-73.95,
+42.825
+]
+},
+{
+"name": "US5NY3CL",
+"lname": "Erie Canal: Mohawk River - Schenectady",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3CL.zip",
+"zipfile_datetime": "20261231_003519",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:19Z",
+"zipfile_size": "15848",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-73.95,
+42.75,
+-73.875,
+42.825
+]
+},
+{
+"name": "US5NY3CM",
+"lname": "Erie Canal: Mohawk River - Niskayuna",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3CM.zip",
+"zipfile_datetime": "20261231_003519",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:19Z",
+"zipfile_size": "41533",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-73.875,
+42.75,
+-73.8,
+42.825
+]
+},
+{
+"name": "US5NY3DD",
+"lname": "Erie Canal: Mohawk River - Sprakers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DD.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "17059",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.55,
+42.825,
+-74.475,
+42.9
+]
+},
+{
+"name": "US5NY3DE",
+"lname": "Erie Canal: Mohawk River - Lasher Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DE.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "10867",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.475,
+42.825,
+-74.4,
+42.9
+]
+},
+{
+"name": "US5NY3DJ",
+"lname": "Erie Canal: Mohawk River - Rotterdam Junction",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DJ.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "26737",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.1,
+42.825,
+-74.025,
+42.9
+]
+},
+{
+"name": "US5NY3DK",
+"lname": "Erie Canal: Mohawk River - Scotia",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DK.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "21428",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.025,
+42.825,
+-73.95,
+42.9
+]
+},
+{
+"name": "US5NY3DL",
+"lname": "Erie Canal: Mohawk River - Alplaus",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DL.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "36853",
+"edtn": "3",
+"updn": "0",
+"uadt": "2024-08-07",
+"isdt": "2024-08-07",
+"box": [
+-73.95,
+42.825,
+-73.875,
+42.9
+]
+},
+{
+"name": "US5NY3DM",
+"lname": "Erie Canal: Mohawk River - Groom Corners",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DM.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "11386",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-73.875,
+42.825,
+-73.8,
+42.9
+]
+},
+{
+"name": "US5NY3DO",
+"lname": "Champlain Canal: Hudson River - Lock 1 to Mechanicsville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3DO.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "53541",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-08",
+"isdt": "2026-01-08",
+"box": [
+-73.725,
+42.825,
+-73.65,
+42.9
+]
+},
+{
+"name": "US5NY3EB",
+"lname": "Erie Canal: Mohawk River - Caroga Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EB.zip",
+"zipfile_datetime": "20261231_003518",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:18Z",
+"zipfile_size": "17720",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.7,
+42.9,
+-74.625,
+42.975
+]
+},
+{
+"name": "US5NY3EC",
+"lname": "Erie Canal: Mohawk River - Canajoharie to Fort Plain",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EC.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "27741",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.625,
+42.9,
+-74.55,
+42.975
+]
+},
+{
+"name": "US5NY3ED",
+"lname": "Erie Canal: Mohawk River - Knauderack Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3ED.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "10519",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.55,
+42.9,
+-74.475,
+42.975
+]
+},
+{
+"name": "US5NY3EE",
+"lname": "Erie Canal: Mohawk River - Randall",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EE.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "20376",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.475,
+42.9,
+-74.4,
+42.975
+]
+},
+{
+"name": "US5NY3EF",
+"lname": "Erie Canal: Mohawk River - Fultonville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EF.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "21031",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.4,
+42.9,
+-74.325,
+42.975
+]
+},
+{
+"name": "US5NY3EG",
+"lname": "Erie Canal: Mohawk River - Pepper Island to Danascara Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EG.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "32806",
+"edtn": "2",
+"updn": "1",
+"uadt": "2023-12-20",
+"isdt": "2025-07-14",
+"box": [
+-74.325,
+42.9,
+-74.25,
+42.975
+]
+},
+{
+"name": "US5NY3EH",
+"lname": "Erie Canal: Mohawk River - Amsterdam to Pepper Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EH.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "30277",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.25,
+42.9,
+-74.175,
+42.975
+]
+},
+{
+"name": "US5NY3EI",
+"lname": "Erie Canal: Mohawk River - Cranesville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EI.zip",
+"zipfile_datetime": "20261231_003517",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:17Z",
+"zipfile_size": "24643",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.175,
+42.9,
+-74.1,
+42.975
+]
+},
+{
+"name": "US5NY3EJ",
+"lname": "Erie Canal: Mohawk River - Chaughtanoonda Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EJ.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "10774",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.1,
+42.9,
+-74.025,
+42.975
+]
+},
+{
+"name": "US5NY3EO",
+"lname": "Champlain Canal: Hudson River - Mechanicsville to Stillwater",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EO.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "31191",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-08",
+"isdt": "2026-01-08",
+"box": [
+-73.725,
+42.9,
+-73.65,
+42.975
+]
+},
+{
+"name": "US5NY3EP",
+"lname": "Champlain Canal: Hudson River - Stillwater to Bemis Heights",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3EP.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "21023",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-08",
+"isdt": "2026-01-08",
+"box": [
+-73.65,
+42.9,
+-73.575,
+42.975
+]
+},
+{
+"name": "US5NY3FA",
+"lname": "Erie Canal: Mohawk River - Lock 16 to Nowadaga Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3FA.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "19740",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.775,
+42.975,
+-74.7,
+43.05
+]
+},
+{
+"name": "US5NY3FB",
+"lname": "Erie Canal: Mohawk River - St. Johnsville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3FB.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "20143",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-20",
+"isdt": "2023-12-20",
+"box": [
+-74.7,
+42.975,
+-74.625,
+43.05
+]
+},
+{
+"name": "US5NY3FP",
+"lname": "Champlain Canal: Hudson River - Kidney Creek to Flately Brook",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3FP.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "21551",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-08",
+"isdt": "2026-01-08",
+"box": [
+-73.65,
+42.975,
+-73.575,
+43.05
+]
+},
+{
+"name": "US5NY3GP",
+"lname": "Champlain Canal: Hudson River - Schuylerville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3GP.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "37507",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-07",
+"isdt": "2026-01-07",
+"box": [
+-73.65,
+43.05,
+-73.575,
+43.125
+]
+},
+{
+"name": "US5NY3GQ",
+"lname": "Champlain Canal: Hudson River - Batten Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3GQ.zip",
+"zipfile_datetime": "20261231_003516",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:16Z",
+"zipfile_size": "18556",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-07",
+"isdt": "2026-01-07",
+"box": [
+-73.575,
+43.05,
+-73.5,
+43.125
+]
+},
+{
+"name": "US5NY3HP",
+"lname": "Champlain Canal: Hudson River - Thomson to Moses Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3HP.zip",
+"zipfile_datetime": "20261231_003515",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:15Z",
+"zipfile_size": "35028",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-07",
+"isdt": "2026-01-07",
+"box": [
+-73.65,
+43.125,
+-73.575,
+43.2
+]
+},
+{
+"name": "US5NY3IP",
+"lname": "Champlain Canal: Hudson River - Griffin Island to Fort Edward",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3IP.zip",
+"zipfile_datetime": "20261231_003515",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:15Z",
+"zipfile_size": "33524",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-13",
+"isdt": "2026-01-13",
+"box": [
+-73.65,
+43.2,
+-73.575,
+43.275
+]
+},
+{
+"name": "US5NY3IQ",
+"lname": "Champlain Canal: Fort Edward",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY3IQ.zip",
+"zipfile_datetime": "20261231_003515",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:15Z",
+"zipfile_size": "11997",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-13",
+"isdt": "2026-01-13",
+"box": [
+-73.575,
+43.2,
+-73.5,
+43.275
+]
+},
+{
+"name": "US5NY4AW",
+"lname": "Erie Canal: Mohawk, Ilion and Frankfort",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY4AW.zip",
+"zipfile_datetime": "20261231_003514",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:14Z",
+"zipfile_size": "26001",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-75.075,
+42.975,
+-75.0,
+43.05
+]
+},
+{
+"name": "US5NY4AX",
+"lname": "Erie Canal: Herkimer",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY4AX.zip",
+"zipfile_datetime": "20261231_003514",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:14Z",
+"zipfile_size": "31558",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-75.0,
+42.975,
+-74.925,
+43.05
+]
+},
+{
+"name": "US5NY4AY",
+"lname": "Erie Canal: Mohawk River - Little Falls to Lock 18",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY4AY.zip",
+"zipfile_datetime": "20261231_003514",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:14Z",
+"zipfile_size": "28164",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-74.925,
+42.975,
+-74.85,
+43.05
+]
+},
+{
+"name": "US5NY4AZ",
+"lname": "Erie Canal: Mohawk River - Nowadaga Creek to Little Falls",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY4AZ.zip",
+"zipfile_datetime": "20261231_003514",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:14Z",
+"zipfile_size": "21684",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-74.85,
+42.975,
+-74.775,
+43.05
+]
+},
+{
+"name": "US5NY4BW",
+"lname": "Erie Canal: East Schuyler",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY4BW.zip",
+"zipfile_datetime": "20261231_003513",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:13Z",
+"zipfile_size": "8118",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-75.075,
+43.05,
+-75.0,
+43.125
+]
+},
+{
+"name": "US5NY9AM",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AM.zip",
+"zipfile_datetime": "20261231_003505",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:05Z",
+"zipfile_size": "15330",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-17",
+"isdt": "2025-09-17",
+"box": [
+-73.35,
+40.5,
+-73.275,
+40.575
+]
+},
+{
+"name": "US5NY9AN",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AN.zip",
+"zipfile_datetime": "20261231_003505",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:05Z",
+"zipfile_size": "13093",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-17",
+"isdt": "2025-09-17",
+"box": [
+-73.275,
+40.5,
+-73.2,
+40.575
+]
+},
+{
+"name": "US5NY9AO",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AO.zip",
+"zipfile_datetime": "20261231_003505",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:05Z",
+"zipfile_size": "12188",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-73.2,
+40.5,
+-73.125,
+40.575
+]
+},
+{
+"name": "US5NY9AP",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AP.zip",
+"zipfile_datetime": "20261231_003505",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:05Z",
+"zipfile_size": "13396",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-73.125,
+40.5,
+-73.05,
+40.575
+]
+},
+{
+"name": "US5NY9AQ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AQ.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "12809",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-73.05,
+40.5,
+-72.975,
+40.575
+]
+},
+{
+"name": "US5NY9AR",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AR.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "12286",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-72.975,
+40.5,
+-72.9,
+40.575
+]
+},
+{
+"name": "US5NY9AS",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AS.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "12104",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-19",
+"isdt": "2025-09-19",
+"box": [
+-72.9,
+40.5,
+-72.825,
+40.575
+]
+},
+{
+"name": "US5NY9AT",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9AT.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "12058",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-19",
+"isdt": "2025-09-19",
+"box": [
+-72.825,
+40.5,
+-72.75,
+40.575
+]
+},
+{
+"name": "US5NY9BM",
+"lname": "Cedar Beach to Robert Moses State Park, Fire Island, New York",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BM.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "114985",
+"edtn": "7",
+"updn": "1",
+"uadt": "2025-09-17",
+"isdt": "2026-04-10",
+"box": [
+-73.35,
+40.575,
+-73.275,
+40.65
+]
+},
+{
+"name": "US5NY9BN",
+"lname": "North Atlantic Ocean to Great South Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BN.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "83277",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-09-17",
+"isdt": "2026-06-18",
+"box": [
+-73.275,
+40.575,
+-73.2,
+40.65
+]
+},
+{
+"name": "US5NY9BO",
+"lname": "North Atlantic Ocean to Great South Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BO.zip",
+"zipfile_datetime": "20261231_003504",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:04Z",
+"zipfile_size": "54914",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-09-18",
+"isdt": "2025-11-26",
+"box": [
+-73.2,
+40.575,
+-73.125,
+40.65
+]
+},
+{
+"name": "US5NY9BP",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BP.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "23752",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-73.125,
+40.575,
+-73.05,
+40.65
+]
+},
+{
+"name": "US5NY9BQ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BQ.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "18428",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-73.05,
+40.575,
+-72.975,
+40.65
+]
+},
+{
+"name": "US5NY9BR",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BR.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "17037",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-18",
+"isdt": "2025-09-18",
+"box": [
+-72.975,
+40.575,
+-72.9,
+40.65
+]
+},
+{
+"name": "US5NY9BS",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BS.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "14187",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-19",
+"isdt": "2025-09-19",
+"box": [
+-72.9,
+40.575,
+-72.825,
+40.65
+]
+},
+{
+"name": "US5NY9BT",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9BT.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "12103",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-19",
+"isdt": "2025-09-19",
+"box": [
+-72.825,
+40.575,
+-72.75,
+40.65
+]
+},
+{
+"name": "US5NY9CM",
+"lname": "Bergen Point to Conklin Point, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CM.zip",
+"zipfile_datetime": "20261231_003503",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:03Z",
+"zipfile_size": "77285",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-09-22",
+"isdt": "2025-09-22",
+"box": [
+-73.35,
+40.65,
+-73.275,
+40.725
+]
+},
+{
+"name": "US5NY9CN",
+"lname": "Great South Bay to Awixa Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CN.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "100951",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-09-22",
+"isdt": "2025-09-22",
+"box": [
+-73.275,
+40.65,
+-73.2,
+40.725
+]
+},
+{
+"name": "US5NY9CO",
+"lname": "Great South Bay to Connequot River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CO.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "70680",
+"edtn": "7",
+"updn": "0",
+"uadt": "2025-11-26",
+"isdt": "2025-11-26",
+"box": [
+-73.2,
+40.65,
+-73.125,
+40.725
+]
+},
+{
+"name": "US5NY9CP",
+"lname": "Great South Bay and Fire Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CP.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "61502",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-09-23",
+"isdt": "2026-07-22",
+"box": [
+-73.125,
+40.65,
+-73.05,
+40.725
+]
+},
+{
+"name": "US5NY9CQ",
+"lname": "North Atlantic Ocean to Great South Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CQ.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "46497",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-23",
+"isdt": "2025-09-23",
+"box": [
+-73.05,
+40.65,
+-72.975,
+40.725
+]
+},
+{
+"name": "US5NY9CR",
+"lname": "North Atlantic Ocean to Bellport Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CR.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "51827",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-09-24",
+"isdt": "2026-07-24",
+"box": [
+-72.975,
+40.65,
+-72.9,
+40.725
+]
+},
+{
+"name": "US5NY9CS",
+"lname": "North Atlantic Ocean to Old Inlet",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CS.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "27385",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-24",
+"isdt": "2025-09-24",
+"box": [
+-72.9,
+40.65,
+-72.825,
+40.725
+]
+},
+{
+"name": "US5NY9CT",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CT.zip",
+"zipfile_datetime": "20261231_003502",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:02Z",
+"zipfile_size": "20291",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-11-26",
+"isdt": "2025-11-26",
+"box": [
+-72.825,
+40.65,
+-72.75,
+40.725
+]
+},
+{
+"name": "US5NY9CU",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CU.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "24581",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-11-26",
+"isdt": "2025-11-26",
+"box": [
+-72.75,
+40.65,
+-72.675,
+40.725
+]
+},
+{
+"name": "US5NY9CV",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9CV.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "16269",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-11-26",
+"isdt": "2025-11-26",
+"box": [
+-72.675,
+40.65,
+-72.6,
+40.725
+]
+},
+{
+"name": "US5NY9DN",
+"lname": "Awixa Creek",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DN.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "14417",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-22",
+"isdt": "2025-09-22",
+"box": [
+-73.275,
+40.725,
+-73.2,
+40.8
+]
+},
+{
+"name": "US5NY9DO",
+"lname": "Connequot River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DO.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "33928",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-22",
+"isdt": "2025-09-22",
+"box": [
+-73.2,
+40.725,
+-73.125,
+40.8
+]
+},
+{
+"name": "US5NY9DP",
+"lname": "West Sayville to Bayport, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DP.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "37224",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-09-23",
+"isdt": "2026-07-22",
+"box": [
+-73.125,
+40.725,
+-73.05,
+40.8
+]
+},
+{
+"name": "US5NY9DQ",
+"lname": "Great South Bay to Patchogue Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DQ.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "100181",
+"edtn": "4",
+"updn": "2",
+"uadt": "2025-09-23",
+"isdt": "2026-10-27",
+"box": [
+-73.05,
+40.725,
+-72.975,
+40.8
+]
+},
+{
+"name": "US5NY9DR",
+"lname": "Bellport Bay to Great South Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DR.zip",
+"zipfile_datetime": "20261231_003501",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:01Z",
+"zipfile_size": "58693",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-09-24",
+"isdt": "2026-07-27",
+"box": [
+-72.975,
+40.725,
+-72.9,
+40.8
+]
+},
+{
+"name": "US5NY9DS",
+"lname": "Bellport Bay to Narrow Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DS.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "96682",
+"edtn": "5",
+"updn": "4",
+"uadt": "2025-09-24",
+"isdt": "2026-09-25",
+"box": [
+-72.9,
+40.725,
+-72.825,
+40.8
+]
+},
+{
+"name": "US5NY9DT",
+"lname": "Moriches Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DT.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "132526",
+"edtn": "8",
+"updn": "2",
+"uadt": "2025-09-29",
+"isdt": "2026-08-17",
+"box": [
+-72.825,
+40.725,
+-72.75,
+40.8
+]
+},
+{
+"name": "US5NY9DU",
+"lname": "North Atlantic Ocean and Moriches Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DU.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "63998",
+"edtn": "5",
+"updn": "3",
+"uadt": "2025-09-25",
+"isdt": "2026-08-17",
+"box": [
+-72.75,
+40.725,
+-72.675,
+40.8
+]
+},
+{
+"name": "US5NY9DV",
+"lname": "North Atlantic Ocean and Quantuck Canal",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9DV.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "41787",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-03",
+"isdt": "2025-12-03",
+"box": [
+-72.675,
+40.725,
+-72.6,
+40.8
+]
+},
+{
+"name": "US5NY9ES",
+"lname": "Moriches, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9ES.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "14674",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-24",
+"isdt": "2025-09-24",
+"box": [
+-72.9,
+40.8,
+-72.825,
+40.875
+]
+},
+{
+"name": "US5NY9ET",
+"lname": "East Moriches, Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9ET.zip",
+"zipfile_datetime": "20261231_003500",
+"zipfile_datetime_iso8601": "2026-12-31T05:35:00Z",
+"zipfile_size": "14871",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-25",
+"isdt": "2025-09-25",
+"box": [
+-72.825,
+40.8,
+-72.75,
+40.875
+]
+},
+{
+"name": "US5NY9EU",
+"lname": "Seatuck Cove and Creek and Speonk River",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9EU.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "46037",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-09-25",
+"isdt": "2025-09-25",
+"box": [
+-72.75,
+40.8,
+-72.675,
+40.875
+]
+},
+{
+"name": "US5NY9EV",
+"lname": "Beaverdam Creek and Quantuck Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9EV.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "67757",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-03",
+"isdt": "2025-12-03",
+"box": [
+-72.675,
+40.8,
+-72.6,
+40.875
+]
+},
+{
+"name": "US5NY9FM",
+"lname": "Northport Basin to Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9FM.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "47654",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-12-05",
+"isdt": "2025-12-05",
+"box": [
+-73.35,
+40.875,
+-73.275,
+40.95
+]
+},
+{
+"name": "US5NY9FN",
+"lname": "Sunken Meadow State Park to Short Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9FN.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "65744",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-05",
+"isdt": "2025-12-05",
+"box": [
+-73.275,
+40.875,
+-73.2,
+40.95
+]
+},
+{
+"name": "US5NY9FO",
+"lname": "Nissequogue to Stony Brook",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9FO.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "62908",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-05",
+"isdt": "2025-12-05",
+"box": [
+-73.2,
+40.875,
+-73.125,
+40.95
+]
+},
+{
+"name": "US5NY9FV",
+"lname": "Riverhead to Flanders Bay",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9FV.zip",
+"zipfile_datetime": "20261231_003459",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:59Z",
+"zipfile_size": "68629",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-12-03",
+"isdt": "2025-12-03",
+"box": [
+-72.675,
+40.875,
+-72.6,
+40.95
+]
+},
+{
+"name": "US5NY9GM",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GM.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "27928",
+"edtn": "2",
+"updn": "1",
+"uadt": "2025-12-05",
+"isdt": "2026-06-03",
+"box": [
+-73.35,
+40.95,
+-73.275,
+41.025
+]
+},
+{
+"name": "US5NY9GN",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GN.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "25618",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-05",
+"isdt": "2025-12-05",
+"box": [
+-73.275,
+40.95,
+-73.2,
+41.025
+]
+},
+{
+"name": "US5NY9GO",
+"lname": "Crane Neck Point to Flax Pond",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GO.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "40345",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-05",
+"isdt": "2025-12-05",
+"box": [
+-73.2,
+40.95,
+-73.125,
+41.025
+]
+},
+{
+"name": "US5NY9GQ",
+"lname": "Mount Sinai Harbor",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GQ.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "131428",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-09",
+"isdt": "2025-12-09",
+"box": [
+-73.05,
+40.95,
+-72.975,
+41.025
+]
+},
+{
+"name": "US5NY9GR",
+"lname": "Sound Beach to Shoreham Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GR.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "30150",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-22",
+"isdt": "2025-12-22",
+"box": [
+-72.975,
+40.95,
+-72.9,
+41.025
+]
+},
+{
+"name": "US5NY9GS",
+"lname": "Shoreham Beach to Herod Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GS.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "38302",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-22",
+"isdt": "2025-12-22",
+"box": [
+-72.9,
+40.95,
+-72.825,
+41.025
+]
+},
+{
+"name": "US5NY9GT",
+"lname": "Wildwood State Park North Shore Long Island",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GT.zip",
+"zipfile_datetime": "20261231_003458",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:58Z",
+"zipfile_size": "31998",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.825,
+40.95,
+-72.75,
+41.025
+]
+},
+{
+"name": "US5NY9GU",
+"lname": "Friars Head to Centerville",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GU.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "31959",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.75,
+40.95,
+-72.675,
+41.025
+]
+},
+{
+"name": "US5NY9GV",
+"lname": "Jacobs Point",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9GV.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "36258",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.675,
+40.95,
+-72.6,
+41.025
+]
+},
+{
+"name": "US5NY9HO",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HO.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "28732",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-09",
+"isdt": "2025-12-09",
+"box": [
+-73.2,
+41.025,
+-73.125,
+41.1
+]
+},
+{
+"name": "US5NY9HP",
+"lname": "Long Island Sound - Stratford Shoal",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HP.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "40809",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-12-09",
+"isdt": "2026-05-13",
+"box": [
+-73.125,
+41.025,
+-73.05,
+41.1
+]
+},
+{
+"name": "US5NY9HQ",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HQ.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "22522",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-12-09",
+"isdt": "2025-12-09",
+"box": [
+-73.05,
+41.025,
+-72.975,
+41.1
+]
+},
+{
+"name": "US5NY9HR",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HR.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "22376",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-22",
+"isdt": "2025-12-22",
+"box": [
+-72.975,
+41.025,
+-72.9,
+41.1
+]
+},
+{
+"name": "US5NY9HS",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HS.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "24696",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-22",
+"isdt": "2025-12-22",
+"box": [
+-72.9,
+41.025,
+-72.825,
+41.1
+]
+},
+{
+"name": "US5NY9HT",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HT.zip",
+"zipfile_datetime": "20261231_003457",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:57Z",
+"zipfile_size": "20586",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.825,
+41.025,
+-72.75,
+41.1
+]
+},
+{
+"name": "US5NY9HU",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HU.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "25684",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.75,
+41.025,
+-72.675,
+41.1
+]
+},
+{
+"name": "US5NY9HV",
+"lname": "Long Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NY9HV.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "20812",
+"edtn": "2",
+"updn": "0",
+"uadt": "2025-12-10",
+"isdt": "2025-12-10",
+"box": [
+-72.675,
+41.025,
+-72.6,
+41.1
+]
+},
+{
+"name": "US5NYC1J",
+"lname": "Hudson River, Rattlesnake Island to New Baltimore",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC1J.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "68220",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-20",
+"isdt": "2026-01-20",
+"box": [
+-73.8,
+42.375,
+-73.725,
+42.45
+]
+},
+{
+"name": "US5NYC2J",
+"lname": "Hudson River, New Baltimore to Schermerhorn Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC2J.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "95585",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-01-20",
+"isdt": "2026-11-12",
+"box": [
+-73.8,
+42.45,
+-73.725,
+42.525
+]
+},
+{
+"name": "US5NYC3J",
+"lname": "Hudson River, Schermerhorn Island to Island Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC3J.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "66614",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-20",
+"isdt": "2026-01-20",
+"box": [
+-73.8,
+42.525,
+-73.725,
+42.6
+]
+},
+{
+"name": "US5NYC4J",
+"lname": "Hudson River, Albany",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC4J.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "76938",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-01-20",
+"isdt": "2026-01-20",
+"box": [
+-73.8,
+42.6,
+-73.725,
+42.675
+]
+},
+{
+"name": "US5NYC4K",
+"lname": "Hudson River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC4K.zip",
+"zipfile_datetime": "20261231_003456",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:56Z",
+"zipfile_size": "18029",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-20",
+"isdt": "2026-01-20",
+"box": [
+-73.725,
+42.6,
+-73.65,
+42.675
+]
+},
+{
+"name": "US5NYC5K",
+"lname": "Hudson River, Troy",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC5K.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "71171",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-01-20",
+"isdt": "2026-11-12",
+"box": [
+-73.725,
+42.675,
+-73.65,
+42.75
+]
+},
+{
+"name": "US5NYC6J",
+"lname": "Erie Canal: Mohawk River - Crescent to Mohawk View",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC6J.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "63266",
+"edtn": "2",
+"updn": "0",
+"uadt": "2023-12-21",
+"isdt": "2023-12-21",
+"box": [
+-73.8,
+42.75,
+-73.725,
+42.825
+]
+},
+{
+"name": "US5NYC6K",
+"lname": "Erie Canal: Hudson and Mohawk Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYC6K.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "104996",
+"edtn": "2",
+"updn": "2",
+"uadt": "2023-12-21",
+"isdt": "2025-06-25",
+"box": [
+-73.725,
+42.75,
+-73.65,
+42.825
+]
+},
+{
+"name": "US5NYCAB",
+"lname": "Raritan River to New Brunswick",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAB.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "122415",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-06-26",
+"isdt": "2026-06-26",
+"box": [
+-74.4,
+40.425,
+-74.325,
+40.5
+]
+},
+{
+"name": "US5NYCAC",
+"lname": "Raritan River Raritan Bay to New Brunswick",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAC.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "131164",
+"edtn": "16",
+"updn": "0",
+"uadt": "2026-11-09",
+"isdt": "2026-11-09",
+"box": [
+-74.325,
+40.425,
+-74.25,
+40.5
+]
+},
+{
+"name": "US5NYCAD",
+"lname": "Raritan Bay and Southern Part of Arthur Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAD.zip",
+"zipfile_datetime": "20261231_003455",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:55Z",
+"zipfile_size": "146384",
+"edtn": "12",
+"updn": "0",
+"uadt": "2026-06-23",
+"isdt": "2026-06-23",
+"box": [
+-74.25,
+40.425,
+-74.175,
+40.5
+]
+},
+{
+"name": "US5NYCAE",
+"lname": "New York Lower Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAE.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "92249",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-06-10",
+"isdt": "2026-08-20",
+"box": [
+-74.175,
+40.425,
+-74.1,
+40.5
+]
+},
+{
+"name": "US5NYCAF",
+"lname": "New York Lower Bay and Sandy Hook Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAF.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "92297",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-10-19",
+"isdt": "2026-10-19",
+"box": [
+-74.1,
+40.425,
+-74.025,
+40.5
+]
+},
+{
+"name": "US5NYCAG",
+"lname": "New York Lower Bay and Sandy Hook Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAG.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "110268",
+"edtn": "14",
+"updn": "0",
+"uadt": "2026-10-19",
+"isdt": "2026-10-19",
+"box": [
+-74.025,
+40.425,
+-73.95,
+40.5
+]
+},
+{
+"name": "US5NYCAH",
+"lname": "Approach to New York Lower Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAH.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "96896",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-10-14",
+"isdt": "2026-10-14",
+"box": [
+-73.95,
+40.425,
+-73.875,
+40.5
+]
+},
+{
+"name": "US5NYCAI",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAI.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "34566",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.875,
+40.425,
+-73.8,
+40.5
+]
+},
+{
+"name": "US5NYCAJ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCAJ.zip",
+"zipfile_datetime": "20261231_003454",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:54Z",
+"zipfile_size": "29157",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.8,
+40.425,
+-73.725,
+40.5
+]
+},
+{
+"name": "US5NYCBB",
+"lname": "Raritan River to New Brunswick",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBB.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "11908",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-02",
+"isdt": "2026-01-02",
+"box": [
+-74.4,
+40.5,
+-74.325,
+40.575
+]
+},
+{
+"name": "US5NYCBC",
+"lname": "Raritan River Raritan Bay South Part Arthur Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBC.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "163068",
+"edtn": "11",
+"updn": "0",
+"uadt": "2026-06-26",
+"isdt": "2026-06-26",
+"box": [
+-74.325,
+40.5,
+-74.25,
+40.575
+]
+},
+{
+"name": "US5NYCBD",
+"lname": "Raritan Bay and Southern Part of Arthur Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBD.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "191432",
+"edtn": "8",
+"updn": "1",
+"uadt": "2026-06-23",
+"isdt": "2026-08-20",
+"box": [
+-74.25,
+40.5,
+-74.175,
+40.575
+]
+},
+{
+"name": "US5NYCBE",
+"lname": "New York Lower Bay Northern Part",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBE.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "129556",
+"edtn": "10",
+"updn": "3",
+"uadt": "2026-06-10",
+"isdt": "2026-12-18",
+"box": [
+-74.175,
+40.5,
+-74.1,
+40.575
+]
+},
+{
+"name": "US5NYCBF",
+"lname": "New York Lower Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBF.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "104664",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-11-10",
+"isdt": "2026-11-10",
+"box": [
+-74.1,
+40.5,
+-74.025,
+40.575
+]
+},
+{
+"name": "US5NYCBG",
+"lname": "New York Lower Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBG.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "178726",
+"edtn": "10",
+"updn": "0",
+"uadt": "2026-11-10",
+"isdt": "2026-11-10",
+"box": [
+-74.025,
+40.5,
+-73.95,
+40.575
+]
+},
+{
+"name": "US5NYCBH",
+"lname": "Rockaway Inlet",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBH.zip",
+"zipfile_datetime": "20261231_003453",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:53Z",
+"zipfile_size": "147952",
+"edtn": "11",
+"updn": "0",
+"uadt": "2026-10-14",
+"isdt": "2026-10-14",
+"box": [
+-73.95,
+40.5,
+-73.875,
+40.575
+]
+},
+{
+"name": "US5NYCBI",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBI.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "43256",
+"edtn": "7",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.875,
+40.5,
+-73.8,
+40.575
+]
+},
+{
+"name": "US5NYCBJ",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCBJ.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "32617",
+"edtn": "5",
+"updn": "0",
+"uadt": "2025-12-12",
+"isdt": "2025-12-12",
+"box": [
+-73.8,
+40.5,
+-73.725,
+40.575
+]
+},
+{
+"name": "US5NYCCD",
+"lname": "Northern Part of Arthur Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCCD.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "125008",
+"edtn": "7",
+"updn": "0",
+"uadt": "2026-05-27",
+"isdt": "2026-05-27",
+"box": [
+-74.25,
+40.575,
+-74.175,
+40.65
+]
+},
+{
+"name": "US5NYCCE",
+"lname": "Kill Van Kull",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCCE.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "109597",
+"edtn": "12",
+"updn": "2",
+"uadt": "2026-05-27",
+"isdt": "2026-10-30",
+"box": [
+-74.175,
+40.575,
+-74.1,
+40.65
+]
+},
+{
+"name": "US5NYCCF",
+"lname": "New York Harbor, New York Lower Bay Northern Part, Upper Bay and Narrows",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCCF.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "230237",
+"edtn": "10",
+"updn": "5",
+"uadt": "2026-01-26",
+"isdt": "2026-08-04",
+"box": [
+-74.1,
+40.575,
+-74.025,
+40.65
+]
+},
+{
+"name": "US5NYCCG",
+"lname": "NY Harbor, Gravesend Bay, Northern Part Lower Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCCG.zip",
+"zipfile_datetime": "20261231_003452",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:52Z",
+"zipfile_size": "85365",
+"edtn": "8",
+"updn": "4",
+"uadt": "2026-04-28",
+"isdt": "2026-11-23",
+"box": [
+-74.025,
+40.575,
+-73.95,
+40.65
+]
+},
+{
+"name": "US5NYCDD",
+"lname": "Northern Part of Arthur Kill",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCDD.zip",
+"zipfile_datetime": "20261231_003451",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:51Z",
+"zipfile_size": "13500",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-26",
+"isdt": "2026-01-26",
+"box": [
+-74.25,
+40.65,
+-74.175,
+40.725
+]
+},
+{
+"name": "US5NYCDE",
+"lname": "Newark Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCDE.zip",
+"zipfile_datetime": "20261231_003451",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:51Z",
+"zipfile_size": "140658",
+"edtn": "10",
+"updn": "2",
+"uadt": "2026-05-27",
+"isdt": "2026-08-27",
+"box": [
+-74.175,
+40.65,
+-74.1,
+40.725
+]
+},
+{
+"name": "US5NYCDF",
+"lname": "New York Harbor, Upper Bay, Hudson and Hackensack Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCDF.zip",
+"zipfile_datetime": "20261231_003451",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:51Z",
+"zipfile_size": "267575",
+"edtn": "16",
+"updn": "5",
+"uadt": "2026-07-01",
+"isdt": "2026-11-13",
+"box": [
+-74.1,
+40.65,
+-74.025,
+40.725
+]
+},
+{
+"name": "US5NYCDG",
+"lname": "NY Harbor, Upper Bay, Hudson and East Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCDG.zip",
+"zipfile_datetime": "20261231_003451",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:51Z",
+"zipfile_size": "307220",
+"edtn": "13",
+"updn": "3",
+"uadt": "2026-07-01",
+"isdt": "2026-10-16",
+"box": [
+-74.025,
+40.65,
+-73.95,
+40.725
+]
+},
+{
+"name": "US5NYCEE",
+"lname": "Passaic River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCEE.zip",
+"zipfile_datetime": "20261231_003451",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:51Z",
+"zipfile_size": "103742",
+"edtn": "5",
+"updn": "2",
+"uadt": "2026-07-17",
+"isdt": "2026-11-18",
+"box": [
+-74.175,
+40.725,
+-74.1,
+40.8
+]
+},
+{
+"name": "US5NYCEF",
+"lname": "Hackensack and Hudson Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCEF.zip",
+"zipfile_datetime": "20261231_003450",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:50Z",
+"zipfile_size": "118290",
+"edtn": "8",
+"updn": "1",
+"uadt": "2026-08-14",
+"isdt": "2026-08-27",
+"box": [
+-74.1,
+40.725,
+-74.025,
+40.8
+]
+},
+{
+"name": "US5NYCEG",
+"lname": "Hudson and East Rivers- Newtown Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCEG.zip",
+"zipfile_datetime": "20261231_003450",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:50Z",
+"zipfile_size": "230412",
+"edtn": "17",
+"updn": "3",
+"uadt": "2026-06-15",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+40.725,
+-73.95,
+40.8
+]
+},
+{
+"name": "US5NYCFE",
+"lname": "Passaic River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFE.zip",
+"zipfile_datetime": "20261231_003450",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:50Z",
+"zipfile_size": "45993",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-07-17",
+"isdt": "2026-07-17",
+"box": [
+-74.175,
+40.8,
+-74.1,
+40.875
+]
+},
+{
+"name": "US5NYCFF",
+"lname": "Hackensack River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFF.zip",
+"zipfile_datetime": "20261231_003450",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:50Z",
+"zipfile_size": "70724",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-07-17",
+"isdt": "2026-07-17",
+"box": [
+-74.1,
+40.8,
+-74.025,
+40.875
+]
+},
+{
+"name": "US5NYCFG",
+"lname": "Hudson River, Riverside Park to Coytesville",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFG.zip",
+"zipfile_datetime": "20261231_003449",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:49Z",
+"zipfile_size": "133313",
+"edtn": "12",
+"updn": "2",
+"uadt": "2026-06-15",
+"isdt": "2026-07-27",
+"box": [
+-74.025,
+40.8,
+-73.95,
+40.875
+]
+},
+{
+"name": "US5NYCFH",
+"lname": "Harlem, Bronx and East Rivers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFH.zip",
+"zipfile_datetime": "20261231_003449",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:49Z",
+"zipfile_size": "294101",
+"edtn": "17",
+"updn": "0",
+"uadt": "2026-09-08",
+"isdt": "2026-09-08",
+"box": [
+-73.95,
+40.8,
+-73.875,
+40.875
+]
+},
+{
+"name": "US5NYCFI",
+"lname": "East River and Eastchester Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFI.zip",
+"zipfile_datetime": "20261231_003449",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:49Z",
+"zipfile_size": "163005",
+"edtn": "7",
+"updn": "1",
+"uadt": "2026-05-28",
+"isdt": "2026-06-25",
+"box": [
+-73.875,
+40.8,
+-73.8,
+40.875
+]
+},
+{
+"name": "US5NYCFJ",
+"lname": "East River to Little Neck Bay",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCFJ.zip",
+"zipfile_datetime": "20261231_003449",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:49Z",
+"zipfile_size": "280351",
+"edtn": "8",
+"updn": "0",
+"uadt": "2026-05-28",
+"isdt": "2026-05-28",
+"box": [
+-73.8,
+40.8,
+-73.725,
+40.875
+]
+},
+{
+"name": "US5NYCGF",
+"lname": "Hackensack River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCGF.zip",
+"zipfile_datetime": "20261231_003449",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:49Z",
+"zipfile_size": "20555",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-07-17",
+"isdt": "2026-07-17",
+"box": [
+-74.1,
+40.875,
+-74.025,
+40.95
+]
+},
+{
+"name": "US5NYCGH",
+"lname": "Hudson River, Spuyten Duyvil to Yonkers",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCGH.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "234910",
+"edtn": "5",
+"updn": "4",
+"uadt": "2026-03-11",
+"isdt": "2026-09-03",
+"box": [
+-73.95,
+40.875,
+-73.875,
+40.95
+]
+},
+{
+"name": "US5NYCHH",
+"lname": "Hudson River, Yonkers to Dobbs Ferry",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCHH.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "160326",
+"edtn": "6",
+"updn": "1",
+"uadt": "2026-09-03",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+40.95,
+-73.875,
+41.025
+]
+},
+{
+"name": "US5NYCIH",
+"lname": "Hudson River, Piermont Creek to Nyack",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCIH.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "144506",
+"edtn": "6",
+"updn": "1",
+"uadt": "2026-09-03",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.025,
+-73.875,
+41.1
+]
+},
+{
+"name": "US5NYCII",
+"lname": "Hudson River, Sleepy Hollow to Wappinger Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCII.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "46806",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-09-03",
+"isdt": "2026-09-03",
+"box": [
+-73.875,
+41.025,
+-73.8,
+41.1
+]
+},
+{
+"name": "US5NYCJH",
+"lname": "Hudson River, Upper Nyack to Tellers Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCJH.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "107593",
+"edtn": "3",
+"updn": "2",
+"uadt": "2026-01-26",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.1,
+-73.875,
+41.175
+]
+},
+{
+"name": "US5NYCJI",
+"lname": "Hudson River, Scarborough",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCJI.zip",
+"zipfile_datetime": "20261231_003448",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:48Z",
+"zipfile_size": "35005",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-26",
+"isdt": "2026-01-26",
+"box": [
+-73.875,
+41.1,
+-73.8,
+41.175
+]
+},
+{
+"name": "US5NYCKG",
+"lname": "Hudson River, Haverstraw to Stony Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCKG.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "131870",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-01-27",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.175,
+-73.95,
+41.25
+]
+},
+{
+"name": "US5NYCKH",
+"lname": "Hudson River, Croton Point to Montrose Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCKH.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "80954",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-01-27",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.175,
+-73.875,
+41.25
+]
+},
+{
+"name": "US5NYCKI",
+"lname": "Hudson River, Croton River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCKI.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "16628",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-27",
+"isdt": "2026-01-27",
+"box": [
+-73.875,
+41.175,
+-73.8,
+41.25
+]
+},
+{
+"name": "US5NYCLG",
+"lname": "Hudson River, Fort Clinton to Verplank Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCLG.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "113180",
+"edtn": "5",
+"updn": "2",
+"uadt": "2026-01-27",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.25,
+-73.95,
+41.325
+]
+},
+{
+"name": "US5NYCLH",
+"lname": "Hudson River, Camp Smith to Buchanan",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCLH.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "47023",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-01-27",
+"isdt": "2026-01-27",
+"box": [
+-73.95,
+41.25,
+-73.875,
+41.325
+]
+},
+{
+"name": "US5NYCMG",
+"lname": "Hudson River, West Point to Fort Montgomery",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCMG.zip",
+"zipfile_datetime": "20261231_003447",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:47Z",
+"zipfile_size": "125751",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-01-28",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.325,
+-73.95,
+41.4
+]
+},
+{
+"name": "US5NYCMH",
+"lname": "Hudson River, Constitution Island to Arden Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCMH.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "35993",
+"edtn": "4",
+"updn": "1",
+"uadt": "2026-01-28",
+"isdt": "2026-09-03",
+"box": [
+-73.95,
+41.325,
+-73.875,
+41.4
+]
+},
+{
+"name": "US5NYCNG",
+"lname": "Hudson River, Magazine Point to Plum Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCNG.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "93987",
+"edtn": "4",
+"updn": "1",
+"uadt": "2026-01-28",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.4,
+-73.95,
+41.475
+]
+},
+{
+"name": "US5NYCNH",
+"lname": "Hudson River, Foundry Cove",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCNH.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "33237",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-28",
+"isdt": "2026-01-28",
+"box": [
+-73.95,
+41.4,
+-73.875,
+41.475
+]
+},
+{
+"name": "US5NYCOG",
+"lname": "Hudson River, Dutchess Junction to Brockway",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCOG.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "90002",
+"edtn": "4",
+"updn": "1",
+"uadt": "2026-01-28",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.475,
+-73.95,
+41.55
+]
+},
+{
+"name": "US5NYCPG",
+"lname": "Hudson River, Chelsea to Pegs Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCPG.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "78219",
+"edtn": "4",
+"updn": "1",
+"uadt": "2026-01-28",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.55,
+-73.95,
+41.625
+]
+},
+{
+"name": "US5NYCPH",
+"lname": "Hudson River, Wappinger Creek to Cobalt Lake",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCPH.zip",
+"zipfile_datetime": "20261231_003446",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:46Z",
+"zipfile_size": "33724",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-01-28",
+"isdt": "2026-01-28",
+"box": [
+-73.95,
+41.55,
+-73.875,
+41.625
+]
+},
+{
+"name": "US5NYCQG",
+"lname": "Hudson River, Hudson Suspension Bridge to Milton",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCQG.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "32925",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-01-28",
+"isdt": "2026-01-28",
+"box": [
+-74.025,
+41.625,
+-73.95,
+41.7
+]
+},
+{
+"name": "US5NYCQH",
+"lname": "Hudson River, Crown Heights to Poughkeepsie",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCQH.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "70801",
+"edtn": "2",
+"updn": "2",
+"uadt": "2026-01-28",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.625,
+-73.875,
+41.7
+]
+},
+{
+"name": "US5NYCRG",
+"lname": "Hudson River, Hudson Suspension Bridge to Rogers Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCRG.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "19220",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-02-12",
+"isdt": "2026-02-12",
+"box": [
+-74.025,
+41.7,
+-73.95,
+41.775
+]
+},
+{
+"name": "US5NYCRH",
+"lname": "Hudson River, Roger Pt to Hudson Suspension Bridge",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCRH.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "100883",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-02-12",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.7,
+-73.875,
+41.775
+]
+},
+{
+"name": "US5NYCSG",
+"lname": "Hudson River, Rogers Point to Esopus",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCSG.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "35500",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-02-12",
+"isdt": "2026-02-12",
+"box": [
+-74.025,
+41.775,
+-73.95,
+41.85
+]
+},
+{
+"name": "US5NYCSH",
+"lname": "Hudson River, Hyde Park to Norrie Yacht Basin",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCSH.zip",
+"zipfile_datetime": "20261231_003445",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:45Z",
+"zipfile_size": "51000",
+"edtn": "2",
+"updn": "0",
+"uadt": "2026-02-12",
+"isdt": "2026-02-12",
+"box": [
+-73.95,
+41.775,
+-73.875,
+41.85
+]
+},
+{
+"name": "US5NYCTG",
+"lname": "Hudson River, Ulster Park to Rondout Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCTG.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "110597",
+"edtn": "7",
+"updn": "1",
+"uadt": "2026-03-26",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.85,
+-73.95,
+41.925
+]
+},
+{
+"name": "US5NYCTH",
+"lname": "Hudson River, Dinsmore Point to Rhinecliff",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCTH.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "46837",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-02-06",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.85,
+-73.875,
+41.925
+]
+},
+{
+"name": "US5NYCUG",
+"lname": "Hudson River, Lake Katrine to Kingston Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCUG.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "67643",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-02-06",
+"isdt": "2026-09-10",
+"box": [
+-74.025,
+41.925,
+-73.95,
+42.0
+]
+},
+{
+"name": "US5NYCUH",
+"lname": "Hudson River, Ulster Landing to Kingston Point",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCUH.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "70886",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-02-06",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+41.925,
+-73.875,
+42.0
+]
+},
+{
+"name": "US5NYCVH",
+"lname": "Hudson River, Barrytown to Esopus Creek",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCVH.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "110398",
+"edtn": "7",
+"updn": "2",
+"uadt": "2026-02-06",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+42.0,
+-73.875,
+42.075
+]
+},
+{
+"name": "US5NYCWH",
+"lname": "Hudson River, Saugerties to Germantown",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCWH.zip",
+"zipfile_datetime": "20261231_003444",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:44Z",
+"zipfile_size": "70938",
+"edtn": "4",
+"updn": "2",
+"uadt": "2026-02-06",
+"isdt": "2026-09-10",
+"box": [
+-73.95,
+42.075,
+-73.875,
+42.15
+]
+},
+{
+"name": "US5NYCXH",
+"lname": "Hudson River, Duck Cove to Linlithgo",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCXH.zip",
+"zipfile_datetime": "20261231_003443",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:43Z",
+"zipfile_size": "44363",
+"edtn": "5",
+"updn": "0",
+"uadt": "2026-02-09",
+"isdt": "2026-02-09",
+"box": [
+-73.95,
+42.15,
+-73.875,
+42.225
+]
+},
+{
+"name": "US5NYCXI",
+"lname": "Hudson River, Roeliff Jansen Kill to Rogers Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCXI.zip",
+"zipfile_datetime": "20261231_003443",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:43Z",
+"zipfile_size": "107274",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-02-09",
+"isdt": "2026-09-10",
+"box": [
+-73.875,
+42.15,
+-73.8,
+42.225
+]
+},
+{
+"name": "US5NYCYI",
+"lname": "Hudson River, Rogers Island to Sleepy Hollow Lake",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCYI.zip",
+"zipfile_datetime": "20261231_003443",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:43Z",
+"zipfile_size": "83819",
+"edtn": "3",
+"updn": "0",
+"uadt": "2026-02-09",
+"isdt": "2026-02-09",
+"box": [
+-73.875,
+42.225,
+-73.8,
+42.3
+]
+},
+{
+"name": "US5NYCYJ",
+"lname": "Hudson River, Sleepy Hollow Lake to Coxsackie",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCYJ.zip",
+"zipfile_datetime": "20261231_003443",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:43Z",
+"zipfile_size": "80751",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-02-09",
+"isdt": "2026-08-28",
+"box": [
+-73.8,
+42.225,
+-73.725,
+42.3
+]
+},
+{
+"name": "US5NYCZJ",
+"lname": "Hudson River, Coxsackie to Newton Hook",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5NYCZJ.zip",
+"zipfile_datetime": "20261231_003443",
+"zipfile_datetime_iso8601": "2026-12-31T05:34:43Z",
+"zipfile_size": "122647",
+"edtn": "3",
+"updn": "1",
+"uadt": "2026-02-09",
+"isdt": "2026-09-10",
+"box": [
+-73.8,
+42.3,
+-73.725,
+42.375
+]
+},
+{
+"name": "US5PHLCF",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLCF.zip",
+"zipfile_datetime": "20261231_003359",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:59Z",
+"zipfile_size": "30915",
+"edtn": "3",
+"updn": "0",
+"uadt": "2024-02-05",
+"isdt": "2024-02-05",
+"box": [
+-75.075,
+39.9,
+-75.0,
+39.975
+]
+},
+{
+"name": "US5PHLDF",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLDF.zip",
+"zipfile_datetime": "20261231_003359",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:59Z",
+"zipfile_size": "185306",
+"edtn": "7",
+"updn": "7",
+"uadt": "2024-02-05",
+"isdt": "2026-12-11",
+"box": [
+-75.075,
+39.975,
+-75.0,
+40.05
+]
+},
+{
+"name": "US5PHLDG",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLDG.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "98678",
+"edtn": "6",
+"updn": "0",
+"uadt": "2024-01-10",
+"isdt": "2024-01-10",
+"box": [
+-75.0,
+39.975,
+-74.925,
+40.05
+]
+},
+{
+"name": "US5PHLDH",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLDH.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "63934",
+"edtn": "3",
+"updn": "0",
+"uadt": "2024-01-10",
+"isdt": "2024-01-10",
+"box": [
+-74.925,
+39.975,
+-74.85,
+40.05
+]
+},
+{
+"name": "US5PHLEG",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLEG.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "77136",
+"edtn": "4",
+"updn": "1",
+"uadt": "2024-01-10",
+"isdt": "2026-03-06",
+"box": [
+-75.0,
+40.05,
+-74.925,
+40.125
+]
+},
+{
+"name": "US5PHLEH",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLEH.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "125295",
+"edtn": "5",
+"updn": "6",
+"uadt": "2024-01-10",
+"isdt": "2026-09-03",
+"box": [
+-74.925,
+40.05,
+-74.85,
+40.125
+]
+},
+{
+"name": "US5PHLEI",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLEI.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "132704",
+"edtn": "5",
+"updn": "4",
+"uadt": "2024-01-10",
+"isdt": "2025-02-04",
+"box": [
+-74.85,
+40.05,
+-74.775,
+40.125
+]
+},
+{
+"name": "US5PHLEJ",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLEJ.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "54292",
+"edtn": "5",
+"updn": "0",
+"uadt": "2024-01-10",
+"isdt": "2024-01-10",
+"box": [
+-74.775,
+40.05,
+-74.7,
+40.125
+]
+},
+{
+"name": "US5PHLFI",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLFI.zip",
+"zipfile_datetime": "20261231_003358",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:58Z",
+"zipfile_size": "81242",
+"edtn": "5",
+"updn": "2",
+"uadt": "2024-01-10",
+"isdt": "2026-01-23",
+"box": [
+-74.85,
+40.125,
+-74.775,
+40.2
+]
+},
+{
+"name": "US5PHLFJ",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLFJ.zip",
+"zipfile_datetime": "20261231_003357",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:57Z",
+"zipfile_size": "177432",
+"edtn": "6",
+"updn": "5",
+"uadt": "2024-01-10",
+"isdt": "2026-05-18",
+"box": [
+-74.775,
+40.125,
+-74.7,
+40.2
+]
+},
+{
+"name": "US5PHLGI",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLGI.zip",
+"zipfile_datetime": "20261231_003357",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:57Z",
+"zipfile_size": "28058",
+"edtn": "3",
+"updn": "0",
+"uadt": "2024-01-10",
+"isdt": "2024-01-10",
+"box": [
+-74.85,
+40.2,
+-74.775,
+40.275
+]
+},
+{
+"name": "US5PHLGJ",
+"lname": "Delaware River",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PHLGJ.zip",
+"zipfile_datetime": "20261231_003357",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:57Z",
+"zipfile_size": "39735",
+"edtn": "3",
+"updn": "0",
+"uadt": "2024-01-10",
+"isdt": "2024-01-10",
+"box": [
+-74.775,
+40.2,
+-74.7,
+40.275
+]
+},
+{
+"name": "US5PTJAA",
+"lname": "Port Jefferson and Mount Sinai Harbors",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PTJAA.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "53605",
+"edtn": "4",
+"updn": "1",
+"uadt": "2025-12-19",
+"isdt": "2026-10-22",
+"box": [
+-73.125,
+40.875,
+-73.05,
+40.95
+]
+},
+{
+"name": "US5PTJBA",
+"lname": "Port Jefferson Entrance and Mount Sinai Harbors",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PTJBA.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "231586",
+"edtn": "6",
+"updn": "0",
+"uadt": "2026-10-23",
+"isdt": "2026-10-23",
+"box": [
+-73.125,
+40.95,
+-73.05,
+41.025
+]
+},
+{
+"name": "US5PVDAA",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PVDAA.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "23926",
+"edtn": "4",
+"updn": "0",
+"uadt": "2025-06-16",
+"isdt": "2025-06-16",
+"box": [
+-71.625,
+41.25,
+-71.55,
+41.325
+]
+},
+{
+"name": "US5PVDAB",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PVDAB.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "23238",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-06-16",
+"isdt": "2025-06-16",
+"box": [
+-71.55,
+41.25,
+-71.475,
+41.325
+]
+},
+{
+"name": "US5PVDBA",
+"lname": "Block Island Sound - From Green Hill Beach to Matunuck",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PVDBA.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "43963",
+"edtn": "3",
+"updn": "2",
+"uadt": "2025-06-16",
+"isdt": "2026-10-01",
+"box": [
+-71.625,
+41.325,
+-71.55,
+41.4
+]
+},
+{
+"name": "US5PVDBB",
+"lname": "Block Island Sound - From Matunuck Point to Point Judith",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PVDBB.zip",
+"zipfile_datetime": "20261231_003329",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:29Z",
+"zipfile_size": "292792",
+"edtn": "5",
+"updn": "1",
+"uadt": "2026-06-22",
+"isdt": "2026-10-01",
+"box": [
+-71.55,
+41.325,
+-71.475,
+41.4
+]
+},
+{
+"name": "US5PVDCB",
+"lname": "Point Judith Harbor",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5PVDCB.zip",
+"zipfile_datetime": "20261231_003328",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:28Z",
+"zipfile_size": "114301",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-06-16",
+"isdt": "2026-06-12",
+"box": [
+-71.55,
+41.4,
+-71.475,
+41.475
+]
+},
+{
+"name": "US5RI1AB",
+"lname": "North Atlantic Ocean Approach to Endeavor Shoals and Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1AB.zip",
+"zipfile_datetime": "20261231_003323",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:23Z",
+"zipfile_size": "22061",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.775,
+41.025,
+-71.7,
+41.1
+]
+},
+{
+"name": "US5RI1AC",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1AC.zip",
+"zipfile_datetime": "20261231_003323",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:23Z",
+"zipfile_size": "13844",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.7,
+41.025,
+-71.625,
+41.1
+]
+},
+{
+"name": "US5RI1AD",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1AD.zip",
+"zipfile_datetime": "20261231_003323",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:23Z",
+"zipfile_size": "15029",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-28",
+"isdt": "2025-07-28",
+"box": [
+-71.625,
+41.025,
+-71.55,
+41.1
+]
+},
+{
+"name": "US5RI1AE",
+"lname": "North Atlantic Ocean",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1AE.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "25270",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-28",
+"isdt": "2025-07-28",
+"box": [
+-71.55,
+41.025,
+-71.475,
+41.1
+]
+},
+{
+"name": "US5RI1BB",
+"lname": "North Atlantic Ocean Approach to Endeavor Shoals and Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1BB.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "38052",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.775,
+41.1,
+-71.7,
+41.175
+]
+},
+{
+"name": "US5RI1BC",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1BC.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "40747",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.7,
+41.1,
+-71.625,
+41.175
+]
+},
+{
+"name": "US5RI1BD",
+"lname": "Block Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1BD.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "91709",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-07-28",
+"isdt": "2026-06-03",
+"box": [
+-71.625,
+41.1,
+-71.55,
+41.175
+]
+},
+{
+"name": "US5RI1BE",
+"lname": "Block Island Sound",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1BE.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "52114",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-28",
+"isdt": "2025-07-28",
+"box": [
+-71.55,
+41.1,
+-71.475,
+41.175
+]
+},
+{
+"name": "US5RI1CA",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1CA.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "17033",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-09-09",
+"isdt": "2025-09-09",
+"box": [
+-71.85,
+41.175,
+-71.775,
+41.25
+]
+},
+{
+"name": "US5RI1CB",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1CB.zip",
+"zipfile_datetime": "20261231_003322",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:22Z",
+"zipfile_size": "15534",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.775,
+41.175,
+-71.7,
+41.25
+]
+},
+{
+"name": "US5RI1CC",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1CC.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "15200",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-10",
+"isdt": "2025-07-10",
+"box": [
+-71.7,
+41.175,
+-71.625,
+41.25
+]
+},
+{
+"name": "US5RI1CD",
+"lname": "Block Island Sound - North Block Island",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1CD.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "132657",
+"edtn": "4",
+"updn": "0",
+"uadt": "2026-06-08",
+"isdt": "2026-06-08",
+"box": [
+-71.625,
+41.175,
+-71.55,
+41.25
+]
+},
+{
+"name": "US5RI1CE",
+"lname": "Block Island Sound",
+"cscale": "12000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1CE.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "28964",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-07-28",
+"isdt": "2025-07-28",
+"box": [
+-71.55,
+41.175,
+-71.475,
+41.25
+]
+},
+{
+"name": "US5RI1DA",
+"lname": "Block Island Sound - Watch Hill to Atlantic Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1DA.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "59908",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.85,
+41.25,
+-71.775,
+41.325
+]
+},
+{
+"name": "US5RI1DB",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1DB.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "23314",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.775,
+41.25,
+-71.7,
+41.325
+]
+},
+{
+"name": "US5RI1DC",
+"lname": "Block Island Sound",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1DC.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "17617",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.7,
+41.25,
+-71.625,
+41.325
+]
+},
+{
+"name": "US5RI1EA",
+"lname": "Pawcatuck River and Atlantic Beach",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1EA.zip",
+"zipfile_datetime": "20261231_003321",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:21Z",
+"zipfile_size": "86404",
+"edtn": "3",
+"updn": "1",
+"uadt": "2025-08-08",
+"isdt": "2025-08-29",
+"box": [
+-71.85,
+41.325,
+-71.775,
+41.4
+]
+},
+{
+"name": "US5RI1EB",
+"lname": "Block Island Sound - Entrances to Winnapaug Pond and Quonochontaug Pond",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1EB.zip",
+"zipfile_datetime": "20261231_003320",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:20Z",
+"zipfile_size": "46972",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.775,
+41.325,
+-71.7,
+41.4
+]
+},
+{
+"name": "US5RI1EC",
+"lname": "Block Island Sound - From Quonochontaug Beach to Entrance of Ninigret Pond",
+"cscale": "22000",
+"status": "Active",
+"zipfile_location": "https://www.charts.noaa.gov/ENCs/US5RI1EC.zip",
+"zipfile_datetime": "20261231_003320",
+"zipfile_datetime_iso8601": "2026-12-31T05:33:20Z",
+"zipfile_size": "78087",
+"edtn": "3",
+"updn": "0",
+"uadt": "2025-08-08",
+"isdt": "2025-08-08",
+"box": [
+-71.7,
+41.325,
+-71.625,
+41.4
+]
+}
+]
