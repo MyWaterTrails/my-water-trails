@@ -222,7 +222,6 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
 
     # the map library comes with the page: the public site it used to come from is blocked in every test
     await pg.route('https://cdn.jsdelivr.net/**', lambda r: r.abort())
-    await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chartfile)
     await pg.route('https://tiles.openfreemap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(STYLE)) if 'styles' in r.request.url else r.abort())
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)
     await pg.route('https://api.weather.gov/**', nws)
@@ -247,4 +246,5 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(rain), headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=60'})
     await pg.route('https://pub-6f43b74bab06453dac8b12bed9f8915d.r2.dev/**', r2live)
     await pg.route('https://raw.githubusercontent.com/**', raw)
+    await pg.route(re.search(r"CHART_URL = '([^']+)'", pathlib.Path('src/ui/hybrid.js').read_text()).group(1), chartfile)  # after the data feeds: while the chart is tested it can sit at the same site
     await pg.route(re.compile(r'https://(fonts\.|.*\.openstreetmap).*'), lambda r: r.abort())

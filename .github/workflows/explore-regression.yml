@@ -46,10 +46,10 @@ jobs:
         run: |
           mkdir -p tests/assets tests/out
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
-            'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' \
-            -o tests/assets/mwt-enc-nyc-v8.pmtiles
-          test -s tests/assets/mwt-enc-nyc-v8.pmtiles
-          echo "MWT_CHART_FILE=$GITHUB_WORKSPACE/tests/assets/mwt-enc-nyc-v8.pmtiles" >> "$GITHUB_ENV"
+            "$(grep -o "https://[^']*\.pmtiles" src/ui/hybrid.js | head -1)" \
+            -o tests/assets/chart.pmtiles
+          test -s tests/assets/chart.pmtiles
+          echo "MWT_CHART_FILE=$GITHUB_WORKSPACE/tests/assets/chart.pmtiles" >> "$GITHUB_ENV"
 
       - name: Confirm generated index.html matches committed application source
         run: npm run check-build
