@@ -290,16 +290,22 @@ export function tideAt(tp, t) {
   return null;
 }
 
-/** Latest water temperature (Actual, °F) from the nearest CO-OPS sensor that reports it. */
-export async function waterTemp(stationIds) {
-  for (const id of stationIds) {
-    try {
-      const j = await api({ product: 'water_temperature', station: id, date: 'latest' });
-      const d = (j.data || [])[0];
-      if (d && Number.isFinite(num(d.v)) && Date.now() - gmt(d.t) < 6 * 3600e3) return { f: num(d.v), t: gmt(d.t), id, name: j.metadata?.name || id };
-    } catch (e) {}
-  }
-  return null;
+/** The stations where NOAA measures water temperature, from its own list. */
+export async function waterStations() {
+  const c = lsGet('mwt14-wst1', null);
+  if (c && Date.now() - c.at < 14 * DAY) return c.d;
+  const j = await getJSON(MDAPI + '?type=watertemp');
+  if (!(j.stations || []).length) throw new Error('NOAA sent no water temperature stations'); // not an answer: "none near" is only said with the list in hand
+  const d = j.stations.map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inArea);
+  lsSet('mwt14-wst1', { at: Date.now(), d });
+  return d;
+}
+/** Latest measured water temperature (°F) at one station: {f, t}. null when NOAA has no reading for it; throws when NOAA did not answer. */
+export const WATER_MAX_AGE = 6 * 3600e3;
+export async function waterTemp(id) {
+  let j; try { j = await api({ product: 'water_temperature', station: id, date: 'latest' }); } catch (e) { if (/no data was found/i.test(e.message)) return null; throw e; }
+  const d = (j.data || []).at(-1), r = d && { f: num(d.v), t: gmt(d.t) };
+  return r && Number.isFinite(r.f) && Date.now() - r.t < WATER_MAX_AGE ? r : null;
 }
 
 // NOAA Tidal Current Tables naming: a slack is "before Flood" or "before Ebb" according to the

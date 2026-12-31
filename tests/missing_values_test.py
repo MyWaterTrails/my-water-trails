@@ -6,11 +6,13 @@ from playwright.async_api import async_playwright
 TXT = "(q)=>(document.querySelector(q)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim()"
 H = {'Access-Control-Allow-Origin': '*'}; NOW = F.fmt(F.H0)
 FAR = {'kind': 'water', 'id': 'far', 'name': 'Off Shinnecock', 'sub': '', 'lat': 40.8, 'lon': -72.45}; BAY = {'kind': 'water', 'id': 'bay', 'name': 'Fort Pond Bay', 'sub': '', 'lat': 41.05, 'lon': -71.96}
+def water(name, lat, lon): return {'kind': 'water', 'id': name, 'name': name, 'sub': '', 'lat': lat, 'lon': lon}
+TEMP = r'Water temp ?'; wt = lambda a: noaa(lambda q: a if q.get('product') == 'water_temperature' else None)
 def noaa(fn):
     async def add(pg):
         async def h(route):
             a = fn(dict(up.parse_qsl(up.urlparse(route.request.url).query)))
-            await (route.fallback() if a is None else route.fulfill(status=200, content_type='application/json', body=json.dumps(a), headers=H))
+            await (route.fallback() if a is None else route.fulfill(status=a, body='busy', headers=H) if isinstance(a, int) else route.fulfill(status=200, content_type='application/json', body=json.dumps(a), headers=H))
         await pg.route('https://api.tidesandcurrents.noaa.gov/**', h)
     return add
 def nws(change):
@@ -26,6 +28,14 @@ none = {'values': []}
 def early(p): p['quantitativePrecipitation'] = {'values': [v for v in p['quantitativePrecipitation']['values'] if F.dt.datetime.fromisoformat(v['validTime'].split('/')[0]) < F.H0 + F.dt.timedelta(hours=65)]}
 CASES = [  # what is missing, how, where, what is set, what is read, what must and must not be there
     ('water temperature sent empty', noaa(lambda q: {'metadata': {'name': 'The Battery'}, 'data': [{'t': NOW, 'v': ''}]} if q.get('product') == 'water_temperature' else None), None, {}, '.sec', r'— No recent reading', r'0°F'),
+    ('water temperature 7 hours old', wt({'data': [{'t': F.fmt(F.H0 - F.dt.timedelta(hours=7)), 'v': '44.1'}]}), None, {}, '.sec', TEMP + '— ?No recent reading', r'44°F'),
+    ('water temperature, NOAA fails', wt(503), None, {}, '.sec', TEMP + '— ?No recent reading', r'°F|No station near'),
+    ('NOAA fails to send the list of sensors: that is not "none near"', noaa(lambda q: 503 if q.get('type') == 'watertemp' else None), None, {}, '.sec', TEMP + '— ?No recent reading', r'°F|No station near'),
+    ('water temperature at Pier 4', None, None, {}, '.sec', TEMP + r'44°F ?NOAA The Battery, ', r'No station near'),
+    ('Canarsie: no other water\'s temperature', None, water('Canarsie Pier', 40.6285, -73.8838), {}, '.sec', TEMP + '— ?No station near', r'°F|Battery'),
+    ('Fort Totten: Kings Point is silent, and The Battery doesn\'t stand in', None, water('Fort Totten', 40.7955, -73.7800), {}, '.sec', TEMP + '— ?No recent reading', r'°F|Battery'),
+    ('Fort Pond Bay has Montauk\'s', None, BAY, {}, '.sec', TEMP + r'47°F ?NOAA Montauk, ', r'No station near'),
+    ('and Ditch Plains, on the ocean side, none', None, water('Ditch Plains', 41.035, -71.917), {}, '.sec', TEMP + '— ?No station near', r'°F|Montauk,'),
     ('tide heights sent empty', noaa(lambda q: {'predictions': [{**e, 'v': ''} for e in (F.tide_hilo(F.H0) if q.get('interval') == 'hilo' else F.tide_series(F.H0 - F.dt.timedelta(hours=20)))]} if q.get('product') == 'predictions' else None), None, {}, '#readings', r'Tide Height ?—', r'0\.0 ft'),
     ('gusts left out', nws(lambda p: p.update(windGust=none)), None, {'day': 1}, '#g-weather', r'Gusts not available', r'No gusts'),
     ('wind direction left out: no arrow either', nws(lambda p: p.update(windDirection=none)), None, {}, '#readings [data-go=wind]', r'^Wind ?\d+ kt', r'\b[NESW]{1,3}\b · G'),
