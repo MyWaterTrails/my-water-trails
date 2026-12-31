@@ -85,7 +85,7 @@ async def goes_back(b):
 
 async def says_why(b):
     async def fails(name, phone, want, ms=12000):
-        pg = await visit(b, phone, ua=IPHONE); await pg.evaluate(MOVE, [[-74.0, 40.72], 13]); await pg.wait_for_timeout(1500); was = await pg.look(); await pg.click('#c-ret'); s = await until(pg, lambda s: s['note'], ms)
+        pg = await visit(b, phone, ua=IPHONE); await pg.evaluate(MOVE, [[-74.0, 40.72], 13]); await pg.wait_for_timeout(1500); was = await pg.look(); await pg.click('#c-ret'); await until(pg, lambda s: s['note'], ms); await pg.wait_for_timeout(200); s = await pg.look()
         ok(f'{name}: {want[0]}', s['note'] == want, s['note']); ok(f'{name}: the map and the sheet stay as they were, with no dot', same(was, s) and s['name'] == was['name'] and s['dots'] == 0 and s['job'] == 'find', [was['at'], s['at'], s['job']]); ok(f'{name}: it is read out', s['on'] == 'in-note', s['on']); return pg
     pg = await fails('declined, or location off', [['no', 1]], ['Location is off', 'Allow location for this site in settings.', 'How to turn it on', 'Enter a place'])
     await pg.click('#loc-note [data-a=how]'); await pg.wait_for_timeout(300); t = await pg.inner_text('#dlg'); ok('the steps for this phone open over it', all(x in t for x in ('On iPhone, in Safari', 'Privacy & Security, then Location Services', 'Safari Websites', 'Precise Location', 'Website Settings')) and 'Android' not in t, ' '.join(t.split())[:200])

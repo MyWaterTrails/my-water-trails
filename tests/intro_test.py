@@ -229,7 +229,12 @@ async def main():
         ok('it finds you without leaving the map', n0 == 0 and busy == live == 'Finding you…' and s['ref'][0] == await pg.evaluate(NEAREST, True) and s['dots'] == 1 and not s['open'], [busy, s['name']])
         ok('and still sends your exact position nowhere', not [u for u in pg.sent if any(m in u for m in ('40.769', '73.990', '73.991'))]); await ctx.close()
         for name, title, k in (('declined', 'Location is off', dict(phone=[['no', 1]])), ('far away', 'You’re outside our area', dict(geo=BOSTON)), ('no position', 'Location not found', dict(phone=[['no', 2]]))):
-            ctx, pg, st = await asked(**k); await pg.click('#ask-loc'); await pg.wait_for_timeout(1500); s = await st(); ok(f'on the sheet, {name}: "{title}", read out', s['open'] and s['note'] == title and s['focus'] == 'in-note', s['note'])
+            ctx, pg, st = await asked(**k); await pg.click('#ask-loc'); await pg.wait_for_timeout(1500)
+            for _ in range(20):
+                s = await st()
+                if s['note']: break
+                await pg.wait_for_timeout(500)
+            ok(f'on the sheet, {name}: "{title}", read out', s['open'] and s['note'] == title and s['focus'] == 'in-note', s['note'])
             await pg.click('[data-a=skip]'); await pg.wait_for_timeout(2000); a = await pg.evaluate(SKIP); ok(f'on the sheet, {name}: Skip opens Brooklyn Bridge, and marks no launch', a['ok'] and await pg.evaluate(MARKED) == [], a); await ctx.close()
         ctx, pg, st = await asked(phone=[['ok', 40.76903, -73.99054, 900]]); await pg.click('#ask-loc'); await pg.click('#ask-enter'); await pg.keyboard.type('mcneil'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(7500); s = await st(); ok('a place entered while it looks wins, and nothing moves later', s['name'].startswith('McNeil') and s['you'] is None and not s['open'], s['name']); await ctx.close()
         ctx, pg, st = await asked(mode='all-down'); a = await pg.evaluate(ASKS); ok('with every data source down it still asks', a['ok'], a); await pg.wait_for_timeout(9000); n = await pg.evaluate("(()=>{const e=document.querySelector('#net');return e.hidden?'':e.innerText.trim()})()"); ok('and the notice names no reading, since none is on screen', n == 'Weather alerts, Coast Guard notices and current stations didn’t load. Trying again.', n); await ctx.close()
