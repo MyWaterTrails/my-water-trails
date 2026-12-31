@@ -29,7 +29,7 @@ jobs:
           path: chart
       - uses: actions/checkout@v4
         with:
-          ref: change/satellite-photo
+          ref: import/app
           path: app
       - uses: actions/setup-python@v5
         with:
