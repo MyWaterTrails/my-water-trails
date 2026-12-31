@@ -695,9 +695,6 @@ function placeOnWater() {
 const MOVE_SIZES = 1.5, SHORE_PX = 6, FAR_Z = 13, FAR_PX = 14;
 /** Land drawn over the water: piers (transportation areas), buildings, sand, wetland and airport areas. */
 const landIds = () => (map.getStyle().layers || []).filter((l) => l.type !== 'symbol' && (l['source-layer'] === 'building' || l['source-layer'] === 'aeroway' || l['source-layer'] === 'landcover' || (l['source-layer'] === 'transportation' && l.type === 'fill'))).map((l) => l.id);
-/** The street map's water areas in view as one picture, to look points up in. Asking the map point by point meant reading the whole
- *  harbor's outline again for each of thousands of points, which held the app up for seconds zoomed out (measured Dec 27). null when the
- *  map is tilted or has no such picture to give: the points are then asked for one by one. */
 /** Nautical Chart draws NOAA's own shore, which zoomed out can differ from the street map's by a few dots. Its layers for water and for what stands on it,
  *  or null while another map shows or the chart's shapes in view are not in yet. */
 let chartLs = null;
@@ -709,11 +706,17 @@ function chartLayers() {
     return chartLs ||= { wet: ls.filter((l) => /^hc-(pmt-(depth|dredged|unsurv)$|nodepth)/.test(l.id) || l['source-layer'] === 'water').map(id), dry: ls.filter((l) => /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map(id) };
   } catch (e) { return null; }
 }
+/** The street map's water areas in view as one picture, to look points up in. Asking the map point by point meant reading the whole
+ *  harbor's outline again for each of thousands of points, which held the app up for seconds zoomed out (measured Dec 27). null when the
+ *  map is tilted or has no such picture to give: the points are then asked for one by one. */
 let maskCtx = null;
 function waterMask(W, H, only = null) {
-  if (map.getPitch() > 0.01 || !W || !H) return null;
+  return areaMask(W, H, (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id), only);
+}
+/** The areas that some layers fill in view, as one picture: whether a point is inside them. */
+function areaMask(W, H, ids, only = null) {
+  if (map.getPitch() > 0.01 || !W || !H || !ids.length) return null;
   try {
-    const ids = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id); if (!ids.length) return null;
     const fs = map.queryRenderedFeatures({ layers: ids });
     // without a tilt the map is one straight stretch, turn and shift of Web Mercator, so three points give it
     const mx = (lng) => (lng + 180) / 360, my = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
@@ -734,7 +737,9 @@ function waterProbe() {
   if (probeMemo) return probeMemo;
   const wIds = waterIds(), lIds = landIds(), ids = [...wIds, ...lIds], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
   if (!wIds.length) return () => true;
-  const mask = waterMask(W, H), land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
+  // on the chart, when that is the map that shows, an arrow keeps to the water that the chart draws as well
+  const chart = chartLayers(), wetSet = chart && new Set(chart.wet), street = waterMask(W, H), cw = street && chart && areaMask(W, H, chart.wet), cd = cw && areaMask(W, H, chart.dry);
+  const mask = cw ? (x, y) => street(x, y) && cw(x, y) && !(cd && cd(x, y)) : street, land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
   const probe = (x, y) => {
     if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return null;
     const k = ((x / 2) | 0) * 100000 + ((y / 2) | 0); if (memo.has(k)) return memo.get(k);
@@ -742,9 +747,8 @@ function waterProbe() {
     memo.set(k, r); return r;
   };
   // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
-  // and on the chart, when that is the map that shows: water there too
-  const chart = chartLayers(), wetSet = chart && new Set(chart.wet); probe.map = S.base !== 'chart' ? 'street' : chart ? 'chart' : 'street only';
-  const charted = (x, y) => { if (!chart) return true; const fs = map.queryRenderedFeatures([x, y], { layers: [...chart.wet, ...chart.dry] }); return fs.some((f) => wetSet.has(f.layer.id)) && !fs.some((f) => !wetSet.has(f.layer.id)); };
+  probe.map = S.base !== 'chart' ? 'street' : chart ? 'chart' : 'street only';
+  const charted = (x, y) => { if (!chart || cw) return true; const fs = map.queryRenderedFeatures([x, y], { layers: [...chart.wet, ...chart.dry] }); return fs.some((f) => wetSet.has(f.layer.id)) && !fs.some((f) => !wetSet.has(f.layer.id)); };
   probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng }) || !charted(x, y)) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
   // a first look in the picture alone: whether these points can be open water at all. It costs nothing, and in a narrow channel it settles most of them
   probe.might = (pts, x, y) => !mask || pts.every(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 2 || b < 2 || a > W - 2 || b > H - 2 || mask(a, b); });
