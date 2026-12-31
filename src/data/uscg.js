@@ -40,7 +40,7 @@ const RULES = {
  *  notice's own words. A person reads the rule and enters it here; nothing is ever taken from it by the app. */
 const DRAWN = [
   // Read Dec 30, 2026, 33 CFR 165.164(a)(3), Marine Air Terminal, LaGuardia Airport. The other zone there, 165.169(a)(7), is always in force, so it is not the one a notice switches on.
-  { is: /security zone in (?:the )?bowery bay/i, limit: ' between the Rikers Island Bridge, Rikers Island and the west end of LaGuardia Airport', pts: [[40.77694, -73.89167], [40.78667, -73.885], [40.78333, -73.87889]] },
+  { is: /security zone in (?:the )?bowery bay/i, note: 'The notice gives no limits. These are from the federal rule, 33 CFR 165.164.', limit: ' between the Rikers Island Bridge, Rikers Island and the west end of LaGuardia Airport', pts: [[40.77694, -73.89167], [40.78667, -73.885], [40.78333, -73.87889]] },
 ];
 const drawn = (n) => (n.kind === 'zone' ? DRAWN.find((z) => z.is.test(n.text || '')) : null);
 
@@ -162,6 +162,7 @@ export function readNotice(n) {
       o.sumNow = limit ? `No entry${limit} unless the Coast Guard authorizes it.` : 'Stay out unless the Coast Guard authorizes entry.';
       o.sumUnsure = `No entry${limit} while the zone is in effect. ${UNREAD}`;
     }
+    if (drawn(n)) o.note = drawn(n).note; // says on the card where the limits come from (owner, Dec 31)
     if (rule?.exception) o.exception = rule.exception;
     if (!o.sureTime) o.quote = hoursQuoted(t);
   } else if (n.kind === 'bridge') {

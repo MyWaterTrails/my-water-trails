@@ -35,6 +35,7 @@ is('inside the limits, and north of them', [[40.1, -73.6], [40.45, -73.6]].map((
 // 4. a zone the federal rules draw once
 const bay = N('zone', 'THE COAST GUARD IS ENFORCING A SECURITY ZONE IN THE BOWERY BAY', { place: 'Bowery Bay', no_entry: true, starts: '2026-11-18T19:50:00Z', ends: '2026-11-18T20:30:00Z' });
 is('its limits come from the rule a person read', [bay.sure, /between the Rikers Island Bridge, Rikers Island and the west end of LaGuardia Airport/.test(bay.sum)], [true, true]);
+is('and the card says so', [bay.note, N('zone', 'SECURITY ZONE NEAR ELLIS ISLAND', { no_entry: true }).note], ['The notice gives no limits. These are from the federal rule, 33 CFR 165.164.', undefined]);
 is('another notice from the same bay does not get them', N('zone', 'SAFETY ZONE FOR FIREWORKS IN BOWERY BAY', { place: 'Bowery Bay', no_entry: true }).sure, false);
 
 // 5. hours that repeat each night

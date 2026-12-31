@@ -166,6 +166,7 @@ function cgCard(o, grouped = false) {
   const lost = !o.sure && grouped !== true, water = o.where && !o.now.title.toLowerCase().includes(o.where.toLowerCase()) && !(lost && o.named) ? o.where : '', where = [water, lost && 'Exact position not known'].filter(Boolean).join(' · ');
   const lines = `<p class="brief">${esc(o.now.brief)}</p>${where ? `<p class="at">${esc(where)}</p>` : ''}${o.exception ? '<p class="brief">Exception for paddlers</p>' : ''}`;
   const body = `<p class="sum">${esc(o.now.sum)}${o.exception ? ` <b>Exception:</b> ${esc(o.exception)}` : ''}</p>
+      ${o.note ? `<p class="sum">${esc(o.note)}</p>` : ''}
       ${o.now.unsure && o.quote ? `<p class="sum"><b>In the Coast Guard's words:</b> “${esc(o.quote)}”</p>` : ''}
       ${o.text?.length ? `<h4>${o.rule ? "The rule's dates" : "The Coast Guard's words"}</h4>${o.text.map((x) => `<p class="own">${esc(x)}</p>`).join('')}` : ''}<p class="src">${esc(o.src)}</p>`;
   const link = o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer" data-f="v-${id}" aria-label="${name}: ${title}. Opens in a new tab">${name}</a>` : '';
