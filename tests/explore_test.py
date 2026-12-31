@@ -245,7 +245,7 @@ async def checks(p, w, h, dpr):
     # expanded
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(800)
     heads = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>e.textContent)")
-    want = ['Tidal', 'Weather', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
+    want = ['Tidal', 'Weather', 'Swell & Waves', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
     ok(f'{tag} expanded sections in order', heads == want, str(heads))
     # Nearby places (owner, Dec 29): nearest first as before, each with its kind of place and nothing else; the title is 20 px
     nb = await ev("""(()=>{const c=[...document.querySelectorAll('#exp article.card')].find(a=>a.querySelector('h2')&&a.querySelector('h2').textContent==='Nearby launches & landings'),M=window.__mwt,by={};
@@ -676,7 +676,7 @@ async def data_states(p):
     krows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('a missing NOAA reading is left out, not shown as zero', krows == ['Water level'], str(krows))
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
-    # Swell & Wave Energy (decision, Dec 19): real NWS waves only, never demo values; trend summary
+    # Swell & Waves (decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
     pl = json.load(open('src/data/places.json')); r0 = await pg.evaluate("window.__mwt.S.ref"); swells = {}
     for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock'):

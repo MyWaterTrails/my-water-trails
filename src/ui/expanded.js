@@ -1,6 +1,6 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal (stacked Current and Tide Height
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
-// Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
+// Visibility / Sunset / Water temp, Swell & Waves, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
 import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
@@ -151,7 +151,7 @@ export function renderExpanded(force) {
     <article class="card" id="g-tidal">${safe('Tidal', () => tidalHTML(p, st, nt))}</article>
     <article class="card" id="g-weather">${safe('Weather', () => weatherHTML(p, w))}</article>
     ${safe('', () => secondaryHTML(p, w))}
-    <article class="card" id="g-swell">${safe('Swell & Wave Energy', () => swellHTML(p, wv, mz))}</article>
+    <article class="card" id="g-swell">${safe('Swell & Waves', () => swellHTML(p, wv, mz))}</article>
     <article class="card" id="g-marine">${safe('Marine Activity', () => marineHTML(p))}</article>
     <article class="card">${safe('Nearby launches & landings', () => nearbyHTML(p))}</article>
     <article class="card" id="g-sources">${safe('Data, Sources & Glossary', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
@@ -494,7 +494,7 @@ function secondaryHTML(p, w) {
     <div><span class="lb">${svgSm(I.therm, 15)}Water temp</span><strong>${wt ? Math.round(wt.f) + '<small>°F</small>' : '—'}</strong><span class="s">${wt ? `NOAA ${esc(wt.name)}, ${timeLabel(wt.t)}` : wa === 'none' ? 'No station near' : wa === false ? 'No recent reading' : 'Loading'}</span></div></div>`;
 }
 
-// ---------------- Swell & Wave Energy ----------------
+// ---------------- Swell & Waves ----------------
 // Decisions (Dec 16, Dec 19): Swell & Wave Energy follows the Figma frame (dark · Expanded · Weather), with real
 // data only (no demo values): the NWS wave forecast for the place's own water cell, every 3 hours, and the latest
 // measured ocean swell at the harbor entrance (NDBC buoy 44065) as context, never as the conditions at the place.
@@ -570,7 +570,7 @@ function marineLine(p, mz) {
 let swellFor = null;
 function swellHTML(p, wv, mz) {
   const key = p.id || p.lat + ',' + p.lon; if (swellFor !== key) { swellFor = key; swellSel = null; }
-  const head = sectionHead('Swell & Wave Energy', 'data-info="swell"'), tail = () => marineLine(p, mz) + buoyLine();
+  const head = sectionHead('Swell & Waves', 'data-info="swell"'), tail = () => marineLine(p, mz) + buoyLine();
   if (tidalOnly()) return head + `<p class="note">NWS wave forecasts reach about 7 days; ${dateLabel(dayStart())} is not published yet.</p>`;
   if (wv === undefined) return head + `<p class="note">Loading the NWS wave forecast…</p>`;
   const { rows, unit } = swellRows(wv);
@@ -894,7 +894,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }
   const swc = $('#g-swell');
-  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineHere(p))); mountCharts(p, st, nt, w, wv, d0, d1); }));
+  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Waves', () => swellHTML(p, wavesFor(p), marineHere(p))); mountCharts(p, st, nt, w, wv, d0, d1); }));
 }
 
 /** Scroll to a section after a dock shortcut. */

@@ -421,7 +421,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 /* Figma reading columns: 7px left inset, label runs to the column edge, 13px icon + 3px gap */
 .reading{padding-right:0}.reading .lb{gap:3px;white-space:nowrap}.reading .lb svg{width:13px;height:13px;flex:none}
 @media(max-width:389px){.reading .lb{letter-spacing:-.35px}}
-/* Swell & Wave Energy (Figma: dark · Expanded · Weather) */
+/* Swell & Waves (Figma: dark · Expanded · Weather) */
 
 .badge{border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--muted);white-space:nowrap}
 .swsub{font-size:12px;color:var(--muted);padding:2px 0 10px;border-bottom:1px solid var(--border)}

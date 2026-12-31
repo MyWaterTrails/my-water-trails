@@ -414,7 +414,7 @@ const SECTION_INFO = {
     'Wind is named by the direction it comes from. A gust is a short burst above the steady wind; G15 means gusts to 15 kt.',
     'Weather: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
     'Precipitation: rain now is NOAA radar at this place. The next 36 hours are NOAA\'s hourly blend for each launch, and later hours the NWS forecast. A dash means no value, not zero.']],
-  swell: ['About Swell & Wave Energy', [
+  swell: ['About Swell & Waves', [
     'The NWS marine forecast is for the zone that covers this water, written by NWS forecasters in New York. It gives one range for the whole zone, so sheltered water near the shore is often calmer.',
     'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
     'Ocean swell at the harbor entrance is the latest measurement at buoy 44065. It loses most of its height before it reaches sheltered water, so it is context, not conditions at your launch.',
