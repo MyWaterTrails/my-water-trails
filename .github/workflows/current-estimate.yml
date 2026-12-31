@@ -12,18 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 0/2 pic'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 1/2 pic'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 0/2 pic'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 1/2 pic'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-31 23:55" 0 0/2'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-31 23:55" 0 1/2'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-01 00:05" 0 0/2'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-01 00:05" 0 1/2'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 2 0/2'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 2 1/2'}
-          - {ref: 1a06ab7ac1b7c3b7e5ff67c7ee3af01fda381f50, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 0/2 pic'}
-          - {ref: 1a06ab7ac1b7c3b7e5ff67c7ee3af01fda381f50, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 0/2 pic'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/temp_look.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
