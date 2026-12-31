@@ -12,6 +12,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           # this job only looks and measures, it checks nothing in the app: whatever it finds is written in the run's summary, and the run ends as passed
-          set +e; python3 -u tests/temp_fetch.py 2>&1 | tee "$RUNNER_TEMP/found.txt"
+          set +e; python3 -u tests/temp_city.py 2>&1 | tee "$RUNNER_TEMP/found.txt"
           { echo '```'; grep -v '^DATA' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
