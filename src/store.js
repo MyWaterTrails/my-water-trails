@@ -125,7 +125,7 @@ export async function loadStations() {
     noaa.currentStations().then((l) => { S.cst = l; S.currentIndexFailed = false; ok('noaa'); }).catch(() => { S.currentIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
     noaa.tideStations().then((l) => { S.tst = l; S.tideIndexFailed = false; ok('noaa'); }).catch(() => { S.tideIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
     noaa.obsStations().then((l) => { S.obs = l; }).catch(() => { S.obs = false; }).then(emit),
-    noaa.waterStations().then((l) => { S.wst = l; }).catch(() => { if (!S.wst) { S.wst = false; retryLater('lists', loadStations); } }).then(emit),
+    noaa.waterStations().then((l) => { S.wst = l; if (!asking()) waterTempFor(loc()); }).catch(() => { if (!S.wst) { S.wst = false; retryLater('lists', loadStations); } }).then(emit),
   ]);
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
@@ -637,7 +637,7 @@ export function waterTempFor(p) {
   ensureWaterTemp(s.id);
   const r = S.wtemp[s.id]; return r ? Date.now() - r.t < noaa.WATER_MAX_AGE && { ...r, id: s.id, name: s.name } : r ?? null;
 }
-/** Asked for once someone looks there, then every 10 minutes; after a failure, in a minute. A reading that came in before stays until it is too old. */
+/** Asked for as soon as the list is in, before the many requests for currents, and once someone looks elsewhere; then every 10 minutes; after a failure, in a minute. A reading that came in before stays until it is too old. */
 async function ensureWaterTemp(id) {
   if (waterBusy.has(id) || Date.now() < (waterNext.get(id) || 0)) return; waterBusy.add(id);
   let r = null, wait = 10 * 60e3;
