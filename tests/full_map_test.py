@@ -1,8 +1,8 @@
 """The full map on a phone (owner, Dec 31): no bottom navigation, the place's name beside More, the time and the slider clear of the home bar.
 Fixture data only (see fixtures.py).
 Usage: python3 tests/full_map_test.py
-       python3 tests/full_map_test.py pictures [page]   live map and data, the three sheet sizes, in tests/out/arrows; page: another build's address, to compare"""
-import asyncio, json, pathlib, sys
+       python3 tests/full_map_test.py pictures [page]   live map and data, in tests/out/arrows and in the log; page: another build's index.html, to compare"""
+import asyncio, base64, json, pathlib, sys, urllib.request
 sys.path.insert(0, 'tests')
 import fixtures as F
 from overlap import OVER
@@ -120,18 +120,22 @@ async def around(b):
 
 async def pictures(b, url):
     from live import open_app
-    out = pathlib.Path('tests/out/arrows'); out.mkdir(parents=True, exist_ok=True); tag = 'other' if url else 'this'
+    out = pathlib.Path('tests/out/arrows').resolve(); out.mkdir(parents=True, exist_ok=True); tag = 'other' if url else 'this'
+    if url: urllib.request.urlretrieve(url, out / 'other.html')
+    at = (out / 'other.html' if url else pathlib.Path('index.html').resolve()).as_uri() + '#explore'
+    async def take(pg, name):
+        t = base64.b64encode(await pg.screenshot(path=out / f'{tag}_{name}.jpg', type='jpeg', quality=88)).decode()
+        for i in range(0, len(t), 4000): print(f'PICTURE {tag}_{name} {i // 4000:03d} {t[i:i + 4000]}')  # for a reviewer who can open only the log
     for w, h, bar in ((393, 852, 34), (393, 670, 0), (360, 780, 0)):
         ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=3, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.cdp = await ctx.new_cdp_session(pg); await insets(pg, bar, 59 if bar else 0)
-        await open_app(pg, 12000, **({'url': url + '#explore'} if url else {}), place=False); await pg.wait_for_timeout(8000)
-        for state in ('map', 'partial', 'map'):
-            await size(pg, state); await pg.wait_for_timeout(2500)
-        await pg.screenshot(path=out / f'{tag}_{w}x{h}_map.png'); print(json.dumps({k: v for k, v in (await pg.evaluate(LOOK)).items() if k in ('high', 'H', 'shown')})); await size(pg, 'partial'); await pg.wait_for_timeout(1500); await pg.screenshot(path=out / f'{tag}_{w}x{h}_partial.png')
-        if w == 393 and bar and not url:
-            await pg.evaluate("window.__mwt.set({sheet:'map'})")
-            for i in range(6): await pg.wait_for_timeout(40); await pg.screenshot(path=out / f'{tag}_moving_{i}.png')
-            await still(pg); await pg.evaluate("window.__mwt.pick('alice-austen-house-buono-beach-kayak-launch')") if 'alice-austen-house-buono-beach-kayak-launch' in await pg.evaluate("window.__mwt.placeIds()") else await pg.evaluate("window.__mwt.pick(window.__mwt.placeIds().find(x=>/alice|buono/.test(x)))")
-            await pg.wait_for_timeout(6000); await size(pg, 'map'); await pg.screenshot(path=out / f'{tag}_long_name.png')
+        await open_app(pg, 12000, at, place=False); await pg.wait_for_timeout(8000)
+        await size(pg, 'map'); await pg.wait_for_timeout(4000); await take(pg, f'{w}x{h}_map'); print(json.dumps({k: v for k, v in (await pg.evaluate(LOOK)).items() if k in ('high', 'H', 'shown')}))
+        if w == 393 and bar:
+            await size(pg, 'partial'); await pg.wait_for_timeout(1500); await take(pg, 'partial')
+            if not url:
+                await pg.evaluate("window.__mwt.set({sheet:'map'})")
+                for i in range(3): await pg.wait_for_timeout(30); await take(pg, f'moving{i}')
+                await pg.evaluate("window.__mwt.pick(window.__mwt.placeIds().find(x=>/alice|buono/.test(x)))"); await pg.wait_for_timeout(6000); await size(pg, 'map'); await take(pg, 'long_name')
         await ctx.close()
 
 async def main():
