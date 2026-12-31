@@ -1,1 +1,1 @@
-["look:python -u $CHART/tools/dredgedage.py US5CT1AA US5HEPCB US5NYCBE US5NYCDE US5NYCDF"]
+["look:bash $CHART/tools/flicks.sh # 1","look:bash $CHART/tools/flicks.sh # 2","look:bash $CHART/tools/flicks.sh # 3"]
