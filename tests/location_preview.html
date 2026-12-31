@@ -1,17 +1,19 @@
 <!doctype html>
 <!-- Shows what the map's button does for each answer a phone can give, without changing the phone's settings. For testing only: it is not part of the app.
      It opens the built app beside it with a made-up phone in place of the real one, so nothing here asks for, or knows, where you are.
-     ?say=here (a street corner by the Brooklyn Bridge), off, approximate, none, far. &wide=393 shows it in a frame of that width. -->
+     ?say=here (a street corner by the Brooklyn Bridge), off, approximate, none, far. &wide=393 shows it in a frame of that width, and
+     &as=iphone with an iPhone's steps on any device. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Location answers, for testing</title></head><body>
 <script>
-const q = new URLSearchParams(location.search), say = q.get('say') || 'here', wide = +q.get('wide');
+const q = new URLSearchParams(location.search), say = q.get('say') || 'here', wide = +q.get('wide'), as = q.get('as');
 const AT = { here: [40.7029, -73.9916, 25], approximate: [40.7029, -73.9916, 5000], far: [42.36, -71.06, 30] }[say], CODE = { off: 1, none: 2 }[say] || 2;
 if (wide) {
   document.body.style.cssText = 'margin:0;background:#fff';
-  document.body.innerHTML = `<iframe title="The app" allow="" style="display:block;border:0;width:${wide}px;height:852px" src="${location.pathname}?say=${encodeURIComponent(say)}"></iframe>`;
+  document.body.innerHTML = `<iframe title="The app" allow="" style="display:block;border:0;width:${wide}px;height:852px" src="${location.pathname}?say=${encodeURIComponent(say)}&as=${encodeURIComponent(as || '')}"></iframe>`;
 } else {
   const answer = (yes, no) => (AT ? yes({ coords: { latitude: AT[0], longitude: AT[1], accuracy: AT[2] }, timestamp: Date.now() }) : no && no({ code: CODE, message: '' }));
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition: (y, n) => setInterval(() => answer(y, n), 500), clearWatch: (t) => clearInterval(t), getCurrentPosition: (y, n) => { setTimeout(() => answer(y, n), 300); } } });
+  if (as === 'iphone') Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
   fetch('../index.html').then((r) => r.text()).then((page) => { document.open(); document.write(page); document.close(); });
 }
 </script></body></html>
