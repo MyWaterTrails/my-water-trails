@@ -80,6 +80,9 @@ jobs:
       - name: Today's Tidal List leaves out no Slack, Max, High or Low
         run: python tests/list_no_gaps_test.py
 
+      - name: One bad NOAA reply never turns an arrow or a tide
+        run: python tests/bad_reply_test.py
+
       - name: Rain Now cases
         run: python tests/rain_now_test.py
 

@@ -42,13 +42,16 @@ jobs:
           name: pictures-${{ strategy.job-index }}
           path: tests/out/arrows/
           retention-days: 14
-      - name: Remember what could not be checked
+      - name: Remember whether it could be checked, at each try of this job
         if: always()
+        run: |
+          d="$RUNNER_TEMP/outcome/${{ strategy.job-index }}"; mkdir -p "$d"
+          cat "$RUNNER_TEMP"/unchecked/*.txt > "$d/${{ github.run_attempt }}" 2>/dev/null || true
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unchecked-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/unchecked/
-          if-no-files-found: ignore
+          name: outcome-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/outcome/
           retention-days: 14
 
   # The last line of the list of checks says which ones could not be checked, because a check that got no answers is no pass
@@ -61,12 +64,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: unchecked-*
-          path: unchecked
+          pattern: outcome-*
+          path: outcome
           merge-multiple: true
       - id: say
         run: |
-          mkdir -p unchecked; list=$(cat unchecked/*.txt 2>/dev/null | sort | paste -sd, - | sed 's/,/, /g')
+          if [ -z "$(ls outcome 2>/dev/null)" ]; then echo "said=Could not tell what was checked" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # a job that ran again counts by its last try
+          list=$(for d in outcome/*/; do cat "$d$(ls "$d" | sort -n | tail -1)"; done | sort | paste -sd, - | sed 's/,/, /g')
           if [ -n "$list" ]; then echo "said=NOT CHECKED, run again before a merge: $list" >> "$GITHUB_OUTPUT"; else echo "said=Every live check could run" >> "$GITHUB_OUTPUT"; fi
   result:
     needs: count
