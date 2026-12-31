@@ -28,4 +28,4 @@ async def main():
             print(base, z, c, len(r0), 'arrows, chart lookup', cost, '| on land', near0, '| after a pan', near1, '| moved by the pan:', len(moved), flush=True)
         for k, a in tot.items(): print('TOTAL', base, k, 'arrows', a[0], 'on land', a[1], '| after a pan', a[2], 'on land', a[3])
         print('page errors:', errs or 'none'); await b.close()
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())
