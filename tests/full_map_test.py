@@ -15,7 +15,7 @@ def ok(name, good, seen=''):
     if not good: bad.append(name)
 
 LOOK = """()=>{const q=s=>document.querySelector(s),b=s=>{const e=q(s);if(!e||!e.offsetParent)return null;const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,m:(r.top+r.bottom)/2}};
-  const n=q('#nav'),nr=n.getBoundingClientRect(),hit=document.elementFromPoint(innerWidth/2,Math.min(innerHeight-1,nr.top+30));
+  const n=q('#nav'),nr=n.getBoundingClientRect(),hit=document.elementFromPoint((nr.left+nr.right)/2,Math.min(innerHeight-1,nr.top+30));
   const top=q('#sheet').getBoundingClientRect().top,tap=(id)=>{const e=q(id);if(!e||!e.offsetParent)return null;const r=e.getBoundingClientRect(),x=(r.left+r.right)/2;let a=null,z=null;for(let y=Math.floor(top)-20;y<innerHeight;y++){const h=document.elementFromPoint(x,y+.5);if(h&&h.closest(id)){a??=y;z=y+1}}return a==null?null:[a-top,z-top]};
   const say=q('#t-place'),cut=say.querySelector('[aria-hidden]');
   return {state:q('#sheet').dataset.state,H:innerHeight,top,high:innerHeight-top,more:b('#s-more span'),less:b('#s-less span'),name:b('#t-place'),shown:(cut||say).textContent,heard:cut?say.querySelector('.vh').textContent:say.textContent,
@@ -80,9 +80,9 @@ async def names(b):
         for n in all_:
             await pg.evaluate("n=>{const S=window.__mwt.S;window.__mwt.set({focus:{...S.ref,name:n}})}", n); await pg.wait_for_timeout(60); s = await pg.evaluate(LOOK)
             if s['shown'] != n: cut.append(s['shown'])
-            whole = s['shown'] == n or (s['shown'].endswith('…') and (n + ' ').startswith(s['shown'][:-1]) and (' ' not in n or n[len(s['shown']) - 1] in ' ,/&-'))
+            whole = s['shown'] == n or (s['shown'].endswith('…') and (n + ' ').startswith(s['shown'][:-1]) and n[len(s['shown']) - 1] in ' ,/&-')
             if not whole or s['heard'] != n or s['wide'] > s['more']['l'] - 23.5 or not near(s['high'], 143) or s['name']['b'] - s['name']['t'] > 22: wrong.append((n, s['shown'], s['heard'], round(s['wide']), round(s['more']['l'])))
-        ok(f'{w} px: {len(all_)} names, each on one line, whole or cut after a whole word, 24 px from More, and heard whole', not wrong, wrong[:5]); print(f'     cut at {w} px:', cut); await pg.context.close()
+        ok(f'{w} px: {len(all_)} names, each on one line, whole or cut after a whole word, 24 px from More, and heard whole', not wrong, wrong[:5]); print(f'     cut at {w} px:', cut, 'More starts at', round(s['more']['l'], 1)); await pg.context.close()
 
 async def turns(b):
     """The phone turned, and Safari's address bar coming and going."""

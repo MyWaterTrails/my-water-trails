@@ -59,7 +59,7 @@ function nameOnMap(name = asking() ? '' : loc().name) {
   e.style.maxWidth = ''; e.textContent = name; if (!phone || !name) return;
   const room = Math.floor($('#s-more span').getBoundingClientRect().left - 24 - e.getBoundingClientRect().left), wide = () => e.scrollWidth > room; e.style.maxWidth = `${room}px`;
   if (!wide()) return;
-  const words = name.split(' '); do { words.pop(); e.textContent = words.join(' ').replace(/[\s,/&·-]+$/, '') + '…'; } while (words.length > 1 && wide());
+  for (const words = name.split(' '); words.length > 1 && wide();) { words.pop(); e.textContent = words.join(' ').replace(/[\s,/&·-]+$/, '') + '…'; }
   e.innerHTML = `<span aria-hidden="true">${esc(e.textContent)}</span><span class="vh">${esc(name)}</span>`;
 }
 
