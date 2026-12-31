@@ -841,12 +841,12 @@ function seen(probe, m, size) {
   const p = map.project(m._full || m.getLngLat()), c = map.getContainer(), e = size * 0.42 + 2;
   return probe.map + (p.x < e || p.y < e || p.x > c.clientWidth - e || p.y > c.clientHeight - e ? ', partly' : ', whole');
 }
-/** An arrow keeps its spot until the zoom changes, unless more of the map can be seen than when it was chosen and the arrow turns out to stand on land. */
+/** An arrow keeps its spot until the zoom changes, unless more of the map can be seen than when it was chosen, and the arrow turns out to stand on land or had found no spot clear of the shore. */
 function stillGood(m, el, probe, size) {
   if (!streetDrawn() || el.dataset.seen === undefined || probe.map === 'street only') return true;
   const now = seen(probe, m, size); if (now === el.dataset.seen || now.endsWith('partly') && el.dataset.seen.startsWith(probe.map)) return true;
   const p = map.project(m.getLngLat()), c = map.getContainer(); if (p.x < 2 || p.y < 2 || p.x > c.clientWidth - 2 || p.y > c.clientHeight - 2) return true;
-  if (!probe.sure || probe.sure(p.x, p.y)) { el.dataset.seen = now; return true; }
+  if (!(+el.dataset.tier > 1) && (!probe.sure || probe.sure(p.x, p.y))) { el.dataset.seen = now; return true; }
   return false;
 }
 /** Test hook (section 04 audit): for every arrow on screen, how far it moved, whether the move crossed land, and how
