@@ -115,10 +115,13 @@ async def fits(b):
         for k in ((state,) if w >= 900 else ('partial', 'map')):
             await pg.evaluate("(k)=>window.__mwt.set({sheet:k})", k); await pg.wait_for_timeout(700)
             if not await pg.evaluate("document.querySelector('#loc-note').hidden"): await pg.keyboard.press('Escape')
+            t = await pg.evaluate("(()=>{const r=document.querySelector('#c-ret').getBoundingClientRect(),s=document.querySelector('#sheet').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [!!e&&!!e.closest('#c-ret'),r.top,r.bottom,s.top,innerHeight]})()"); ok(f'{w} x {h}, {k}: the button is in reach', t[0], t)
+            if not t[0]: continue
             await pg.click('#c-ret'); await until(pg, lambda s: s['note'], 3000); await pg.wait_for_timeout(300); f = await pg.evaluate(FIT)
             ok(f'{w} x {h}, {k}: the message is all on screen, over the map', f['n'][0] >= 0 and f['n'][1] >= 0 and f['n'][2] <= f['W'] and f['n'][3] <= f['H'] and (f['n'][0] >= f['s'][2] if w >= 900 else f['n'][3] <= f['s'][1]) and not f['over'], [f['n'], f['s'][1], f['over']])
             ok(f'{w} x {h}, {k}: it does not cover the button, and every button is 44 px or more', f['hit'] and not f['small'], [f['hit'], f['small']])
             ok(f'{w} x {h}, {k}: text sizes from the agreed set', set(f['sizes']) <= {'10px', '12px', '14px', '16px', '18px', '20px', '24px'}, f['sizes'])
+        if await pg.evaluate("document.querySelector('#loc-note').hidden"): await pg.context.close(); continue
         await pg.click('#loc-note [data-a=how]'); await pg.wait_for_timeout(300); d = await pg.evaluate("(()=>{const d=document.querySelector('#dlg'),r=d.getBoundingClientRect();return [r.left,r.top,innerWidth-r.right,innerHeight-r.bottom,d.scrollWidth-d.clientWidth]})()"); ok(f'{w} x {h}: the steps fit', min(d[:4]) >= 0 and d[4] <= 0, d); await pg.context.close()
     pg = await visit(b, [GOOD], 1280, 800); s = await tap(pg, 2800); ok('desktop: found, and both are clear of the panel', s['job'] == 'found' and await pg.evaluate(BOTH), [s['at'], s['zoom']]); await pg.context.close()
 

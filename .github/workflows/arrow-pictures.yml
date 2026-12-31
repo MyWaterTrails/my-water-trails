@@ -40,6 +40,7 @@ jobs:
           set -- ${{ matrix.check }}; n=$1; shift
           python -u tests/$n.py "$@" 2>&1 | tee "out/$n-$*.txt" || bad=1
           cp -r tests/out/arrows out/ || true
+          grep -E -A3 'intercepts|outside of the viewport' "out/$n-$*.txt" | head -4 | sed 's/^/::error::/' || true; grep PASS "out/$n-$*.txt" | tail -1 | cut -c1-300 | sed 's/^/::error::last pass: /' || true
           grep -E '^ *FAIL|Error|failed' "out/$n-$*.txt" | cut -c1-900 | head -9 | sed 's/^/::error::/' || true
           exit ${bad:-0}
       - if: always()
