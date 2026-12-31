@@ -8,6 +8,9 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True)
         await ctx.add_init_script("try{localStorage.setItem('mwt14-intro','1')}catch(e){}"); pg = await ctx.new_page(); got, errs = collections.Counter(), []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.on('response', lambda r: got.update([(r.url.split('/')[-1][:50], r.status)]) if '.pmtiles' in r.url else None)
+        # raw.githack.com shows this computer a page of its own first, so the page's bytes come from GitHub, at the same address; the rest is live
+        import urllib.request; page = urllib.request.urlopen(U.replace('raw.githack.com', 'raw.githubusercontent.com'), timeout=60).read()
+        await pg.route(U, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=page))
         r = await pg.goto(U); print('LINK page', r.status, len(await r.body())); await pg.wait_for_function("window.__mwt&&window.__mwt.getMap()&&window.__mwt.getMap().loaded()", timeout=60000)
         for base in ('chart', 'satellite', 'standard'):
             await pg.evaluate("b=>window.__mwt.set({base:b})", base)
