@@ -30,7 +30,7 @@ function el(tag, attrs, parent, text) {
  *         bars:[{pts:[{t,v,w}], color, yMax, top, bottom}], dots:[{t,v,color,label}], nowT, readout(t)->{a,b,top}, label, aria,
  *         padL, bands:[{from,to,label,cls}] (named value ranges drawn behind the data, label in the left margin),
  *         foot:[{t,text}] (a row of small labels under the time axis), footLabel (its name in the left margin),
- *         head(t)->html (Weather Conditions: touching the chart shows the hour in the header above it, in place of a
+ *         head(t)->html (Weather: touching the chart shows the hour in the header above it, in place of a
  *         floating label; lifting the finger returns the header to summary()) }
  */
 export function timeChart(host, o) {

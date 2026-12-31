@@ -58,7 +58,7 @@ CASES = [  # what, how, where (a point, or a station's id), what is read, what m
     ("waves: NWS didn't answer, never as none", nws_off, RIVER, '#g-swell', r"Wave forecast could not be loaded NWS didn't answer\. There may be a forecast that we can't show\. Refresh", r'No local'),
     ('tide: too far away on the same water', None, at('Throgs Neck', 40.80, -73.80), '#p-tide', TIDE + r'The nearest station is too far away to show\.', r'other water|Refresh|loaded'),
     ('tide: too far away, off Shinnecock', None, FAR, '#p-tide', TIDE + r'The nearest station is too far away to show\.', r'other water|Refresh|loaded'),
-    ("tide: NOAA didn't answer, never as none", tide_off, None, '#p-tide', r"Tide predictions could not be loaded NOAA didn't answer\. There may be predictions that we can't show\. Refresh", r'No local|No tide'),
+    ("tide: NOAA didn't answer, never as none", tide_off, None, '#p-tide', r"NOAA tides unavailable Refresh or check back soon\. Refresh", r'No local|No tide'),
     ("a speed between NOAA's times says so", None, 'SUB0001', '#p-current', r"Now \d\.\d kt · modeled between NOAA's times", r'NOAA publishes only'),
     ('a main station, with NOAA\'s own speeds, does not', None, 'NYH1920', '#p-current', r'Next slack', r'modeled'),
     ('marine forecast: the zone of the water itself', zone(SOUND), BAY, '#screen', r'Marine forecast · Long Island Sound East of the Mouth of the Connecticut River \(ANZ332\) Today N winds', r'New York Harbor \(ANZ338\)'),

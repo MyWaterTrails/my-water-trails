@@ -1,5 +1,5 @@
 // NWS Coastal Waters Forecast (decision, Dec 19): written by NWS forecasters (New York office, Upton NY) for each
-// marine zone, by period. It is the official marine forecast for the harbor, so it leads the Swell & Wave Energy card
+// marine zone, by period. It is the official marine forecast for the harbor, so it leads the Swell & Waves card
 // in place of the gridded wave cells, whose whole-foot values read 0 ft in the harbor while forecasters said 1 to 2 ft.
 import { waveEnergyKJ } from './waves.js';
 import { parts } from '../util.js';

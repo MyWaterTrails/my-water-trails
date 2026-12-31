@@ -245,7 +245,7 @@ async def checks(p, w, h, dpr):
     # expanded
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(800)
     heads = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>e.textContent)")
-    want = ['Tidal Conditions', 'Weather Conditions', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
+    want = ['Tidal', 'Weather', 'Swell & Waves', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
     ok(f'{tag} expanded sections in order', heads == want, str(heads))
     # Nearby places (owner, Dec 29): nearest first as before, each with its kind of place and nothing else; the title is 20 px
     nb = await ev("""(()=>{const c=[...document.querySelectorAll('#exp article.card')].find(a=>a.querySelector('h2')&&a.querySelector('h2').textContent==='Nearby launches & landings'),M=window.__mwt,by={};
@@ -286,15 +286,12 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} moon tile: lit %, phase name and next full or new moon, with an icon', bool(mn) and mn['icon'] and re.match(r'^\d{1,3}%$', mn['pct']) and re.search(r'(crescent|quarter|gibbous|moon)', mn['s']) and re.search(r'(Full|New) .*[AP]M', mn['s']), str(mn))
     ok(f'{tag} sunset tile shows sunrise', 'Sunrise' in await ev("[...document.querySelectorAll('.sec>div')].find(d=>/Sunset/.test(d.textContent)).textContent"))
     sw = await ev("document.getElementById('g-swell').textContent")
-    tabs = await ev("[...document.querySelectorAll('#g-swell [data-swtab]')].map(b=>b.textContent+':'+b.getAttribute('aria-selected'))")
-    ok(f'{tag} swell opens on Here, with Outside the harbor beside it', tabs == ['Here:true', 'Outside the harbor:false'], str(tabs))
-    ok(f'{tag} swell Here is the place\'s 3-hour chart with energy, and the NWS harbor forecast under it', await ev("!!document.querySelector('#g-swell .swchart')") and ' kJ' in sw and 'NWS marine forecast' in sw and 'New York Harbor' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:200])
-    ok(f'{tag} swell Here uses the Open-Meteo wave model, with swell and wind waves split', 'Open-Meteo wave model' in sw and '≈' not in sw and await ev("!!document.querySelector('#g-swell .msplit')") and 'Swell 1.0 ft at 11 s from SSE' in sw, sw[:240])
+    # one forecast, the place's own: no Here and Outside the harbor tabs, and nothing left of the forecast at the harbor entrance (owner, Dec 31)
+    ok(f'{tag} swell shows the place in view, with no tabs to another water', await ev("document.querySelectorAll('#g-swell [role=tab], #g-swell .seg').length") == 0 and 'Outside the harbor' not in await ev("document.querySelector('#exp').textContent"), sw[:120])
+    ok(f'{tag} swell keeps the measurement at the harbor entrance, named as that, in the card and in Sources', 'Ocean swell at the harbor entrance' in sw and 'buoy 44065' in sw and 'NDBC buoy 44065' in await ev("document.querySelector('#exp .srcacc').textContent"), sw[-200:])
+    ok(f'{tag} swell is the place\'s 3-hour chart with energy, and the NWS harbor forecast under it', await ev("!!document.querySelector('#g-swell .swchart')") and ' kJ' in sw and 'NWS marine forecast' in sw and 'New York Harbor' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:200])
+    ok(f'{tag} swell uses the Open-Meteo wave model, with swell and wind waves split', 'Open-Meteo wave model' in sw and '≈' not in sw and await ev("!!document.querySelector('#g-swell .msplit')") and 'Swell 1.0 ft at 11 s from SSE' in sw, sw[:240])
     ok(f'{tag} swell never shows 0 ft (NWS whole feet: under half a foot reads <1 ft)', not re.search(r'(^|[^\d.])0 ft', sw), sw[:200])
-    await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
-    sw = await ev("document.getElementById('g-swell').textContent")
-    ok(f'{tag} swell Outside the harbor: grid at the harbor entrance with energy', 'harbor entrance' in sw and ' kJ' in sw and await ev("!!document.querySelector('#g-swell .swchart')"), sw[:120])
-    await pg.click('#g-swell [data-swtab=here]'); await pg.wait_for_timeout(300)
     mt = await ev("document.getElementById('g-marine').innerText")
     smp = await ev("[...document.querySelectorAll('#g-marine .counts .badge.smp')].length")
     await ev("document.getElementById('m-toggle').click()"); await pg.wait_for_timeout(150)
@@ -336,9 +333,9 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
     await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)
     dl = await ev("(()=>{const d=document.getElementById('dlg');return {open:d.open,t:(d.querySelector('h2')||{}).textContent,gl:!!d.querySelector('#i-gl'),text:d.innerText}})()")
-    ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl)[:200])
+    ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal' and dl['gl'], str(dl)[:200])
     # NOAA gives every flood and every ebb its own maximum, usually four a day, so they are not "the strongest of the day" (owner, Dec 29)
-    ok(f'{tag} About Tidal Conditions: Max Flood and Max Ebb are of each flood and each ebb', 'Max Flood and Max Ebb are the strongest predicted flow of each flood and each ebb.' in dl['text'] and 'of the day' not in dl['text'], dl['text'][-200:])
+    ok(f'{tag} About Tidal: Max Flood and Max Ebb are of each flood and each ebb', 'Max Flood and Max Ebb are the strongest predicted flow of each flood and each ebb.' in dl['text'] and 'of the day' not in dl['text'], dl['text'][-200:])
     await ev("document.getElementById('dlg').close()"); await pg.wait_for_timeout(200)
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
     # the location card stacks its text, and closes when the sheet expands (decision, Dec 28)
@@ -478,12 +475,10 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} no icon in a section title', await ev("document.querySelectorAll('#exp .ghead h2 svg').length") == 0)
     ph = await ev("[...document.querySelectorAll('#exp .phead h3')].map(e=>e.textContent.trim()+' '+getComputedStyle(e).fontSize)")
     ok(f'{tag} sub-titles Current and Tide Height are the size of the key figures, 20 px (owner, Dec 29)', ph == ['Current 20px', 'Tide Height 20px'] and all(x == '20px' for x in kv), str(ph) + str(kv))
-    await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     swc = await ev("(()=>{const th=document.querySelector('#g-swell .swth th'),td=document.querySelector('#g-swell .swtd td');return th&&td?[getComputedStyle(th).color,getComputedStyle(td).color]:null})()")
     ok(f'{tag} swell row labels in the light text colour', bool(swc) and swc[0] == swc[1], str(swc))
     dark = await ev("[...document.querySelectorAll('#g-swell svg text')].filter(t=>t.textContent.trim()&&getComputedStyle(t).fill==='rgb(0, 0, 0)').length")
     ok(f'{tag} swell height scale readable (not default black)', dark == 0, str(dark))
-    await pg.click('#g-swell [data-swtab=here]'); await pg.wait_for_timeout(300)
     await setS("{atmoTab:'wind'}"); await pg.wait_for_timeout(300)
     await setS("{weatherView:'list'}"); await pg.wait_for_timeout(300)
     rows = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(t=>t.textContent)")
@@ -681,7 +676,7 @@ async def data_states(p):
     krows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('a missing NOAA reading is left out, not shown as zero', krows == ['Water level'], str(krows))
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
-    # Swell & Wave Energy (decision, Dec 19): real NWS waves only, never demo values; trend summary
+    # Swell & Waves (decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
     pl = json.load(open('src/data/places.json')); r0 = await pg.evaluate("window.__mwt.S.ref"); swells = {}
     for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock'):
@@ -693,8 +688,9 @@ async def data_states(p):
     ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No local wave forecast available' in hud[0] and not hud[1], hud[0][:200])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
     ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
-    ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
-    await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
+    ok('swell: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
+    # the rest of the card on NWS's own grid, at the place above where the wave model has no values
+    q = next(x for x in pl if x['id'] == 'denyse-pier-fort-hamilton-beach'); await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
     swinfo = await pg.evaluate("(()=>{const dir=[...document.querySelectorAll('#g-swell .swth th')].some(t=>t.textContent==='From');return {badge:!!document.querySelector('#g-swell .badge'),rows:document.querySelectorAll('#g-swell .swt.swtd tr').length,dir}})()")
     ok('swell card: real NWS waves, no Demo badge, a From row only when NWS gives a direction', not swinfo['badge'] and swinfo['rows'] == (5 if swinfo['dir'] else 4), str(swinfo))
     ok('swell card: no demo values anywhere in the app', 'Demo data' not in await pg.evaluate("document.body.innerText"))
@@ -719,6 +715,7 @@ async def data_states(p):
     ax2 = await pg.evaluate("[...document.querySelectorAll('#g-swell .swaxis .ax')].map(e=>e.textContent).filter(t=>/^\\d+$/.test(t))")
     top = await pg.evaluate("(()=>{const p=[...document.querySelectorAll('#g-swell .swchart path')];return p.length?Math.min(...p.map(e=>e.getBBox().y)):-1})()")
     ok('swell chart: a 12.4 ft swell extends the scale to 15 ft and stays inside the chart', ax2 == ['0', '5', '10', '15'] and top > 30, str(ax2) + ' top ' + str(top))
+    await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(800)
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(500)
     # bottom navigation stays on every tab
     for tab in ['route', 'trip', 'settings']:
@@ -868,16 +865,16 @@ async def refresh_state_checks(p):
     gate['mode'] = 'fail'; await pg.evaluate("window.__mwt.refresh()"); await pg.wait_for_timeout(800)
     ok('A failed alert refresh keeps the last list', await pg.inner_text('#m-notices strong') == before, before)
     gate['mode'] = None
-    # 2. Swell, harbor-entrance waves and the harbor forecast are fetched again once older than 30 minutes
+    # 2. Swell and the harbor forecast are fetched again once older than 30 minutes
     seen = []
     pg.on('request', lambda r: seen.append(r.url))
     await pg.evaluate("""()=>{const now=Date.now; Date.now=()=>now()+31*60000; window.__mwt.refresh();}""")
     await pg.wait_for_timeout(2500)
     ok('Refresh fetches the wave model again', any('marine-api.open-meteo.com' in u for u in seen), len(seen))
     ok('Refresh fetches the NWS harbor forecast again', any('/zones/forecast/' in u for u in seen), len(seen))
-    ok('Refresh fetches the harbor-entrance waves again', any('/gridpoints/' in u for u in seen), len(seen))
+    ok('Refresh asks nothing for the harbor entrance, which no section shows a forecast for', not any('40.3690,-73.7030' in u for u in seen), len(seen))
     await b.close()
-    # 3. Far-off dates: Loading while NOAA answers, the chart after, "could not be loaded" if it fails
+    # 3. Far-off dates: Loading while NOAA answers, the chart after, "NOAA ... unavailable" if it fails
     for card, cls, word in [('current', '#p-current', 'current'), ('tide', '#p-tide', 'tide')]:
         b, ctx, pg, errs = await open_page(p, 402, 874, 1)
         st = {'mode': 'slow'}
@@ -893,7 +890,7 @@ async def refresh_state_checks(p):
         await pg.wait_for_timeout(9000)
         ok(f'Far date {card}: the chart once NOAA answers', await pg.evaluate(f"!!document.querySelector('{cls} svg')"), (await pg.inner_text(cls))[:80])
         st['mode'] = 'fail'; await pg.evaluate("window.__mwt.set({day:60})"); await pg.wait_for_timeout(10500)
-        ok(f'Far date {card}: a failed load says could not be loaded', ('Tide' if word == 'tide' else f'NOAA {word}') + ' predictions could not be loaded' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
+        ok(f'Far date {card}: a failed load says NOAA is unavailable', f'NOAA {word}s unavailable' in await pg.inner_text(cls) and 'No ' + word not in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
         ok(f'Far date {card}: no page errors', not errs, errs)
         await b.close()
 

@@ -271,7 +271,7 @@ export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t >
 /** Tide high/low events for 16 days, MLLW, feet. */
 export async function tideHilo(id, from = Date.now() - DAY, hours = 16 * 24) {
   const start = new Date(from);
-  return kept(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v), type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return kept(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => { const l = ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: num(p.v), type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)); if (!l.length) throw new Error('NOAA sent no tides for ' + id); return l; }); // as with currents, a reply with nothing in it is no answer
 }
 /** Merge high/low lists by time. */
 export const mergeHilo = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) m.set(e.t, e); return [...m.values()].sort((x, y) => x.t - y.t); };
