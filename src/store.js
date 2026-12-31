@@ -98,8 +98,8 @@ export const isAway = () => !!(S.focus || S.view);
 /** The place the map's arrow goes back to (owner, Dec 31: "the Nav icon resets to the station or launch ... If not it geolocates me"): the launch or
  *  waterway picked in the search, else what was tapped last. Where the app opens by itself is nobody's pick, so there is none then: null. */
 export const myPlace = () => S.home || S.focus || S.last?.focus || null;
-/** Whether the map or the sheet has left that place, so that there is something to go back to. */
-export const leftMyPlace = () => (S.home ? S.ref !== S.home || isAway() : S.focus ? S.off : !!S.last);
+/** Whether the map or the sheet has left that place, over land too, so that there is something to go back to. */
+export const leftMyPlace = () => (S.home ? S.ref !== S.home || isAway() || S.unseen : S.focus ? S.off : !!S.last);
 /** True once there is a place to return to. */
 export const hasPlace = () => S.ref !== HARBOR;
 /** The place the bell is about: the one the user chose, or the station nearest to them; else all New York City waters. */

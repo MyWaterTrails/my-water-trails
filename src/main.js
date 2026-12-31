@@ -621,7 +621,7 @@ emit();
 // Escape closes the open panel: Layers, or a place or station card (audit, Dec 18)
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  if (!$('#loc-note').hidden) { closeNote(true); return; }
+  if (!$('#loc-note').hidden) { if (!$('#dlg').open) closeNote(true); return; } // with the steps open over it, only those close
   if (!$('#ov-layers').hidden) { toggleLayers(false); $('#c-layers').focus(); return; }
   if (!$('#ov-place').hidden) closePlace();
 });
