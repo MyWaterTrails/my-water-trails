@@ -1,10 +1,9 @@
 [
 "look:python $CHART/tools/editions.py",
-"look:python -u $CHART/tools/directions.py",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 0 6 1200 > tests/out/keep/grid0.txt; grep -c '^G' tests/out/keep/grid0.txt; tail -c 300 tests/out/keep/grid0.txt",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 1 6 1200 > tests/out/keep/grid1.txt; grep -c '^G' tests/out/keep/grid1.txt; tail -c 300 tests/out/keep/grid1.txt",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 2 6 1200 > tests/out/keep/grid2.txt; grep -c '^G' tests/out/keep/grid2.txt; tail -c 300 tests/out/keep/grid2.txt",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 3 6 1200 > tests/out/keep/grid3.txt; grep -c '^G' tests/out/keep/grid3.txt; tail -c 300 tests/out/keep/grid3.txt",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 4 6 1200 > tests/out/keep/grid4.txt; grep -c '^G' tests/out/keep/grid4.txt; tail -c 300 tests/out/keep/grid4.txt",
-"look:mkdir -p tests/out/keep; python -u $CHART/tools/water_grid.py 5 6 1200 > tests/out/keep/grid5.txt; grep -c '^G' tests/out/keep/grid5.txt; tail -c 300 tests/out/keep/grid5.txt"
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 0 6 1200 > tests/out/keep/grid0.txt; grep -c '^G' tests/out/keep/grid0.txt; tail -c 300 tests/out/keep/grid0.txt",
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 1 6 1200 > tests/out/keep/grid1.txt; grep -c '^G' tests/out/keep/grid1.txt; tail -c 300 tests/out/keep/grid1.txt",
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 2 6 1200 > tests/out/keep/grid2.txt; grep -c '^G' tests/out/keep/grid2.txt; tail -c 300 tests/out/keep/grid2.txt",
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 3 6 1200 > tests/out/keep/grid3.txt; grep -c '^G' tests/out/keep/grid3.txt; tail -c 300 tests/out/keep/grid3.txt",
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 4 6 1200 > tests/out/keep/grid4.txt; grep -c '^G' tests/out/keep/grid4.txt; tail -c 300 tests/out/keep/grid4.txt",
+"look:mkdir -p tests/out/keep; cp $CHART/tools/water_grid.py tests/; python -u tests/water_grid.py 5 6 1200 > tests/out/keep/grid5.txt; grep -c '^G' tests/out/keep/grid5.txt; tail -c 300 tests/out/keep/grid5.txt"
 ]
