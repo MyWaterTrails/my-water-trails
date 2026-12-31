@@ -118,7 +118,7 @@ async def fits(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        for part in (finds, goes_back, says_why, fits):
+        for part in [f for f in (finds, goes_back, says_why, fits) if not sys.argv[1:] or f.__name__ in sys.argv[1:]]:
             try: await part(b)
             except Exception as e: ok(f'{part.__name__} ran to its end: {type(e).__name__} {str(e)[:300]}', False)
         await b.close()
