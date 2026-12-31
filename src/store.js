@@ -59,7 +59,7 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, tfail: {}, wxfail: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, waveWhy: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, water: null, waterE: null, alerts: null, zone: null,
+  wx: {}, waves: {}, waveWhy: {}, mz: {}, mzone: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, alertsAt: null, alertsMissed: false, buoy: null, wst: null, wtemp: {}, alerts: null, zone: null,
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg4', null),
@@ -135,6 +135,7 @@ export async function loadStations() {
     noaa.currentStations().then((l) => { S.cst = l; S.currentIndexFailed = false; ok('noaa'); }).catch(() => { S.currentIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
     noaa.tideStations().then((l) => { S.tst = l; S.tideIndexFailed = false; ok('noaa'); }).catch(() => { S.tideIndexFailed = true; fail('noaa'); retryLater('lists', loadStations); }).then(emit),
     noaa.obsStations().then((l) => { S.obs = l; }).catch(() => { S.obs = false; }).then(emit),
+    noaa.waterStations().then((l) => { S.wst = l; if (!asking()) waterTempFor(loc()); }).catch(() => { if (!S.wst) { S.wst = false; retryLater('lists', loadStations); } }).then(emit),
   ]);
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
@@ -521,7 +522,6 @@ export async function loadOnce() {
     loadHarborModel(),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
     loadWindObs(),
-    noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w || false; }).catch(() => { S.water = false; }),
     loadAlerts(),
     loadCoastGuard(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
@@ -577,7 +577,7 @@ export async function loadWindObs(p = S.ref) {
 }
 export function refreshAll() {
   // Keep in-flight forecast requests deduplicated across reconnects.
-  notBefore.clear();
+  notBefore.clear(); waterNext.clear();
   for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
   loadedAt = Date.now();
   loadStations(); loadOnce();
@@ -628,17 +628,32 @@ const TIDE_NM = 4;
 export const nearestTide = (p) => nearestByWater(S.tst, p, TIDE_NM);
 /** Why a place has no tide station: 'far' the nearest on its water is beyond that; 'other' the ones near it are on other water; 'none' nothing near. */
 export const whyNoTide = (p) => (onWater(p) ? 'far' : (S.tst || []).some((s) => nm(p, s) <= TIDE_NM) ? 'other' : 'none');
-/** Whether New York's own measurements are about this water: The Battery's wind and temperatures, and the wave buoy off the harbor. Within 55 nautical
+/** Whether New York's own measurements are about this water: The Battery's wind, the air temperature, and the wave buoy off the harbor. Within 55 nautical
  *  miles of The Battery is all the water the app covered before Montauk. Beyond it they are left out, never shown as if they were local. */
 export const nyWater = (p) => nm(p, BATTERY) <= 55;
 const BATTERY = { lat: 40.7006, lon: -74.0142 };
-const MONTAUK = { lat: 41.0483, lon: -71.9594 }; let waterEAt = 0;
-/** Water temperature, measured: New York's in New York, Montauk's own station near Montauk, asked for once someone looks there. false: none near. */
+/** Water temperature, measured: NOAA's nearest sensor within 6 nautical miles, measured over the water, for every place alike (owner, Dec 31).
+ *  Farther sensors read other water: from November to January The Battery is about 3°F warmer than Jamaica Bay. When the nearest one is silent
+ *  no other stands in. Gives {f, t, id, name}, null while it loads, false without a recent reading, or 'none' where no sensor is that near. */
+const WATER_NM = 6, waterNext = new Map(), waterBusy = new Set();
+let waterAt = {}; // the answer for the place in view: every redraw asks, and stations and places don't move
+function waterStation(p) {
+  if (waterAt.lat !== p.lat || waterAt.lon !== p.lon || waterAt.list !== S.wst) waterAt = { lat: p.lat, lon: p.lon, list: S.wst, s: nearestByWater(S.wst, p, WATER_NM)?.s || null };
+  return waterAt.s;
+}
 export function waterTempFor(p) {
-  if (nyWater(p)) return S.water;
-  if (nm(p, MONTAUK) > 15) return false;
-  if (Date.now() - waterEAt > 10 * 60e3) { waterEAt = Date.now(); noaa.waterTemp(['8510560']).then((w) => { S.waterE = w || false; }).catch(() => { S.waterE = false; }).then(emit); }
-  return S.waterE;
+  if (!S.wst) return S.wst; // the list: null while it loads, false when NOAA didn't send it (asked for again in a minute)
+  const s = waterStation(p); if (!s) return 'none';
+  ensureWaterTemp(s.id);
+  const r = S.wtemp[s.id]; return r ? Date.now() - r.t < noaa.WATER_MAX_AGE && { ...r, id: s.id, name: s.name } : r ?? null;
+}
+/** Asked for as soon as the list is in, before the many requests for currents, and once someone looks elsewhere; then every 10 minutes; after a failure, in a minute. A reading that came in before stays until it is too old. */
+async function ensureWaterTemp(id) {
+  if (waterBusy.has(id) || Date.now() < (waterNext.get(id) || 0)) return; waterBusy.add(id);
+  let r = null, wait = 10 * 60e3;
+  try { r = await noaa.waterTemp(id); } catch (e) { wait = 60e3; retryLater('wt', emit, wait + 100); }
+  if (r || !S.wtemp[id]) S.wtemp[id] = r || false;
+  waterNext.set(id, Date.now() + wait); waterBusy.delete(id); emit();
 }
 /** The station whose events drive the Slack chip and tidal charts for the current location, and its distance: the nearest on the same water,
  *  as the arrow on the map beside it (owner, Dec 29: "Launches pull data from the nearest data station or defined area"). */
