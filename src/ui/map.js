@@ -116,7 +116,7 @@ export function applyBase() {
   if (!map || !ready) return; far();
   for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
   if (S.base !== 'chart') standardColors();
-  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup', standardColors).then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { standardColors(); chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
+  if ((S.base === 'chart' || chartBuilt) && !(chartMissing() && Date.now() < chartRetry)) showChart(map, S.base === 'chart', 'sup', () => { standardColors(); probeMemo = null; drawSoon(); }).then((n) => { chartBuilt = chartBuilt || n > 0; if (chartState !== 'ok') { chartState = 'ok'; emit(); } }, (e) => { standardColors(); chartState = String(e && e.message || e); chartRetry = Date.now() + 30e3; emit(); }); // tried again after 30 seconds
 }
 let chartBuilt = false, chartState = 'not loaded', chartRetry = 0;
 export const chartStatus = () => chartState;
@@ -695,14 +695,28 @@ function placeOnWater() {
 const MOVE_SIZES = 1.5, SHORE_PX = 6, FAR_Z = 13, FAR_PX = 14;
 /** Land drawn over the water: piers (transportation areas), buildings, sand, wetland and airport areas. */
 const landIds = () => (map.getStyle().layers || []).filter((l) => l.type !== 'symbol' && (l['source-layer'] === 'building' || l['source-layer'] === 'aeroway' || l['source-layer'] === 'landcover' || (l['source-layer'] === 'transportation' && l.type === 'fill'))).map((l) => l.id);
+/** Nautical Chart draws NOAA's own shore, which zoomed out can differ from the street map's by a few dots. Its layers for water and for what stands on it,
+ *  or null while another map shows or the chart's shapes in view are not in yet. */
+let chartLs = null;
+function chartLayers() {
+  if (S.base !== 'chart' || chartState !== 'ok') return null;
+  try {
+    if (!map.getLayer('hc-pmt-depth') || !map.isSourceLoaded('hc-pmt')) return null;
+    const ls = (map.getStyle().layers || []).filter((l) => l.type === 'fill' && l.id.startsWith('hc-')), id = (l) => l.id;
+    return chartLs ||= { wet: ls.filter((l) => /^hc-(pmt-(depth|dredged|unsurv)$|nodepth)/.test(l.id) || l['source-layer'] === 'water').map(id), dry: ls.filter((l) => /^hc-pmt-(struct|pontoon|fdock|hulk|pylona)$/.test(l.id)).map(id) };
+  } catch (e) { return null; }
+}
 /** The street map's water areas in view as one picture, to look points up in. Asking the map point by point meant reading the whole
  *  harbor's outline again for each of thousands of points, which held the app up for seconds zoomed out (measured Dec 27). null when the
  *  map is tilted or has no such picture to give: the points are then asked for one by one. */
 let maskCtx = null;
 function waterMask(W, H, only = null) {
-  if (map.getPitch() > 0.01 || !W || !H) return null;
+  return areaMask(W, H, (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id), only);
+}
+/** The areas that some layers fill in view, as one picture: whether a point is inside them, or with a cut of 0 whether they touch its pixel at all. */
+function areaMask(W, H, ids, only = null, cut = 127) {
+  if (map.getPitch() > 0.01 || !W || !H || !ids.length) return null;
   try {
-    const ids = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id); if (!ids.length) return null;
     const fs = map.queryRenderedFeatures({ layers: ids });
     // without a tilt the map is one straight stretch, turn and shift of Web Mercator, so three points give it
     const mx = (lng) => (lng + 180) / 360, my = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
@@ -714,7 +728,7 @@ function waterMask(W, H, only = null) {
       for (const ring of poly) { ring.forEach(([lng, lat], i) => { const a = (mx(lng) - X0) / dx, b = (my(lat) - Y0) / dy, x = o.x + a * (e.x - o.x) + b * (n.x - o.x), y = o.y + a * (e.y - o.y) + b * (n.y - o.y); i ? maskCtx.lineTo(x, y) : maskCtx.moveTo(x, y); }); maskCtx.closePath(); }
       maskCtx.fill('evenodd');
     }
-    const px = maskCtx.getImageData(0, 0, W, H).data; return (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] > 127;
+    const px = maskCtx.getImageData(0, 0, W, H).data; return (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] > cut;
   } catch (e) { return null; }
 }
 /** One pass of water tests: true where the map shows water with nothing on top, false on land, null off screen. */
@@ -723,7 +737,9 @@ function waterProbe() {
   if (probeMemo) return probeMemo;
   const wIds = waterIds(), lIds = landIds(), ids = [...wIds, ...lIds], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
   if (!wIds.length) return () => true;
-  const mask = waterMask(W, H), land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
+  // on the chart, when that is the map that shows, an arrow keeps to the water that the chart draws as well
+  const chart = chartLayers(), street = waterMask(W, H), cw = street && chart && areaMask(W, H, chart.wet), cd = cw && areaMask(W, H, chart.dry, null, 0);
+  const mask = cw ? (x, y) => street(x, y) && cw(x, y) && !(cd && cd(x, y)) : street, land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
   const probe = (x, y) => {
     if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return null;
     const k = ((x / 2) | 0) * 100000 + ((y / 2) | 0); if (memo.has(k)) return memo.get(k);
@@ -731,7 +747,9 @@ function waterProbe() {
     memo.set(k, r); return r;
   };
   // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
-  probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng })) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
+  probe.map = S.base !== 'chart' ? 'street' : chart ? 'chart' : 'street only';
+  const charted = (x, y) => !chart || (map.queryRenderedFeatures([x, y], { layers: chart.wet }).length > 0 && !(chart.dry.length && map.queryRenderedFeatures([[x - 1.5, y - 1.5], [x + 1.5, y + 1.5]], { layers: chart.dry }).length));
+  probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng }) || !charted(x, y)) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
   // a first look in the picture alone: whether these points can be open water at all. It costs nothing, and in a narrow channel it settles most of them
   probe.might = (pts, x, y) => !mask || pts.every(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 2 || b < 2 || a > W - 2 || b > H - 2 || mask(a, b); });
   return probeMemo = probe;
@@ -802,7 +820,7 @@ function placeArrows(list, probe, isModel) {
   for (const m of list) {
     const el = m.getElement(), orig = m._orig; if (!orig) continue;
     const size = +el.dataset.size || 32, shape = size + (el.querySelector('[data-shape]') || { dataset: {} }).dataset.shape;
-    if (el.dataset.wz && Math.abs(z - +el.dataset.wz) < 0.75 && el.dataset.ws === shape && z >= FAR_Z === +el.dataset.wz >= FAR_Z) { taken.push(map.project(m._full || m.getLngLat())); continue; }
+    if (el.dataset.wz && Math.abs(z - +el.dataset.wz) < 0.75 && el.dataset.ws === shape && z >= FAR_Z === +el.dataset.wz >= FAR_Z && stillGood(m, el, probe, size)) { taken.push(map.project(m._full || m.getLngLat())); continue; }
     const q = map.project(orig), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
     if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue; // judged once it is on screen
     const cap = (s) => (z < FAR_Z ? FAR_PX : s * MOVE_SIZES), ll = (pt) => { if (pt === q) return orig; const u = map.unproject([pt.x, pt.y]); return [u.lng, u.lat]; };
@@ -814,9 +832,22 @@ function placeArrows(list, probe, isModel) {
     if (full.tier === 3) out.kept++; else if (full.pt === q) out.same++; else out.moved++;
     m._full = ll(full.pt); m._small = ll(small.pt); m.setLngLat(el.classList.contains('compact') ? m._small : m._full); taken.push(full.pt);
     el.dataset.tier = full.tier; if (isModel) { el.dataset.dry = full.tier === 3 ? 1 : ''; if (full.tier === 3) el.classList.add('off'); } // no water near it: a model arrow is left out, never drawn on land
-    el.dataset.wz = z.toFixed(2); el.dataset.ws = shape; el.classList.remove('wait');
+    el.dataset.wz = z.toFixed(2); el.dataset.ws = shape; el.dataset.seen = seen(probe, m, size); el.classList.remove('wait');
   }
   return out;
+}
+/** What an arrow's spot was judged by: which map showed, and whether all of the arrow was in the picture. Beyond its edge nothing is known about the shore. */
+function seen(probe, m, size) {
+  const p = map.project(m._full || m.getLngLat()), c = map.getContainer(), e = size * 0.42 + 2;
+  return probe.map + (p.x < e || p.y < e || p.x > c.clientWidth - e || p.y > c.clientHeight - e ? ', partly' : ', whole');
+}
+/** An arrow keeps its spot until the zoom changes, unless more of the map can be seen than when it was chosen, and the arrow turns out to stand on land or had found no spot clear of the shore. */
+function stillGood(m, el, probe, size) {
+  if (!streetDrawn() || el.dataset.seen === undefined || probe.map === 'street only') return true;
+  const now = seen(probe, m, size); if (now === el.dataset.seen || now.endsWith('partly') && el.dataset.seen.startsWith(probe.map)) return true;
+  const p = map.project(m.getLngLat()), c = map.getContainer(); if (p.x < 2 || p.y < 2 || p.x > c.clientWidth - 2 || p.y > c.clientHeight - 2) return true;
+  if (!(+el.dataset.tier > 1) && (!probe.sure || probe.sure(p.x, p.y))) { el.dataset.seen = now; return true; }
+  return false;
 }
 /** Test hook (section 04 audit): for every arrow on screen, how far it moved, whether the move crossed land, and how
  *  much of the arrow and its badge, as drawn, sits off water. */
