@@ -12,11 +12,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: f97070baedb314b1deaf7d6aa1c8fe3f6eb25318, run: 'python -u ../look/tests/edge_look.py chart 0/4'}
-          - {ref: f97070baedb314b1deaf7d6aa1c8fe3f6eb25318, run: 'python -u ../look/tests/edge_look.py chart 1/4'}
-          - {ref: f97070baedb314b1deaf7d6aa1c8fe3f6eb25318, run: 'python -u ../look/tests/edge_look.py chart 2/4'}
-          - {ref: f97070baedb314b1deaf7d6aa1c8fe3f6eb25318, run: 'python -u ../look/tests/edge_look.py chart 3/4'}
-          - {ref: f97070baedb314b1deaf7d6aa1c8fe3f6eb25318, run: 'python -u ../look/tests/edge_pic.py'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 0/4'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 1/4'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 2/4'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 3/4'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py standard 0/3'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_pic.py'}
+          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/overnight_events.py'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
