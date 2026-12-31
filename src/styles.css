@@ -557,6 +557,9 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .readout.wxhead .kv small.pct{margin-left:-4px}
 /* nothing local to show, and why; the line for a modeled speed (Dec 30) */
 .none{margin:10px 0 0;line-height:1.45}.none strong{display:block;font-size:14px;font-weight:600}.none span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}.none+.retry{margin-top:10px}
+/* with nothing to draw there is no line above the chart either, so its place closes up */
+.part:has(>.ch>.none)>.readout{display:none}
+.part:has(>.ch>.none) .none{margin-top:6px}
 .curmod{display:flex;align-items:center;font-size:13.5px;min-height:44px}.curtip{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#E7F6F8;color:#0B2230;font-size:13px;line-height:1.45}.curtip p{margin:2px 0 0}
 
 /* ---------- full map on a phone (owner, Dec 31) ---------- */

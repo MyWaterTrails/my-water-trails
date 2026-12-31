@@ -2,7 +2,7 @@
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -23,16 +23,27 @@ let sig = '', A = null;
  *  didn't come, which never reads as if there were none. Refresh asks for that one thing again, and says so when it didn't work. */
 const WHY = { none: { waves: 'NWS has no wave forecast for this water.', tide: 'NOAA has no tide station for this water.' }, far: { waves: 'The nearest forecast is too far away to show.', tide: 'The nearest station is too far away to show.' },
   other: { waves: "The nearest forecast is for other water, so it isn't shown.", tide: "The nearest station is on other water, so it isn't shown." } };
-const again = { waves: null, tide: null }; // 'busy' while it is asked for again, 'done' once that didn't bring it
+const LOST = { current: 'NOAA currents unavailable', tide: 'NOAA tides unavailable', both: 'NOAA tides and currents unavailable' }, ABOUT = { current: 'current predictions', tide: 'tide predictions', both: 'tide and current predictions', waves: 'the wave forecast' };
+const again = { waves: null, current: null, tide: null, both: null }; // 'busy' while it is asked for again, 'done' once that didn't bring it
 function noneHTML(what, why) {
   if (WHY[why]) return `<div class="none" role="status"><strong>${what === 'waves' ? 'No local wave forecast available' : 'No local tide prediction available'}</strong><span>${WHY[why][what]}</span></div>`;
-  return `<div class="none" role="status"><strong>${what === 'waves' ? 'Wave forecast could not be loaded' : 'Tide predictions could not be loaded'}</strong><span>${what === 'waves' ? `${why === 'model' ? 'The wave model' : 'NWS'} didn't answer. There may be a forecast that we can't show.` : "NOAA didn't answer. There may be predictions that we can't show."}</span></div>
-    ${A.refreshBtn(`data-again="${what}" data-f="again-${what}"`, what === 'waves' ? 'the wave forecast' : 'tide predictions', again[what] === 'busy')}${again[what] === 'done' ? A.refreshFailed(what) : ''}`;
+  return `<div class="none" role="status"><strong>${LOST[what] || 'Wave forecast could not be loaded'}</strong><span>${LOST[what] ? 'Refresh or check back soon.' : `${why === 'model' ? 'The wave model' : 'NWS'} didn't answer. There may be a forecast that we can't show.`}</span></div>
+    ${A.refreshBtn(`data-again="${what}" data-f="again-${what}"`, ABOUT[what], again[what] === 'busy')}${again[what] === 'done' ? A.refreshFailed(what) : ''}`;
 }
-async function askAgain(what, nt) {
+async function askAgain(what) {
   if (again[what] === 'busy') return; again[what] = 'busy'; renderExpanded(true);
-  await Promise.all([what === 'waves' ? retryWaves(loc()) : retryTide(nt), new Promise((r) => { setTimeout(r, 400); })]); // long enough to be seen
+  const ask = [...(what === 'waves' ? [retryWaves(loc())] : []), ...(/current|both/.test(what) ? [retryCurrent(primaryStation(loc()))] : []), ...(/tide|both/.test(what) ? [retryTide(nearestTide(loc()))] : [])];
+  await Promise.all([...ask, new Promise((r) => { setTimeout(r, 400); })]); // long enough to be seen
   again[what] = 'done'; renderExpanded(true);
+}
+/** What stands in for NOAA's currents or tides when there are none to show, one rule for the chart and the List (owner, Dec 31). */
+const NOT_HERE = { current: { near: 'No nearby current station.', empty: 'No current predictions for this date.', list: 'Loading current stations…', loading: 'Loading NOAA current predictions…' },
+  tide: { empty: 'No tide predictions for this date.', list: 'Loading tide stations…', loading: 'Loading NOAA tide predictions…' } };
+const line = (x) => `<p class="note" role="status">${x}</p>`;
+function notHere(what, state, st) {
+  if (state === 'failed') return noneHTML(what, 'failed');
+  if (state === 'none' && what === 'tide') return noneHTML('tide', whyNoTide(loc()));
+  return line(NOT_HERE[what][state === 'none' ? 'near' : state === 'empty' ? 'empty' : st ? 'loading' : 'list']);
 }
 const svgSm = (icon, px = 18) => icon.replace(/class="i( [^"]*)?"/, (m) => `${m} style="width:${px}px;height:${px}px"`);
 
@@ -63,7 +74,7 @@ export function initExpanded(actions) {
   e.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.again) askAgain(d.again, nearestTide(loc()));
+    if (d.again) askAgain(d.again);
     else if (b.id === 'cur-tip-b') { tipOpen = !tipOpen; modeledLine(); }
     else if (d.day != null) set({ day: +d.day, t: null, exact: false });
     else if (d.group === 'tidal') set({ tideView: d.mode });
@@ -120,7 +131,9 @@ export function renderExpanded(force) {
   if (wv === undefined) ensureWaves(p);
   const mz = marineHere(p);
   if (mz === undefined) ensureMarine(p);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.tempObs ? S.tempObs.rows.length : 0, S.day === 0 && S.windObs ? S.windObs.id + S.windObs.latest?.t : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
+  const cs = noaaState('c', st), ts = noaaState('t', nt && nt.s);
+  for (const [k, back] of [['current', cs !== 'failed'], ['tide', ts !== 'failed'], ['both', cs !== 'failed' || ts !== 'failed'], ['waves', !!wv]]) if (back && again[k] === 'done') again[k] = null; // it came after all
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.tempObs ? S.tempObs.rows.length : 0, S.day === 0 && S.windObs ? S.windObs.id + S.windObs.latest?.t : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, cs, ts, S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
   if (!force && s2 === sig) { patchRainNow(p, w); patchTidalNow(); const e = $('#x-sub'); if (e && e.textContent !== subOf(p)) e.textContent = subOf(p); return; } sig = s2; lastLive = Date.now();
   const panel = innerWidth >= 900 ? $('#sheet') : $('#exp');
   const scroll = panel.scrollTop;
@@ -182,7 +195,7 @@ function stationLines(p, st, nt) {
  *  say so where the numbers sit (paddler testing, Dec 19). */
 const CUR_NOTE_ON = true; // awaiting approval of the wording (Dec 19)
 function curSourceNote(p, st) {
-  if (!st || !CUR_NOTE_ON) return '';
+  if (!CUR_NOTE_ON || noaaState('c', st) !== 'here') return ''; // with no currents in it, the chart or list is not that station's
   const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
   if (k !== 'model') return '';
   // below the chart or list, like every note (decision, Dec 19)
@@ -215,9 +228,12 @@ function eventList(st, nt) {
   const cur = st && S.cev[st.id] ? listed(S.cev[st.id]).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'slack' ? null : toward(e) })) : [];
   const tid = nt && S.thl[nt.s.id] ? listed(S.thl[nt.s.id]).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: ft1(e.v) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);
-  // which station is missing, in the chart's words: a list without currents must not read as a day without any, or as one still loading
-  const gone = [!st && (S.currentIndexFailed ? 'Current stations unavailable.' : S.cst && 'No nearby current station.'), !nt && (S.tideIndexFailed ? 'Tide predictions could not be loaded.' : S.tst && `No local tide prediction available. ${WHY[whyNoTide(loc())].tide}`)].filter(Boolean).map((x) => `<p class="note" role="status">${x}</p>`).join('');
-  if (!rows.length) return !st && !nt && gone ? gone : `<p class="note">${S.net.noaa === 'error' ? 'NOAA predictions could not be loaded.' : 'Loading NOAA events…'}</p>${gone}`;
+  // what is missing, in the chart's words: a list without currents or tides must not read as a day without any. What didn't come, or not yet, stands
+  // above the list; that this water has no station, or its station nothing for this date, stands below it, like every note
+  const cs = noaaState('c', st), ts = noaaState('t', nt && nt.s), lost = (x) => x === 'failed', kinds = [['current', cs, st], ['tide', ts, nt]], say = (when) => kinds.filter(([, x]) => when(x)).map((k) => notHere(...k)).join('');
+  if (cs === 'loading' && ts === 'loading') return line('Loading NOAA events…');
+  const over = lost(cs) && lost(ts) ? noneHTML('both', 'failed') : say((x) => lost(x) || x === 'loading'), under = say((x) => x === 'none' || x === 'empty');
+  if (!rows.length) return over + under;
   const ic = (r) => r.kind === 'slack' ? '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M2 12h3M19 12h3"/></svg>'
     : r.kind === 'tide' ? (r.hl === 'H' ? '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 19q4.5-4 9 0t9 0M12 15V4m-4 4 4-4 4 4"/></svg>' : '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 19q4.5-4 9 0t9 0M12 3v11m-4-4 4 4 4-4"/></svg>')
     : r.kind === 'ebb' ? `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>`
@@ -230,7 +246,7 @@ function eventList(st, nt) {
     html += `<tr class="${cls}"><td>${r.t < dayStart() ? 'Yesterday ' : ''}${timeLabel(r.t)}</td><td><button class="go lab" data-event="${r.t}" aria-label="Show map at ${r.label}, ${timeLabel(r.t)}">${ic(r)}<span>${r.label}</span></button></td><td class="tw">${Number.isFinite(r.dir) ? `${card(r.dir)} ${String(Math.round(r.dir)).padStart(3, '0')}°` : ''}</td><td>${r.v}</td></tr>`;
   }
   if (S.day === 0 && !placedNow) html += `<tr class="nowrow"><td colspan="4">Now · ${timeLabel(now)}</td></tr>`; // late in the day: Now after the last event
-  return `<table class="evlist"><thead><tr><th>Time</th><th>Event</th><th class="tw">Toward</th><th>Value</th></tr></thead><tbody>${html}</tbody></table>${gone}`;
+  return `${over}<table class="evlist"><thead><tr><th>Time</th><th>Event</th><th class="tw">Toward</th><th>Value</th></tr></thead><tbody>${html}</tbody></table>${under}`;
 }
 
 // ---------------- Weather ----------------
@@ -769,7 +785,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   liveCharts = []; allCharts = []; slackPaint = null; lastSelT = S.t;
   // current
   const cc = $('#p-current .ch');
-  if (cc && !st) cc.innerHTML = '<p class="note" role="status">' + (S.currentIndexFailed ? 'Current stations unavailable.' : S.cst ? 'No nearby current station.' : 'Loading current stations…') + '</p>';
+  if (cc && noaaState('c', st) !== 'here') cc.innerHTML = notHere('current', noaaState('c', st), st);
   if (cc && st) {
     const pr = pred(st);
     if (pr && st.type === 'H' && pr.series.some((e) => e.t >= d0 && e.t <= d1)) {
@@ -789,27 +805,26 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         eventTimes: true, dots: ev.map((e) => ({ ...evDot(e), r: 4 })),
         snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? slackName(ev, e) : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
         summary: () => peakSummary(ev, liveNow(), pr.events.filter((e) => e.t >= d0 && e.t < d2), d1) });
-    } else { const ls = loadState('c', st.id, d0); cc.innerHTML = `<p class="note" role="status">${ls === 'error' || (!pr && S.net.noaa === 'error') ? 'NOAA current predictions could not be loaded.' : ls === 'ok' && pr ? 'No current predictions for this date.' : 'Loading NOAA current predictions…'}</p>`; }
+    }
     slackPaint = () => { const ctx = $('#slack-ctx'); if (!ctx || !pr) return; const ref = S.day === 0 ? Date.now() : d0; const ns = pr.events.find((e) => e.ty === 'slack' && e.t > ref); ctx.innerHTML = ns ? `Next slack <button class="go" style="border:0;background:none;padding:0 2px;color:var(--label);text-decoration:underline;min-height:32px" data-event="${ns.t}">${timeLabel(ns.t)}${ns.t >= d1 ? ' ' + weekday(ns.t) : ''}</button>, ${(ns.t - ref) < HOUR ? Math.max(1, Math.round((ns.t - ref) / 6e4)) + ' min' : Math.round((ns.t - ref) / HOUR * 10) / 10 + ' hr'} from ${S.day === 0 ? 'now' : 'midnight'}. Tap to show it on the map.` : ''; }; slackPaint(); modeledLine();
   }
   // tide
   const tc = $('#p-tide .ch');
-  if (tc && !nt) tc.innerHTML = S.tideIndexFailed ? noneHTML('tide', 'failed') : S.tst ? noneHTML('tide', whyNoTide(p)) : '<p class="note" role="status">Loading tide stations…</p>';
-  if (tc && nt) {
+  const ts = noaaState('t', nt && nt.s);
+  if (tc && ts !== 'here') tc.innerHTML = notHere('tide', ts, nt);
+  if (tc && ts === 'here') {
     const tp = tidePred(nt.s.id);
-    if (tp) {
+    {
       const ser = tp.series.filter((e) => e.t >= d0 - 6 * 60e3 && e.t <= d1 + 6 * 60e3);
       const hl = tp.hilo.filter((e) => e.t >= d0 && e.t < d1);
       const pts = ser.length > 10 ? ser : (() => { const a = []; for (let t = d0; t <= d1; t += 15 * 60e3) { const v = tideAt(tp, t); if (v) a.push({ t, v: v.h }); } return a; })();
       const vals = [...pts.map((e) => e.v), ...hl.map((e) => e.v)], lo = Math.min(0, Math.floor(Math.min(...vals))), hi = Math.ceil(Math.max(...vals)) + 1;
-      const ls = loadState('t', nt.s.id, d0);
-      if (!pts.length && !hl.length) tc.innerHTML = ls === 'error' ? noneHTML('tide', 'failed') : `<p class="note" role="status">${ls === 'ok' ? 'No tide predictions for this date.' : 'Loading NOAA tide predictions…'}</p>`;
-      else liveChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
+      liveChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
         eventTimes: true, dots: hl.map((e) => ({ t: e.t, v: e.v, color: 'var(--line)', up: e.type === 'H', time: shortTime(e.t), val: ft1(e.v), label: `${e.type === 'H' ? 'High' : 'Low'} ${ft1(e.v)} ft ${timeLabel(e.t)}` })), aria: 'Tide Height through the day',
         // the next two highs or lows, which may be tomorrow's; every one stays in the chart and the List
         summary: () => tideNext(tp.hilo, d0, d1),
         readout: (t) => { const v = tideAt(tp, t); return v ? { v: v.h, a: `${ft1(v.h)} ft`, b: v.rising ? 'rising' : 'falling' } : { a: '—' }; } });
-    } else tc.innerHTML = S.net.noaa === 'error' || loadState('t', nt.s.id, d0) === 'error' ? noneHTML('tide', 'failed') : '<p class="note">Loading NOAA tide predictions…</p>';
+    }
   }
   // Details charts show the whole selected day; on today the hours before NWS's forecast begins stay empty under the hatching
   // wind

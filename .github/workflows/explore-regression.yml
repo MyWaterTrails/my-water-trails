@@ -76,6 +76,8 @@ jobs:
         run: python tests/missing_values_test.py
       - name: Nothing local to show, and why
         run: python tests/nothing_local_test.py
+      - name: When NOAA's tides or currents don't come, it says so
+        run: python tests/noaa_answers_test.py
 
       - name: Today's Tidal List leaves out no Slack, Max, High or Low
         run: python tests/list_no_gaps_test.py
