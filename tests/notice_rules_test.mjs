@@ -46,6 +46,7 @@ is('and says until when tonight', at('2026-10-28T02:00:00Z').when, ['In effect n
 is('after the last night it is gone', at('2026-10-29T08:00:01Z').gone, true);
 // 6. where a bridge is: the water it crosses, never the chapter of the Light List it is printed under
 const b6 = bridge('SHINNECOCK BAY TO EAST ROCKAWAY INLET - REYNOLDS CHANNEL - THE ATLANTIC BEACH BRIDGE IS CLOSED TO VESSEL TRAFFIC', 'New York - Shinnecock Bay To East Rockaway Inlet - Reynolds Channel');
-is('Reynolds Channel, not Rockaway Inlet', [b6.pts[0][1] > -73.76, b6.sure], [true, true]);
+is('Reynolds Channel, not Rockaway Inlet, and the card says so', [b6.pts[0][1] > -73.76, b6.sure, b6.where], [true, true, 'Reynolds Channel']);
+is('a chapter stays when nothing else names the water', N('aid-to-navigation', 'IS MISSING', { aids: ['Race Rock Light'], place: 'Block Island Sound to Gardiners Bay - Race Rock Light' }).where, 'Block Island Sound to Gardiners Bay, Race Rock Light');
 is('South River is in New Jersey, off this map', [bridge('THE SOUTH RIVER RR BRIDGE IS OOS AND STUCK IN THE CLOSED POSITION', 'South River - Sayreville - Nj').side], ['jersey']);
 console.log(`${n} checks passed`);

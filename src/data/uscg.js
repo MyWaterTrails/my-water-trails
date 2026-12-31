@@ -141,7 +141,7 @@ function hoursQuoted(t) {
 const UNREAD = 'We could not confirm the hours, so read the notice before you go.';
 /** One notice from the file, as the facts a card needs, and its text with whoever reported it left out. */
 export function readNotice(n) {
-  const t = String(n.text || ''), names = (n.aids || []).map(aidName), water = waterName(n.place), rule = RULES[n.id], fr = String(n.id).startsWith('fr:');
+  const t = String(n.text || ''), names = (n.aids || []).map(aidName), short = noChapter(n.place), place = /\b(?:river|bay|channel|creek|harbor|inlet|sound|kill|canal|cove|basin)\b/i.test(short) ? short : n.place || '', water = waterName(place), rule = RULES[n.id], fr = String(n.id).startsWith('fr:');
   const at = locate(n), zone = n.kind === 'zone', name = zone && /fireworks?/i.test(n.title) ? 'Fireworks safety zone' : n.title;
   const url = /^https:\/\/(content\.govdelivery\.com|public\.govdelivery\.com|www\.federalregister\.gov)\//.test(n.url || '') ? n.url : null;
   const o = { id: n.id, kind: n.kind, url, src: fr ? `US Coast Guard · Federal Register ${String(n.id).slice(3)}` : `US Coast Guard${/^sector /i.test(n.area || '') ? ` ${n.area}` : ''}${n.number ? ` · ${n.number}` : ''}`,
@@ -166,7 +166,7 @@ export function readNotice(n) {
     if (!o.sureTime) o.quote = hoursQuoted(t);
   } else if (n.kind === 'bridge') {
     // the name comes from the list of bridges, the notice's "Bridge name" line or its place line, never from its free text
-    const said = asSaid(t), parts = String(n.place || '').split(/\s*-\s+|\s+-\s*|,\s*/).map((x) => x.trim()), line = (/\bbridge name\s*:\s*([a-z][a-z' -]{2,40}?(?:bridge|barrier))\b/i.exec(t) || [])[1];
+    const said = asSaid(t), parts = place.split(/\s*-\s+|\s+-\s*|,\s*/).map((x) => x.trim()), line = (/\bbridge name\s*:\s*([a-z][a-z' -]{2,40}?(?:bridge|barrier))\b/i.exec(t) || [])[1];
     const b = parts.find((x) => /\b(?:bridge|barrier)$/i.test(x)), of = waterName(parts.filter((x) => x !== b).join(', ')), first = of.split(', ')[0], own = first && new RegExp(`\\b${first.replace(/[^a-z ]/gi, '.')} (rr |railroad )?(draw ?)?bridge\\b`, 'i').exec(t);
     const what = BRIDGES.filter(([re]) => re.test(t)).map((x) => x[1]).join(' and ') || (line && titled(line)) || b || (own ? `${first} ${own[1] ? 'Railroad ' : ''}${own[2] ? 'Draw ' : ''}Bridge` : '');
     const many = / and /.test(what), it = /barrier$/i.test(what) ? 'barrier' : 'drawbridge', why = (CAUSES.find(([re]) => re.test(said)) || [])[1] || '', open = /no etr/i.test(t) ? ' No estimated return to service.' : '';
