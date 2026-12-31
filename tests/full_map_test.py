@@ -129,6 +129,8 @@ async def pictures(b, url):
     for w, h, bar in ((393, 852, 34), (393, 670, 0), (360, 780, 0)):
         ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=3, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.cdp = await ctx.new_cdp_session(pg); await insets(pg, bar, 59 if bar else 0)
         await open_app(pg, 12000, at, place=False); await pg.wait_for_timeout(8000)
+        # the test browser leaves out a strip of the map as high as an opaque bar over it, at the wrong end; no phone does that
+        await pg.add_style_tag(content='#nav,#sheet{opacity:.999}'); await pg.evaluate("window.__mwt.set({t:Math.ceil(Date.now()/36e5)*36e5+6*36e5})")
         await size(pg, 'map'); await pg.wait_for_timeout(4000); await take(pg, f'{w}x{h}_map'); print(json.dumps({k: v for k, v in (await pg.evaluate(LOOK)).items() if k in ('high', 'H', 'shown')}))
         if w == 393 and bar:
             await size(pg, 'partial'); await pg.wait_for_timeout(1500); await take(pg, 'partial')
