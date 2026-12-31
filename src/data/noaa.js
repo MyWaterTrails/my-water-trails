@@ -8,11 +8,13 @@ export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
 // NYC harbor plus Long Island's south shore inlets (Jones, Fire Island / Democrat Point) and western Long Island Sound
 // (decision, Dec 18). Only stations on screen load their predictions.
-const BOX = { s: 40.45, n: 41.05, w: -74.3, e: -72.9 };
-/** Waters away from there that the app also covers, each a circle: only stations that close are kept (owner, Dec 29: "NOAA has at least 9 current
- *  and 3 tide stations within 10 miles of Montauk. The app just doesn't keep them", "Add these"). The next current stations are 10.9 miles off. */
-const AWAY = [{ name: 'Montauk', lat: 41.0359, lon: -71.9545, mi: 10.5 }];
-export const inArea = (x) => (x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e) || AWAY.some((a) => nm(a, x) * 1.15078 <= a.mi);
+/** The waters the app covers, as far as the Nautical Chart goes and Montauk: boxes, and a circle where only stations that close are kept.
+ *  - New York Harbor, the south shore inlets and western Long Island Sound; the Sound's Connecticut side to Stamford and Rowayton;
+ *  - the Hudson to Newburgh and Beacon (owner, Dec 28, 29 and 31);
+ *  - Montauk (owner, Dec 29: "NOAA has at least 9 current and 3 tide stations within 10 miles of Montauk. The app just doesn't keep them", "Add
+ *    these"). The next current stations there are 10.9 miles off. */
+const COVERED = [{ s: 40.45, n: 41.05, w: -74.3, e: -72.9 }, { s: 41.0, n: 41.1, w: -73.65, e: -73.425 }, { s: 41.0, n: 41.55, w: -74.05, e: -73.8 }, { lat: 41.0359, lon: -71.9545, mi: 10.5 }];
+export const inArea = (x) => COVERED.some((a) => (a.mi ? nm(a, x) * 1.15078 <= a.mi : x.lat > a.s && x.lat < a.n && x.lon > a.w && x.lon < a.e));
 const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
 const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
 /** A value from NOAA. An empty one is missing, never 0: NOAA leaves the text empty when a sensor or a prediction has nothing for that time. */
@@ -36,7 +38,7 @@ export function keepApart(list) {
   return d;
 }
 export async function currentStations() {
-  const c = lsGet('mwt14-cst6', null);
+  const c = lsGet('mwt14-cst7', null);
   if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {}, types = {};
@@ -49,16 +51,16 @@ export async function currentStations() {
   for (const s of Object.values(byId)) types[s.type ?? 'none'] = (types[s.type ?? 'none'] || 0) + 1;
   const d = keepApart(Object.values(byId));
   types.kept = d.length; stationTypes = types;
-  lsSet('mwt14-cst6', { at: Date.now(), d, types });
+  lsSet('mwt14-cst7', { at: Date.now(), d, types });
   return d;
 }
 
 export async function tideStations() {
-  const c = lsGet('mwt14-tst3', null);
+  const c = lsGet('mwt14-tst4', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const j = await getJSON(MDAPI + '?type=tidepredictions');
   const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inArea);
-  lsSet('mwt14-tst3', { at: Date.now(), d });
+  lsSet('mwt14-tst4', { at: Date.now(), d });
   return d;
 }
 
@@ -220,7 +222,13 @@ function flowAt(series, t) {
 // At a published Slack the flow along the channel stops, but water can still move across it. NOAA calls a quarter knot or less
 // weak and variable, so above that the arrow and its speed stay on the map instead of a Slack bar.
 const SLACK_MAX_KT = 0.25;
-/** Current at time t for a station: {kt, type: flood|ebb|slack, or null when it runs across the channel, dir (TO), estimated, source, axis} or null. kt and dir are NOAA's
+/** Some stations have an Ebb speed from NOAA and no direction for it, so there was no arrow through every Ebb. The direction is then ours: the reverse
+ *  of NOAA's own Flood direction there, and the app says so. NOAA's direction always wins. Checked on Dec 31 at all 155 stations in the app's waters
+ *  with predictions: only five lack it, all on the Hudson (Dobbs Ferry, Tarrytown, Ossining, Peekskill, West Point), where the reverse follows the
+ *  river's course on the chart within 25 degrees. At the Hudson's stations with both directions it is within 14 degrees of NOAA's Ebb. Off points and
+ *  in bay mouths it can be further off, so tests/hudson.py names any new station that comes to need this. */
+const reverse = (d) => (Number.isFinite(d) && d >= 0 && d <= 360 ? (d + 180) % 360 : null);
+/** Current at time t for a station: {kt, type: flood|ebb|slack, or null when it runs across the channel, dir (TO), ownDir when that direction is ours, estimated, source, axis} or null. kt and dir are NOAA's
  *  own speed and direction where NOAA gives them; axis is the signed flood and ebb part, which the chart line draws.
  *  Order: a published Slack within this 15-minute step; NOAA's 6-minute series; the Table 3 estimate between events. */
 export function currentAt(s, pred, t) {
@@ -252,9 +260,12 @@ export function currentAt(s, pred, t) {
   const type = flow && Math.abs(v) < 0.5 * flow.kt ? null : v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   if (flow) return { kt: flow.kt, type, dir: flow.dir, estimated, source, axis: v };
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
-  if (dir == null) return null;
-  return { kt: Math.abs(v), type, dir: dir % 360, estimated: estimated || s.type === 'H', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
+  const own = dir == null && type === 'ebb' ? reverse(floodDir) : null;
+  if (dir == null && own == null) return null;
+  return { kt: Math.abs(v), type, dir: (dir ?? own) % 360, ...(own != null ? { ownDir: true } : {}), estimated: estimated || s.type === 'H', source, axis: v }; // a main station without NOAA's own direction: only the average one is known
 }
+/** Whether a station's Ebb direction is ours: NOAA's events have an Ebb and none has a direction for it. */
+export const ebbIsOurs = (events) => (events || []).some((e) => e.ty === 'ebb') && events.every((e) => reverse(e.ed) == null) && events.some((e) => reverse(e.fd) != null);
 export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
 
 /** Tide high/low events for 16 days, MLLW, feet. */

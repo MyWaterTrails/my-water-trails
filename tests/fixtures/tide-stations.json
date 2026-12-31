@@ -694,5 +694,47 @@
 "name": "Chelsea",
 "lat": 40.6,
 "lon": -74.2
+},
+{
+"id": "8518919",
+"name": "Tarrytown",
+"lat": 41.0783,
+"lon": -73.87
+},
+{
+"id": "8518924",
+"name": "Haverstraw",
+"lat": 41.2183,
+"lon": -73.9633
+},
+{
+"id": "8518934",
+"name": "Beacon, Flushkill",
+"lat": 41.5,
+"lon": -73.9833
+},
+{
+"id": "8518935",
+"name": "Newburgh",
+"lat": 41.5,
+"lon": -74.0067
+},
+{
+"id": "8518939",
+"name": "New Hamburg",
+"lat": 41.5833,
+"lon": -73.95
+},
+{
+"id": "8518945",
+"name": "Poughkeepsie",
+"lat": 41.7,
+"lon": -73.9333
+},
+{
+"id": "8518949",
+"name": "Peekskill",
+"lat": 41.2883,
+"lon": -73.9317
 }
 ]

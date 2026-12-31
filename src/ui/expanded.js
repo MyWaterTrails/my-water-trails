@@ -9,7 +9,7 @@ import { currentReading } from '../reading.js';
 import { listEnd } from '../day.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
-import { currentAt, tideAt, slackName } from '../data/noaa.js';
+import { currentAt, tideAt, slackName, ebbIsOurs } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { waveEnergyKJ } from '../data/waves.js';
 import { parseMarinePeriod, periodDay } from '../data/marine.js';
@@ -675,7 +675,7 @@ function nearbyHTML(p) {
 function sourcesHTML(p, st, nt, w, wv) {
   const li = [], sl = stationLines(p, st, nt);
   li.push(`<b>Current station:</b> ${sl.curSrc}`, `<b>Tide station:</b> ${sl.tideSrc}`);
-  if (st) li.push(`Current: NOAA CO-OPS current predictions, ${esc(st.name)} (${st.id}), ${st.depth != null && (st.dt === 'B' || st.dt === 'S') ? `prediction depth ${Math.round(st.depth)} ft below ${st.dt === 'S' ? 'surface' : 'chart datum'}` : 'depth unavailable'}. ${st.type === 'H' ? 'Six-minute harmonic predictions.' : 'NOAA six-minute predictions where offered; otherwise modeled between published Slack and Max times by the method of NOAA Tidal Current Tables, Table 3.'}`);
+  if (st) li.push(`Current: NOAA CO-OPS current predictions, ${esc(st.name)} (${st.id}), ${st.depth != null && (st.dt === 'B' || st.dt === 'S') ? `prediction depth ${Math.round(st.depth)} ft below ${st.dt === 'S' ? 'surface' : 'chart datum'}` : 'depth unavailable'}. ${st.type === 'H' ? 'Six-minute harmonic predictions.' : 'NOAA six-minute predictions where offered; otherwise modeled between published Slack and Max times by the method of NOAA Tidal Current Tables, Table 3.'}${ebbIsOurs(S.cev[st.id]) ? ' NOAA gives no Ebb direction here: the speed is NOAA\'s, and the direction is My Water Trails\' own, the reverse of NOAA\'s Flood.' : ''}`);
   if (S.model && nyWater(p)) li.push(`NOAA harbor model: NYOFS surface currents, about 300 × 392 m cells at 4.5 m depth, run issued ${esc(String(S.model.meta.issue).slice(0, 16).replace('T', ' '))} UTC.`);
   if (nt) li.push(`Tide Height: NOAA CO-OPS predictions, ${esc(nt.s.name)} (${nt.s.id}), MLLW.`);
   if (w) li.push(`Wind, weather, rain, visibility: NWS forecast grid ${esc(w.g.cell)}, updated ${timeLabel(Date.parse(w.g.updated))}.`);

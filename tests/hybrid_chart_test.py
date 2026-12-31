@@ -60,7 +60,7 @@ async def main():
             print('PICTURE depth line', base64.b64encode(await pg.screenshot(type='jpeg', quality=45, clip={'x': 0, 'y': 0, 'width': 393, 'height': 130})).decode())  # small, so the top of the map can be looked at from the log
             # beyond the area our chart covers there are no depths, and the line says so (owner, Dec 30: "Build both")
             NONE, away, home = 'No chart depths here yet', '([x,y])=>window.__mwt.getMap().jumpTo({center:[x,y]})', await pg.evaluate("window.__mwt.getMap().getCenter().toArray()")
-            for name, spot, says in (('Montauk', [-71.94, 41.05], NONE), ('just east of the chart', [-73.70, 40.88], NONE), ('just inside it', [-73.75, 40.80], LINE), ('Montauk again', [-71.94, 41.05], NONE)):
+            for name, spot, says in (('Montauk', [-71.94, 41.05], NONE), ('just east of the chart', [-73.40, 41.00], NONE), ('just inside it', [-73.75, 40.80], LINE), ('Montauk again', [-71.94, 41.05], NONE)):
                 await pg.evaluate(away, spot); await pg.wait_for_timeout(800); s = await pg.evaluate(STATE); check(f'the line at the top, {name}: {says}', s['line'] == says, s)
             await pg.click('#c-layers'); await pg.wait_for_timeout(400); t = await pg.evaluate("document.querySelector('#l-chart').innerText"); check('and Layers says the same there', t == NONE, t); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
             await pg.click('#depth .tx'); await pg.wait_for_timeout(300); s = await pg.evaluate(STATE); check('its X closes it', s['line'] is None, s)
