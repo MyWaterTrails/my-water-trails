@@ -12,13 +12,16 @@ const step = (d) => { const o = order(); return o[Math.max(0, Math.min(o.length 
 let dragging = null, onChange = () => {};
 
 const navH = () => (innerWidth >= 900 ? 0 : $('#nav').offsetHeight || 72);
+/** Full map (owner, Dec 31): no navigation, the name beside More, then the time and the slider, centered 22, 68 and 112 px from the sheet's top.
+ *  Under the slider stays the room the phone keeps for its home bar (the navigation's own bottom padding says how much), or 12 px. */
+const fullMap = () => 46 + ($('#dock .timerow').offsetHeight || 44) + 1 + ($('#dock .scrub').offsetHeight || 40) + Math.max(12, parseFloat(getComputedStyle($('#nav')).paddingBottom) || 0);
 function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getComputedStyle(e).marginTop) || 0) + (parseFloat(getComputedStyle(e).marginBottom) || 0) : 0; }
 /** Visible height of the sheet for a state, measured from the content so it fits any width or text size. */
 export function visible(state) {
   const H = innerHeight, grab = 28;
   if (state === 'expanded') return H; // the full height of the screen (owner, Dec 27)
   const time = h('#dock .timerow') + h('#dock .scrub') + 10;
-  if (state === 'map') return grab + time - 10 + navH(); // the slider sits as far from the navigation as from the readings in Partial (owner, Dec 22)
+  if (state === 'map') return fullMap();
   return Math.min(H * (asking() ? 0.75 : 0.62), // the question's buttons are nowhere else, so they always fit
      grab + h('#dock .locrow') + time + h('#dock .readings:not([hidden])') + 16 + navH());
 }
