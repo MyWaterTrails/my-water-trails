@@ -35,6 +35,7 @@ The NYC Harbor testing build of My Water Trails (Explore). Not for navigation.
 
 - `src/`: source (plain JavaScript modules); `src/data/` data adapters, `src/ui/` interface.
 - `index.html`: the built, self-contained page. Rebuild with `node tools/build.mjs`; `node tools/build.mjs --check` confirms it matches the source.
+- `tools/notice_review.mjs`: Coast Guard notices whose card leaves something out, for a person to look at each week, and which cards change when the reading rules do.
 - `tests/`: browser tests with local fixture data (Playwright, Python), for example `python3 tests/explore_test.py`.
 
 Live sources: NOAA CO-OPS (currents, tides, water temperature), NOAA harbor model NYOFS, NOAA National Blend of Models (hourly rain), NWS api.weather.gov (grid forecast, hourly text, alerts), NDBC buoy 44065 via NERACOOS ERDDAP, OpenFreeMap and OpenStreetMap basemap, MapLibre GL JS. Data prepared by MWT's scheduled jobs is published from the `my-water-trails-data` repository.
