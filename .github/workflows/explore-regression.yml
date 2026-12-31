@@ -98,6 +98,9 @@ jobs:
       - name: New readings never close what someone is reading
         run: python tests/keep_open_test.py
 
+      - name: The full map has no bottom navigation, and its name, time and slider fit every phone
+        run: python tests/full_map_test.py
+
       - name: Node-only alert and Coast Guard regressions if included in this branch
         run: |
           for f in tests/*_test.mjs; do
