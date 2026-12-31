@@ -261,16 +261,15 @@ export const wxOldSince = (p) => { const k = p.lat.toFixed(3) + ',' + p.lon.toFi
 export const wxGone = (p) => !wxFor(p) && !!S.wxfail[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || null;
 
-/** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values.
- *  The harbor entrance (Outside the harbor) stays on the NWS grid. */
-export async function ensureWaves(p, model = true) {
+/** Waves for a place: the Open-Meteo wave model first (decision, Dec 19), the NWS grid when it has no values. */
+export async function ensureWaves(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   if ((k in S.waves && Date.now() - (S.wavesAt[k] || 0) < FRESH) || pending.has('v' + k)) return; pending.add('v' + k);
   let om = null, lost = null;
-  if (model) { try { om = await openMeteoWaves(p); } catch (e) { lost = 'model'; } }
+  try { om = await openMeteoWaves(p); } catch (e) { lost = 'model'; }
   try {
     const w = om || (await waveGrid(p)); if (!w && lost) throw new Error(lost); // "no forecast" is said only once every source has answered
-    S.waveWhy[k] = w ? null : model ? await whyNone(p) : 'none'; S.waves[k] = w; S.wavesAt[k] = Date.now();
+    S.waveWhy[k] = w ? null : await whyNone(p); S.waves[k] = w; S.wavesAt[k] = Date.now();
   } catch (e) { if (!S.waves[k]) { S.waves[k] = null; S.waveWhy[k] = e.message === 'model' ? 'model' : 'failed'; } S.wavesAt[k] = Date.now() - FRESH + 5 * 60e3; } // keep what is shown; retry in 5 minutes
   pending.delete('v' + k);
   emit();
@@ -278,7 +277,7 @@ export async function ensureWaves(p, model = true) {
 /** Why a place shows no waves: 'none', 'far', 'other' (data/waves.js), 'failed' when NWS didn't answer, or 'model' when the wave model didn't. */
 export const whyNoWaves = (p) => S.waveWhy[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 /** Asked for again on a tap. */
-export function retryWaves(p, model = true) { S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; return ensureWaves(p, model); }
+export function retryWaves(p) { S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] = 0; return ensureWaves(p); }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 
 /** The marine forecast at a place is that of the NWS marine zone nearest over its water, up to 5 miles (statute, as for the notices on the same screen):
@@ -305,8 +304,6 @@ export const zoneAway = (z) => (z && z.dist > IN_ZONE_NM ? miles(z.dist) : null)
 export const marineHere = (p) => { const m = marineFor(p); return m && zoneAway(m.zone) !== null ? { zone: null } : m; };
 /** Why a place has no marine forecast: 'far', or 'none' for water that leads to no zone. */
 export const whyNoMarine = (p) => (onWater(p) ? 'far' : 'none');
-/** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
-export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
 let alertRequest = 0, alertsTried = 0;
 const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
@@ -574,9 +571,9 @@ export function refreshAll() {
   refreshPlace(); loadNear();
   emit();
 }
-/** Forecasts for the place in view that age: weather, waves (here and at the harbor entrance) and the NWS harbor
+/** Forecasts for the place in view that age: weather, waves and the NWS harbor
  *  forecast. Each loader fetches again only when its data is older than FRESH and keeps what is shown meanwhile. */
-function refreshPlace() { const p = loc(); if (asking()) { ensureWaves(HARBOR_ENTRANCE, false); return; } ensureWx(p); ensureWaves(p); ensureWaves(HARBOR_ENTRANCE, false); ensureMarine(p); }
+function refreshPlace() { const p = loc(); if (asking()) return; ensureWx(p); ensureWaves(p); ensureMarine(p); }
 // Stale data (feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
 // FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
 // on screen until the new data arrives; each source keeps its own "updated" time.
