@@ -21,6 +21,8 @@ const SPOTS = {
   ACT3596: [-73.8206, 40.5905], // Beach Channel (bridge): 860 m, set by hand. NOAA's rounded position is on the ocean beach; the channel is on the bay side, at the Cross Bay Bridge
   ACT3656: [-73.96954, 40.80866], // Grants Tomb: 174 m
   ACT3676: [-73.91314, 40.90827], // Mount St. Vincent College, SW of: 456 m
+  ACT3721: [-73.96067, 41.36627], // Highland Falls: 503 m
+  ACT3726: [-73.95, 41.3925], // West Point, off Duck Island: 833 m. NOAA rounds it to a whole minute (up to 926 m), which put the arrow past the bend, pointing at Constitution Island
   ACT3956: [-74.12496, 40.64064], // Bergen Point, East Reach: 43 m
   ACT3966: [-74.1388, 40.65627], // South Reach, Newark Bay: 130 m
   ACT3971: [-74.09862, 40.73277], // Lincoln Highway Bridge, Hackensack River: 130 m

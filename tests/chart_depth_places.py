@@ -1,12 +1,13 @@
 """Where the Nautical Chart shows water with no NOAA depth, and what the chart looks like when its file cannot be read.
 Real street map, and the published chart file read from disk. Checks each launch and two rivers.
 Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/chart_depth_places.py   (needs network; writes tests/out/)"""
-import asyncio, json, os, pathlib, time
+import asyncio, json, os, pathlib, re, time
 from playwright.async_api import async_playwright
 from live import open_app
 
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
 CHART = pathlib.Path(os.environ['MWT_CHART_FILE']).read_bytes()
+CHART_URL = re.search(r"CHART_URL = '([^']+)'", pathlib.Path('src/ui/hybrid.js').read_text()).group(1)
 SPOTS = {'Harlem River': [-73.9330, 40.8080], 'Hudson, mid river': [-74.0200, 40.7300]}
 # what the chart paints at a grid of points around the middle of the map (120 px square): a depth, no depth, or land
 SAMPLE = """()=>{const m=window.__mwt.getMap(),c=m.getContainer(),X=c.clientWidth/2,Y=c.clientHeight/2,n={depth:0,dredged:0,unsurveyed:0,noDepth:0,other:0},v=[],dr=[];
@@ -23,7 +24,7 @@ async def page(b, chart_ok):
         if not r: return await route.fulfill(status=200, headers=h, body=CHART)
         a, z = r.split('=', 1)[1].split('-'); a = int(a); z = min(int(z) if z else len(CHART) - 1, len(CHART) - 1); h['Content-Range'] = f'bytes {a}-{z}/{len(CHART)}'
         await route.fulfill(status=206, headers=h, body=CHART[a:z + 1])
-    await pg.route('https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/**', chart)
+    await pg.route(CHART_URL, chart)
     await open_app(pg, 9000)
     await pg.evaluate("window.__mwt.set({sheet:'map',base:'chart'})"); await pg.wait_for_timeout(6000)
     return ctx, pg

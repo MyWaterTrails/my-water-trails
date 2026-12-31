@@ -22,6 +22,10 @@ await ok('Montauk: the bay side and Lake Montauk have their own tide, the ocean 
   assert.equal(tide(at(41.035, -71.917)), null, 'Ditch Plains'); assert.equal(tide(at(41.020, -71.950)), null, 'off the village'); assert.equal(tide(at(40.82, -72.48)), null, 'halfway');
   assert.doesNotMatch(readFileSync(new URL('../src/water.js', import.meta.url), 'utf8'), /Montauk/);
 });
+await ok('up the Hudson to Newburgh and Beacon: the same 4 nautical miles by water, and none where no station is that near', () => {
+  for (const [lat, lon, name] of [[41.08, -73.888, 'Tarrytown'], [41.21, -73.945, 'Haverstraw'], [41.284, -73.95, 'Peekskill'], [41.32, -73.982, 'Peekskill'], [41.473, -73.999, 'Newburgh'], [41.533, -73.991, 'Beacon, Flushkill'],
+    [41.146, -73.889, null], [41.385, -73.952, null], [41.235, -73.83, null]]) assert.equal(tide(at(lat, lon)), name, lat + ', ' + lon); // the last three: off Ossining, West Point, and the reservoir behind the Croton dam
+});
 await ok('the ocean off Rockaway and Long Beach never has a bay station', () => { assert.equal(tide(at(40.57, -73.82)), null); assert.match(tide(at(40.58, -73.77)), /East Rockaway Inlet/); assert.match(tide(at(40.565, -73.65)), /Jones Inlet/); });
 await ok('the picture of the water reaches from the Arthur Kill to Block Island Sound', () => { assert.equal(overWater(at(41.035, -71.917), 5)(at(41.066, -71.920)), null, 'the ocean and Lake Montauk'); assert.ok(overWater(at(41.066, -71.920), 5)(at(41.085, -71.905)) < 3, 'out of the lake by its inlet'); });
 await ok('a wave forecast from off Coney Island or Rockaway is not for the East River, Flushing Bay or Newtown Creek', () => {

@@ -427,10 +427,14 @@ export const AID_FAR = [
   '38090 1644 3948|38095 1679 3943|38100 1703 3946|38110 1708 3946|38115 1715 3943',
 ].join('|');
 
+// The Hudson's numbered buoys and lights, for a notice that gives only the name: "number, latitude, longitude" as above. They rise going up the
+// river. 58, above Newburgh and Beacon, is the last one NOAA lists with a position.
+export const HUDSON_AIDS = '5 968 3903|7 1037 3885|8 1083 3880|10 1113 3877|11 1126 3881|13 1138 3882|14 1138 3879|15 1146 3888|16 1147 3884|18 1164 3908|19 1164 3922|21 1176 3936|22 1184 3933|23 1202 3946|24 1203 3944|25 1221 3955|26 1222 3952|27 1276 3960|28 1299 3960|29 1310 3978|31 1313 3981|33 1346 3964|35 1352 3962|37 1394 3951|39 1396 3951|40 1398 3947|44 1404 3960|46 1408 3962|48 1455 3992|51 1525 4001|52 1539 3987|54 1577 3956|56 1585 3956|58 1594 3955';
+
 // AIDS: only for a number that is not in AID_AT, such as a new buoy. [first number, last number, latitude, longitude]: Light List
 // numbers run along the shore, so neighbours share a row, good to within two miles. A row with a pattern instead of a position is a
 // stretch outside the city's waters: the notice must also name that water, or its number and its name disagree and it is not placed
-// by the number. Where it does, AID_FAR has the position.
+// by the number. Where it does, AID_FAR has the position, or its neighbors in the list do.
 export const AIDS = [
   [19000, 21335, /sound|connecticut|conn\b|harbor|island|rock|reef|point/i], [21336, 21400, 40.97, -73.56], [21405, 21415, 40.96, -73.66], [21420, 21422, 40.907, -73.648],
   [21425, 21430, 40.93, -73.695], [21435, 21475, 40.877, -73.734], [21480, 21500, 40.85, -73.753], [21505, 21520, 40.814, -73.785],
@@ -501,11 +505,13 @@ export const BRIDGES = [
   // Drawbridges of the federal list (33 CFR 117.799 and 117.800) that a notice names in its text only. Name alone: the water they cross says where.
   [/atlantic beach bridge/i, 'Atlantic Beach Bridge'], [/wreck lead/i, 'Wreck Lead Bridge'], [/long beach (?:bridge|blvd|boulevard)/i, 'Long Beach Bridge'], [/loop p(?:arkway|kwy)/i, 'Loop Parkway Bridge'],
   [/meadowbrook/i, 'Meadowbrook State Parkway Bridge'], [/captree/i, 'Captree State Parkway Bridge'], [/smith point bridge/i, 'Smith Point Bridge'], [/beach lane bridge/i, 'Beach Lane Bridge'],
-  [/newburgh/i, 'Newburgh-Beacon Bridge', null, null], [/bear mountain/i, 'Bear Mountain Bridge', null, null], [/tappan|cuomo/i, 'Tappan Zee Bridge', null, null],
+  [/newburgh/i, 'Newburgh-Beacon Bridge', 41.5198, -73.9985], [/bear mountain/i, 'Bear Mountain Bridge', 41.32, -73.9833], [/tappan|cuomo/i, 'Tappan Zee Bridge', 41.071, -73.888],
+  [/mianus|cos cob/i, 'Mianus River Railroad Bridge', 41.0308, -73.5944], [/bayville/i, 'Bayville Bridge', 40.9024, -73.5487],
 ];
 
 // WATERS: used only when a notice gives neither a position, a known number nor a known bridge. Points along the water. short:
-// the water is small enough for its name to place a notice. Otherwise the name is a hint, and the card says so.
+// the water is small enough for its name to place a notice. Otherwise the name is a hint, and the card says so. A side at the end
+// (see SIDES in uscg.js) means that the water goes on past its points on that side.
 export const WATERS = [
   [/newtown creek/i, true, [[40.737, -73.955], [40.716, -73.924]]], [/gowanus/i, true, [[40.667, -74.008], [40.678, -73.99]]], [/erie basin|red hook/i, true, [[40.67, -74.017]]], [/buttermilk/i, true, [[40.687, -74.012]]],
   [/harlem river/i, true, [[40.8, -73.93], [40.842, -73.931], [40.874, -73.915]]], [/spuyten/i, true, [[40.878, -73.925]]], [/bronx river/i, true, [[40.812, -73.868], [40.84, -73.876]]],
@@ -517,7 +523,12 @@ export const WATERS = [
   [/rockaway/i, true, [[40.56, -73.93], [40.575, -73.88]]],
   [/jamaica bay/i, false, [[40.591, -73.861], [40.605, -73.882], [40.6, -73.803], [40.643, -73.84]]], [/upper bay/i, false, [[40.641, -74.055], [40.678, -74.035]]], [/lower bay/i, false, [[40.525, -74.02], [40.56, -74.03]]],
   [/east river/i, false, [[40.702, -74.003], [40.712, -73.975], [40.745, -73.965], [40.776, -73.941], [40.795, -73.915], [40.803, -73.87], [40.8, -73.83], [40.8, -73.79]]],
-  [/hudson/i, false, [[40.705, -74.02], [40.73, -74.017], [40.757, -74.008], [40.8, -73.98], [40.853, -73.95], [40.91, -73.91]]],
+  [/^(ny - |connecticut - )?(western )?long island sound( -? ?west(ern)?)?$/i, false, [[40.87, -73.75], [40.91, -73.68], [40.95, -73.6], [40.98, -73.52], [41.0, -73.45]], 'sound'],
+  [/hempstead harbor|glen cove/i, true, [[40.85, -73.665]]], [/manhasset|port washington/i, true, [[40.83, -73.725]]], [/\brye\b|port chester|milton harbor|byram/i, true, [[40.975, -73.665]]], [/greenwich|cos cob|captains? (harbor|island)|mianus/i, true, [[41.0, -73.61]]],
+  [/stamford|westcott/i, true, [[41.02, -73.538]]], [/five ?mile river|rowayton|darien|goodwives/i, true, [[41.05, -73.465]]], [/norwalk|sheffield/i, true, [[41.07, -73.408]]],
+  [/oyster bay/i, true, [[40.91, -73.505], [40.882, -73.53]]], [/cold springs? harbor/i, true, [[40.885, -73.478]]], [/huntington|lloyd (harbor|neck|point)/i, true, [[40.93, -73.44]]], [/northport|eatons neck/i, true, [[40.93, -73.4]]],
+  [/tappan|tarrytown|nyack/i, true, [[41.07, -73.89]]], [/haverstraw/i, true, [[41.18, -73.93], [41.21, -73.95]]], [/peekskill/i, true, [[41.286, -73.945]]], [/west point|constitution island/i, true, [[41.395, -73.952]]], [/newburgh|beacon harbor/i, true, [[41.51, -73.998]]],
+  [/hudson/i, false, [[40.705, -74.02], [40.73, -74.017], [40.757, -74.008], [40.8, -73.98], [40.853, -73.95], [40.91, -73.91], [40.99, -73.893], [41.07, -73.89], [41.15, -73.895], [41.22, -73.955], [41.29, -73.96], [41.36, -73.96], [41.43, -73.975], [41.51, -73.998]], 'hudson'],
 ];
-// Named places outside the city's waters, and the waterways of the federal list of drawbridges (33 CFR 117, subpart B: Connecticut, New Jersey, New York) that lie there. SIDES and FROM in uscg.js say on which side.
-export const ELSEWHERE = /albany|troy|selkirk|livingston ave|catskill|kingston|saugerties|poughkeepsie|newburgh|beacon|peekskill|haverstraw|tappan|shrewsbury|navesink|manasquan|shark river|barnegat|fire island|jones inlet|shinnecock|moriches|montauk|peconic|connecticut|new haven|new london|bridgeport|norwalk|stamford|port jefferson|mount sinai|race rock|block island|gardiners|huntington|oyster bay|south river|quantuck|quogue|sloop channel|long creek|state boat channel|narrow bay|mill neck|cold spring brook|housatonic|mianus|mystic river|quinnipiac|niantic|norwalk river|pequonnock|saugatuck|shaw cove|thames river|yellow mill/i;
+// Named places outside the waters above, and the waterways of the federal list of drawbridges (33 CFR 117, subpart B: Connecticut, New Jersey, New York) that lie there. SIDES and FROM in uscg.js say on which side.
+export const ELSEWHERE = /albany|troy|selkirk|livingston ave|catskill|kingston|saugerties|poughkeepsie|shrewsbury|navesink|manasquan|shark river|barnegat|fire island|jones inlet|shinnecock|moriches|montauk|peconic|connecticut river|new haven|new london|bridgeport|port jefferson|mount sinai|race rock|block island|gardiners|south river|quantuck|quogue|sloop channel|long creek|state boat channel|narrow bay|cold spring brook|housatonic|mystic river|quinnipiac|niantic|pequonnock|saugatuck|shaw cove|thames river|yellow mill/i;
