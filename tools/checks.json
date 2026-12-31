@@ -1,6 +1,3 @@
 [
-"look:python -u $CHART/tools/upriver.py index.html 0",
-"look:python -u $CHART/tools/upriver.py index.html 1",
-"look:python -u $CHART/tools/upriver.py index.html 2",
-"look:python -u $CHART/tools/upriver.py index.html 3"
+"look:python -u $CHART/tools/dredged.py"
 ]
