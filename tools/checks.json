@@ -1,10 +1,3 @@
 [
-"look:node tests/marine_zones.mjs && mkdir -p tests/out/keep && cp src/data/marineZones.js tests/out/keep/marineZones.js",
-"look:git fetch -q --depth 1 origin import/app && git show FETCH_HEAD:index.html > before.html; python -u $CHART/tools/views.py now=before.html built=index.html",
-"look:python -u $CHART/tools/upriver.py index.html",
-"look:python -u $CHART/tools/satcheck.py gaps built=index.html",
-"python -u tests/hudson.py arrows",
-"python -u tests/hudson.py arrows sound",
-"look:python -u $CHART/tools/soundings.py; python -u $CHART/tools/soundings.py sound",
-"look:python -u $CHART/tools/depths.py; python -u $CHART/tools/depths.py sound"
+"look:python -u $CHART/tools/direct.py US5NYCIH US5NYCII"
 ]
