@@ -77,6 +77,9 @@ jobs:
       - name: Nothing local to show, and why
         run: python tests/nothing_local_test.py
 
+      - name: Today's Tidal List leaves out no Slack, Max, High or Low
+        run: python tests/list_no_gaps_test.py
+
       - name: One bad NOAA reply never turns an arrow or a tide
         run: python tests/bad_reply_test.py
 
