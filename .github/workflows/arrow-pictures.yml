@@ -13,7 +13,32 @@ permissions:
   contents: read
 
 jobs:
+  page:
+    if: inputs.only == 'page'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci && node tools/build.mjs
+      - run: |
+          python -m pip install 'playwright>=1.55,<2'
+          python -m playwright install --with-deps chromium
+      - run: mkdir -p out && cp index.html out/ && (python -u tests/find_me_test.py 2>&1 | tee out/find.txt; python -u tests/intro_test.py 2>&1 | tee out/intro.txt; python -u tests/find_me_pictures.py 2>&1 | tee out/pictures.txt; cp -r tests/out/arrows out/ || true)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page
+          path: out/
+          retention-days: 3
   pictures:
+    if: inputs.only != 'page'
     runs-on: ubuntu-24.04
     timeout-minutes: 110 # a check that gets no answers from NOAA is tried again when NOAA is steady
     strategy:

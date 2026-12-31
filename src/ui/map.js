@@ -876,12 +876,19 @@ function footprint(el) {
 
 /** The map at a new starting place, at once: it was behind the search, so there is nothing to follow. */
 export function openAt(p) {
-  if (!map) return; userMoved = false; clearTimeout(viewTimer);
+  if (!map) return; userMoved = false; aim = null; clearTimeout(viewTimer);
   map.jumpTo({ center: [p.lon, p.lat], zoom: p.zoom || 13.6, bearing: 0, padding: padFor(sheetPad) });
 }
 export function flyTo(p, padBottom) {
-  if (!map) return;
-  map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), p.zoom || 13.6), padding: { bottom: padBottom || 0, top: 0, left: 0, right: 0 }, duration: 500 });
+  if (!map) return; aim = null;
+  map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), p.zoom || 13.6), padding: padFor(padBottom), duration: 500 });
+}
+/** The map goes to a starting place as openAt does, but seen to move, because it was in view. The sheet can take its new size on the way: the
+ *  zoom the map is going to is kept for that (setPadding). */
+let aim = null;
+export function goTo(p, padBottom) {
+  if (!map) return; userMoved = false; clearTimeout(viewTimer); aim = { zoom: p.zoom || 13.6 };
+  map.easeTo({ center: [p.lon, p.lat], zoom: aim.zoom, padding: padFor(padBottom), duration: 700 });
 }
 /** Keep the map's centre in the visible area above the sheet; until the user moves the map, keep the reference centred there. */
 const padFor = (bottom) => ({ top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom: bottom || 0 });
@@ -889,7 +896,7 @@ export function setPadding(bottom) {
   if (!map) return;
   if (bottom !== sheetPad) { sheetPad = bottom; supSoon(); } // the visible part of the map changed: give the speeds out again
   const padding = padFor(bottom);
-  if (!userMoved && !S.focus && !S.view) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
+  if (!userMoved && !S.focus && !S.view) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300, ...aim }); else map.setPadding(padding);
 }
 
 /** Nearest water names from the basemap's own labels (OpenMapTiles water_name): the nearest small cove or inlet

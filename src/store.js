@@ -10,8 +10,8 @@ import { NEAR_MI, covered, fetchNotices, readFile, sortNotices } from './data/us
 import { loadNbm, withNbm } from './data/nbm.js';
 import { loadRainNow as fetchRainNow, radarAt, RAIN_MAX_AGE } from './data/rainnow.js';
 import { loadModel } from './data/model.js';
-import { sameWater, nearestByWater, onWater, marineZoneOf } from './water.js';
-import { HARBOR, SKIPPED, refOfPlace, nearestStation, closestLaunch, AREA_NM } from './places.js';
+import { sameWater, nearestByWater, onWater, marineZoneOf, stationByWater } from './water.js';
+import { HARBOR, SKIPPED, refOfPlace, isChosen, closestLaunch, AREA_NM } from './places.js';
 import { waveGrid, buoy44065, openMeteoWaves, whyNoWaves as whyNone } from './data/waves.js';
 
 export { PLACES };
@@ -40,6 +40,9 @@ export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: opening(), // where the app starts, and the place picked since
   you: null, // your own position while the phone gives one ({lat, lon, acc, at}); only in this open page, never kept or sent (src/you.js)
+  home: null, // the launch or waterway picked in the search, kept when "Use my location" moves the app elsewhere (see myPlace)
+  last: null, // what was tapped before "Use my location" moved the app: {ref, focus}
+  off: false, // true once the map has been moved off what was tapped (main.js)
   focus: null, // tapped location; null = nothing tapped
   view: null, // the water in the middle of the map, once you have moved away from the reference (owner, Dec 27); null = the reference
   unseen: false, // true while the sheet follows the map and its place is not on it: no water on screen, or the street map is still to come
@@ -62,9 +65,11 @@ export const S = {
   cg: lsGet('mwt14-cg4', null),
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
-/** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. */
-export function setRef(ref) {
-  const first = asking();
+if (isChosen(S.ref)) S.home = S.ref;
+/** A new starting place: the map, the readings and the alerts are about it for the rest of this visit. keep: the user's own place stays theirs, to
+ *  go back to, while the app moves to the water near them. */
+export function setRef(ref, keep = false) {
+  const first = asking(); if (!keep) { S.home = isChosen(ref) ? ref : null; S.last = null; }
   // until now the bell's list was the one for all the app's waters: keep it for the water in view, so its count does not blink
   if (bellPlace() === HARBOR && Array.isArray(S.alerts)) S.near.app = { list: S.alerts, at: S.alertsAt, missed: S.alertsMissed, tried: alertsTried };
   set({ ref, focus: null, view: null, unseen: false, place: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
@@ -90,15 +95,20 @@ export function set(patch) { Object.assign(S, patch); if ('t' in patch) ahead = 
 /** What the sheet is about: what you tapped, else the water you are looking at, else the reference, where the map starts. */
 export const loc = () => S.focus || S.view || S.ref;
 export const isAway = () => !!(S.focus || S.view);
+/** The place the map's arrow goes back to (owner, Dec 31: "the Nav icon resets to the station or launch ... If not it geolocates me"): the launch or
+ *  waterway picked in the search, else what was tapped last. Where the app opens by itself is nobody's pick, so there is none then: null. */
+export const myPlace = () => S.home || S.focus || S.last?.focus || null;
+/** Whether the map or the sheet has left that place, so that there is something to go back to. */
+export const leftMyPlace = () => (S.home ? S.ref !== S.home || isAway() : S.focus ? S.off : !!S.last);
 /** True once there is a place to return to. */
 export const hasPlace = () => S.ref !== HARBOR;
 /** The place the bell is about: the one the user chose, or the station nearest to them; else all New York City waters. */
 export const bellPlace = () => (S.ref === SKIPPED ? HARBOR : S.ref);
 const hasPredictions = (s) => !noPredictions(s.id);
-/** The station nearest to you, once NOAA's list is in; null when it can't be had. */
+/** The station nearest to you by water, once NOAA's list is in; null when it can't be had. */
 export async function stationNear(at) {
   for (const t = Date.now(); !S.cst && !S.currentIndexFailed && Date.now() - t < 8e3;) await new Promise((r) => { setTimeout(r, 100); });
-  return nearestStation(S.cst, at, hasPredictions);
+  return stationByWater((S.cst || []).filter(hasPredictions), at);
 }
 /** True while the app has no place to read: none chosen, nothing tapped, and the map not zoomed in on any water. The sheet asks then. */
 export const asking = () => loc() === HARBOR;
