@@ -308,7 +308,7 @@ function checkOff() {
 }
 let retShown = '';
 function renderRet() {
-  const b = $('#c-ret'), back = !finding && leftMyPlace(), found = !back && !finding && S.you && S.ref.near && !isAway(), key = finding ? 'busy' : back ? 'back' : found ? 'found' : 'find';
+  const b = $('#c-ret'), back = !finding && leftMyPlace(), found = !back && !finding && S.you && S.ref.near && !isAway() && !S.unseen, key = finding ? 'busy' : back ? 'back' : found ? 'found' : 'find';
   if (key !== retShown) { retShown = key; b.innerHTML = (back ? I.ret : I.target) + (finding ? SPIN : ''); }
   b.dataset.state = back ? 'away' : 'at'; b.dataset.job = key; b.toggleAttribute('aria-busy', !!finding); if (finding) b.setAttribute('aria-busy', 'true');
   b.setAttribute('aria-label', finding ? 'Stop finding my location' : back ? `Return to ${myPlace().name}` : found ? 'Update my location' : 'Use my location'); b.title = b.getAttribute('aria-label');

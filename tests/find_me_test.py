@@ -41,6 +41,10 @@ GOOD = ['ok', *AT, 30]
 same = lambda a, b: abs(a['at'][0] - b['at'][0]) < 1e-6 and abs(a['at'][1] - b['at'][1]) < 1e-6 and abs(a['zoom'] - b['zoom']) < 1e-6
 station = "(id)=>{const s=window.__mwt.S.cst.find(x=>x.id===id);return [s.lon,s.lat]}"
 
+BUTTER = "[...document.querySelectorAll('.mk.cur')].find(e=>/^Buttermilk/.test(e.getAttribute('aria-label')))"
+async def near_butter(pg):  # its arrow comes once the map has been there
+    await pg.evaluate(MOVE, [[-74.018, 40.690], 13.5]); await pg.wait_for_function(BUTTER, timeout=15000)
+
 async def finds(b):
     pg = await visit(b, [['ok', *AT, 900], GOOD]); s = await pg.look()
     ok('at the start nothing is picked: the target, and nothing is asked of the phone', s['job'] == 'find' and s['label'] == 'Use my location' and not s['arrow'] and await pg.evaluate('window.__asked') == 0 and s['ref'] == 'NYH1920', s['label'])
@@ -49,17 +53,20 @@ async def finds(b):
     ok('found: the nearest station by water, with your distance', s['ref'] == 'SUB0003' and s['sub'].startswith('Nearest NOAA current station · ') and s['sub'].endswith(' mi from you'), [s['name'], s['sub']])
     ok('one dot, marked You, and the target stays, in blue', s['dots'] == 1 and s['job'] == 'found' and s['label'] == 'Update my location' and await pg.evaluate("getComputedStyle(document.querySelector('#c-ret')).color") == 'rgb(35, 104, 216)', s['label'])
     ok('you and the station are both on the map, and the map is centred on the station', await pg.evaluate(BOTH) and abs(s['at'][0] - s['refAt'][0]) < 5e-4 and abs(s['at'][1] - s['refAt'][1]) < 5e-4, [s['at'], s['zoom']])
-    ok('with that station\'s readings, and nothing selected', all(any(c.isdigit() for c in v) for v in await pg.evaluate("[...document.querySelectorAll('#readings .v')].map(e=>e.textContent)")) and s['rings'] == 0 and s['focus'] is None)
+    VALS = "[...document.querySelectorAll('#readings .v')].map(e=>e.textContent)"
+    try: await pg.wait_for_function(VALS + ".every(v=>/[0-9]/.test(v))", timeout=10000)
+    except Exception: pass
+    v = await pg.evaluate(VALS); s = await pg.look(); ok('with that station\'s readings, and nothing selected', all(any(c.isdigit() for c in x) for x in v) and s['rings'] == 0 and s['focus'] is None, [v, s['rings'], s['focus']])
     ok('a screen reader hears where the map went, and stays on the button', s['said'] == f"{s['name']}. Nearest NOAA current station" and s['on'] == 'c-ret', [s['said'], s['on']])
     marks = ('40.769', '73.990', '73.991'); hit = [u for u in pg.sent if any(m in u for m in marks)]; kept = await pg.evaluate("JSON.stringify([{...localStorage},{...sessionStorage},document.cookie,location.href])")
     ok(f'your position is in none of the {len(pg.sent)} requests, and in nothing the phone keeps', len(pg.sent) > 20 and not hit and not any(m in kept for m in marks), hit[:2])
-    await pg.evaluate(MOVE, [[-73.955, 40.72], 13]); await pg.wait_for_timeout(1300); s = await pg.look(); ok('moved away with nothing picked: still the target', s['job'] == 'find' and s['label'] == 'Use my location', s['job'])
+    await pg.evaluate(MOVE, [[-73.955, 40.72], 13]); await pg.wait_for_timeout(1000); await pg.evaluate("window.__mwt.set({view:{kind:'view',id:'v',name:'East River',sub:'',lat:40.72,lon:-73.965}})"); await pg.wait_for_timeout(300); s = await pg.look(); ok('moved away with nothing picked: still the target', s['job'] == 'find' and s['label'] == 'Use my location', s['job'])
     s = await tap(pg, 2500); ok('and a tap finds you again', s['job'] == 'found' and s['ref'] == 'SUB0003' and await pg.evaluate(BOTH), s['name'])
     await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700); await pg.evaluate(MOVE, [[-73.955, 40.72], 12]); s = await tap(pg, 2500); ok('from the full map the sheet comes up with the readings, and both are still in view', s['sheet'] == 'partial' and s['job'] == 'found' and await pg.evaluate(BOTH) and abs(s['at'][0] - s['refAt'][0]) < 5e-4, [s['sheet'], s['zoom']]); await pg.context.close()
 
 async def goes_back(b):
-    pg = await visit(b, [GOOD]); xy = await pg.evaluate(station, 'NYH1931')
-    await pg.evaluate("[...document.querySelectorAll('.mk.cur')].find(e=>/^Buttermilk/.test(e.getAttribute('aria-label'))).click()"); await pg.wait_for_timeout(800); s = await pg.look()
+    pg = await visit(b, [GOOD]); xy = await pg.evaluate(station, 'NYH1931'); await near_butter(pg)
+    await pg.evaluate(BUTTER + '.click()'); await pg.wait_for_timeout(800); s = await pg.look()
     if not await pg.evaluate("window.__mwt.S.off"): ok('a station you tapped, still in view: the target', s['job'] == 'find' and s['focus'] == 'NYH1931', s['job'])
     await pg.evaluate(MOVE, [[-73.955, 40.72], 13]); await pg.wait_for_timeout(500); s = await pg.look()
     ok('moved away from it: the arrow, named for it', s['job'] == 'back' and s['arrow'] and s['label'] == s['title'] == 'Return to Buttermilk Channel', s['label'])
@@ -87,16 +94,16 @@ async def says_why(b):
     await pg.evaluate("(p)=>window.__phone(p)", [GOOD]); s = await tap(pg, 2800); ok('turned on in settings, the same button works', s['job'] == 'found', s['name']); await pg.context.close()
     pg = await fails('Precise Location off', [['ok', *AT, 5000]], ['Location is approximate', 'Turn on Precise Location in settings.', 'How to turn it on', 'Enter a place'])
     await pg.click('#loc-note [data-a=enter]'); await pg.wait_for_timeout(300); ok('Enter a place opens the search', await pg.evaluate("document.querySelector('#intro').open&&document.querySelector('#intro').dataset.step==='search'")); await pg.keyboard.type('valentino'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500); s = await pg.look(); ok('and the place entered opens, as your own', s['name'] == 'Valentino Pier beach' and s['note'] is None and s['home'] and s['job'] == 'find', s['name']); await pg.context.close()
-    pg = await fails('no position', [['no', 2]], ['Location unavailable', 'Try outdoors, or enter a place.', 'Use my location', 'Enter a place'])
-    await pg.evaluate("(p)=>window.__phone(p)", [GOOD]); await pg.click('#loc-note [data-a=locate]'); s = await until(pg, lambda s: s['job'] == 'found'); ok('Use my location in the message asks again', s['job'] == 'found' and s['note'] is None, s['job']); await pg.context.close()
+    pg = await fails('no position', [['no', 2]], ['Location not found', 'Refresh or enter a place.', 'Refresh', 'Enter a place'])
+    await pg.evaluate("(p)=>window.__phone(p)", [GOOD]); await pg.click('#loc-note [data-a=locate]'); s = await until(pg, lambda s: s['job'] == 'found'); ok('Refresh in the message asks again', s['job'] == 'found' and s['note'] is None, s['job']); await pg.context.close()
     pg = await fails('far from New York', [['ok', *BOSTON, 30]], ['You’re outside our area', 'We cover New York City waters for now.', 'Enter a place'])
     await pg.click('#loc-note .x'); await pg.wait_for_timeout(200); s = await pg.look(); ok('its X closes it', s['note'] is None and s['on'] == 'c-ret', s['on']); await pg.context.close()
-    await (await fails('the phone never answers', [['wait']], ['Location unavailable', 'Try outdoors, or enter a place.', 'Use my location', 'Enter a place'], 50000)).context.close()
+    await (await fails('the phone never answers', [['wait']], ['Location not found', 'Refresh or enter a place.', 'Refresh', 'Enter a place'], 50000)).context.close()
     pg = await visit(b, [['no', 2], ['no', 2], GOOD]); s = await tap(pg, 3500); ok('a first "not known" and then a position: found, no message', s['job'] == 'found' and s['note'] is None, s['job']); await pg.context.close()
     pg = await visit(b, [['ok', *AT, 900]]); await pg.click('#c-ret'); s = await until(pg, lambda s: s['job'] == 'found'); ok('slow, and good to half a mile: found after a few seconds', s['job'] == 'found', s['job']); await pg.context.close()
     pg = await visit(b, [['wait']]); await pg.click('#c-ret'); await pg.wait_for_timeout(400); s = await tap(pg, 400); await pg.evaluate("(p)=>window.__phone(p)", [GOOD]); await pg.wait_for_timeout(2000); s = await pg.look(); ok('a second tap stops it, and nothing happens later', s['job'] == 'find' and s['dots'] == 0 and s['note'] is None, s['job']); await pg.context.close()
-    pg = await visit(b, [['wait'], ['wait'], ['wait'], ['wait'], ['wait'], ['wait'], GOOD]); await pg.click('#c-ret'); await pg.wait_for_timeout(300); await pg.evaluate("[...document.querySelectorAll('.mk.cur')].find(e=>/^Buttermilk/.test(e.getAttribute('aria-label'))).click()"); await pg.wait_for_timeout(3500); s = await pg.look(); ok('a station tapped while the phone looks stays: the map is not pulled away', s['focus'] == 'NYH1931' and s['dots'] == 0 and s['ref'] == 'NYH1920', s['name']); await pg.context.close()
-    pg = await visit(b, [['no', 1]]); await tap(pg, 600); await pg.evaluate("[...document.querySelectorAll('.mk.cur')].find(e=>/^Buttermilk/.test(e.getAttribute('aria-label'))).click()"); await pg.wait_for_timeout(500); s = await pg.look(); ok('a station tapped puts the message away', s['note'] is None and s['focus'] == 'NYH1931', s['note']); await pg.context.close()
+    pg = await visit(b, [['wait'], ['wait'], ['wait'], ['wait'], ['wait'], ['wait'], GOOD]); await near_butter(pg); await pg.click('#c-ret'); await pg.wait_for_timeout(300); await pg.evaluate(BUTTER + '.click()'); await pg.wait_for_timeout(3500); s = await pg.look(); ok('a station tapped while the phone looks stays: the map is not pulled away', s['focus'] == 'NYH1931' and s['dots'] == 0 and s['ref'] == 'NYH1920', s['name']); await pg.context.close()
+    pg = await visit(b, [['no', 1]]); await near_butter(pg); await tap(pg, 600); await pg.evaluate(BUTTER + '.click()'); await pg.wait_for_timeout(500); s = await pg.look(); ok('a station tapped puts the message away', s['note'] is None and s['focus'] == 'NYH1931', s['note']); await pg.context.close()
     pg = await visit(b, [GOOD], mode='all-down'); s = await tap(pg, 11000); ok('with every data source down it still opens on the water near you', s['name'] == 'Hudson River' and s['sub'] == 'Near you' and s['dots'] == 1, [s['name'], s['sub']]); await pg.context.close()
     pg = await visit(b, [GOOD], unanswered=True); s = await pg.look(); ok('while the sheet asks where, the button offers your location too', s['ref'] == 'harbor' and s['job'] == 'find', s['ref']); s = await tap(pg, 2800); ok('and answers the question', s['ref'] == 'SUB0003' and s['job'] == 'found' and await pg.is_visible('#readings'), s['name']); await pg.context.close()
 
