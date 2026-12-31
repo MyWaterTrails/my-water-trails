@@ -636,8 +636,10 @@ async def data_states(p):
       for(const id of ['s-less','s-more']){const e=document.querySelector('#'+id+' span'),r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect(),s=getComputedStyle(e);c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;const m=c.measureText('M');out[id]=+(b.top+(b.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent-m.actualBoundingBoxAscent).toFixed(2);out.size.push(s.fontSize)}return out})()""")
     ok('Less and More: 14 px, tops level with the top of the handle', top['size'] == ['14px', '14px'] and all(abs(top[k] - top['handle']) <= 1 for k in ('s-less', 's-more')), str(top))
     gap = "(()=>{const t=document.querySelector('#scrub .thumb').getBoundingClientRect().bottom;return Math.round((document.querySelector('%s').getBoundingClientRect().top-t)*10)/10})()"
-    part = await pg.evaluate(gap % '#readings'); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700); full = await pg.evaluate(gap % '#nav')
-    ok('slider: the gap to the navigation in Full Map matches the gap to the readings in Partial', abs(part - full) <= 1.5, f'{part} and {full} px')
+    part = await pg.evaluate(gap % '#readings'); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700); full = await pg.evaluate("Math.round((innerHeight-document.querySelector('#scrub .thumb').getBoundingClientRect().bottom)*10)/10")
+    # the navigation is hidden on the full map (owner, Dec 31); the slider keeps the room it had above the navigation, now above the phone's edge or home bar
+    ok('slider: the gap to the edge of the phone in Full Map matches the gap to the readings in Partial', abs(part - full) <= 1.5, f'{part} and {full} px')
+    ok('Full Map hides the navigation', await pg.evaluate("getComputedStyle(document.querySelector('#nav')).visibility") == 'hidden')
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(700)
     await pg.click('#s-more'); await pg.wait_for_timeout(700)
     ok('More from Partial opens the full sheet', await pg.evaluate("window.__mwt.S.sheet") == 'expanded')

@@ -47,6 +47,20 @@ export function initDock(actions) {
   });
   scrub.addEventListener('pointermove', (e) => { if (drag) at(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) scrub.addEventListener(n, () => { drag = false; scrub.classList.remove('drag'); });
+  addEventListener('resize', () => nameOnMap()); document.fonts?.ready.then(() => nameOnMap());
+}
+
+/** The place's name on the full map, on one line beside More. A name too long for that ends after a whole word, 24 px before More; a screen
+ *  reader still hears all of it. */
+let named = '';
+function nameOnMap(name = asking() ? '' : loc().name) {
+  const e = $('#t-place'), phone = innerWidth < 900 && $('#sheet').dataset.state === 'map', key = [name, phone && innerWidth, document.fonts?.status].join('|');
+  if (key === named) return; named = key;
+  e.style.maxWidth = ''; e.textContent = name; if (!phone || !name) return;
+  const room = Math.floor($('#s-more span').getBoundingClientRect().left - 24 - e.getBoundingClientRect().left), wide = () => e.scrollWidth > room; e.style.maxWidth = `${room}px`;
+  if (!wide()) return;
+  const words = name.split(' '); do { words.pop(); e.textContent = words.join(' ').replace(/[\s,/&·-]+$/, '') + '…'; } while (words.length > 1 && wide());
+  e.innerHTML = `<span aria-hidden="true">${esc(e.textContent)}</span><span class="vh">${esc(name)}</span>`;
 }
 
 /** The slider's span. Today: from now (far left) to 24 hours ahead, so an evening look still reaches tomorrow
@@ -84,7 +98,7 @@ export function renderDock() {
   const p = loc(), T = viewT(), ask = asking();
   // no place chosen: the question and two ways to answer, in the room the name and the readings have (owner, Dec 28)
   $('#loc-name').hidden = ask; $('#loc-ask').hidden = !ask; $('#readings').hidden = ask; $('#asks').hidden = !ask;
-  $('#loc-name').textContent = p.name; $('#t-place').textContent = ask ? '' : p.name; $('#loc-sub').textContent = ask ? 'Choose a place to see its current, wind and tide.' : subOf(p);
+  $('#loc-name').textContent = p.name; nameOnMap(ask ? '' : p.name); $('#loc-sub').textContent = ask ? 'Choose a place to see its current, wind and tide.' : subOf(p);
   // time row: live time label, date button, Now
   const now = S.t == null && S.day === 0, ex = S.exact && EV_NAME[S.exact];
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);

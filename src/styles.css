@@ -118,7 +118,7 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 #sheet[data-state=map] .partial-only,#sheet[data-state=map] .locrow{display:none}
 #sheet[data-state=expanded] #dock{display:none}
 #sheet:not([data-state=expanded]) #exp{display:none}
-/* Full Map hides the location row, so the time row names the open place (owner, Dec 27) */
+/* Full Map hides the location row, so the time row names the open place (owner, Dec 27); on a phone the name sits beside More, below */
 #t-place{display:none;flex:0 1 auto;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet[data-state=map] #t-place{display:block}
 
 /* ---------- expanded ---------- */
@@ -563,3 +563,21 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 /* nothing local to show, and why; the line for a modeled speed (Dec 30) */
 .none{margin:10px 0 0;line-height:1.45}.none strong{display:block;font-size:14px;font-weight:600}.none span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}.none+.retry{margin-top:10px}
 .curmod{display:flex;align-items:center;font-size:13.5px;min-height:44px}.curtip{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#E7F6F8;color:#0B2230;font-size:13px;line-height:1.45}.curtip p{margin:2px 0 0}
+
+/* ---------- full map on a phone (owner, Dec 31) ---------- */
+/* No bottom navigation, so there is more map: More, or pulling the sheet up, brings it back. The name is on More's own row, the size of the
+   time. From the sheet's top, 1 px border included: More and the name centered at 22 px, the time, date and Now at 68, the slider at 112. The
+   44 px tap areas of More (0 to 44) and Now (46 to 90) do not touch. The sheet's height is in ui/sheet.js, fullMap(). */
+@media(max-width:899px){
+ #nav{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+ body[data-sheet=map]:not([data-screen=tab]) #nav{transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+ #sheet[data-state=map] .grab span{translate:0 -5px}
+ #sheet[data-state=map] .sheet-acts{top:7px}
+ #sheet[data-state=map] #t-place{position:absolute;left:13px;top:11px;font-size:14px;font-weight:600;line-height:20px;color:var(--ink);pointer-events:none}
+ #sheet[data-state=map] .timerow{margin-top:17px}
+ #sheet[data-state=map] .timerow output{font-weight:600}
+ #sheet[data-state=map] .timerow .pill{position:relative}
+ #sheet[data-state=map] .timerow .pill::after{content:"";position:absolute;inset:-7px -5px}
+ #sheet[data-state=map] .scrub{margin-top:2.5px}
+}
+@media(max-width:899px) and (prefers-reduced-motion:reduce){#nav,body[data-sheet=map] #nav{transition:none!important}}
