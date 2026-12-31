@@ -576,8 +576,6 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
  #sheet[data-state=map] #t-place{position:absolute;left:13px;top:11px;font-size:14px;font-weight:600;line-height:20px;color:var(--ink);pointer-events:none}
  #sheet[data-state=map] .timerow{margin-top:17px}
  #sheet[data-state=map] .timerow output{font-weight:600}
- #sheet[data-state=map] .timerow .pill{position:relative}
- #sheet[data-state=map] .timerow .pill::after{content:"";position:absolute;inset:-7px -5px}
  #sheet[data-state=map] .scrub{margin-top:2.5px}
 }
 @media(max-width:899px) and (prefers-reduced-motion:reduce){#nav,body[data-sheet=map] #nav{transition:none!important}}

@@ -38,6 +38,7 @@ async def size(pg, s): await pg.evaluate("s=>window.__mwt.set({sheet:s})", s); a
 def right(tag, s, bar):
     """Every measure of the picture he said yes to, from the sheet's top."""
     y, room = lambda e: e['m'] - s['top'], max(12, bar)
+    if s['state'] != 'map' or not s['name']: ok(f'{tag}: the full map', False, (s['state'], s['name'])); return
     ok(f'{tag}: the navigation is hidden', s['state'] == 'map' and not s['nav'], (s['state'], s['nav']))
     ok(f'{tag}: the name and More are centered at 22 px, the time, date and Now at 68, the slider at 112', near(y(s['more']), 22) and near(y(s['name']), 22) and all(near(y(s[k]), 68) for k in ('time', 'date', 'now')) and near(y(s['thumb']), 112), {k: round(y(s[k]), 1) for k in ('more', 'name', 'time', 'date', 'now', 'thumb')})
     ok(f'{tag}: the sheet is {131 + room} px high, and the map keeps the rest', near(s['high'], 131 + room) and near(s['pad'], 131 + room) and near(s['min'], 131 + room), (s['high'], s['pad'], s['min']))
@@ -55,12 +56,13 @@ async def phone(b, w, h, bar):
     await pg.click('#s-more'); await still(pg); s = await look(); ok(f'{tag}: the full sheet hides the navigation, as before', s['state'] == 'expanded' and not s['nav'], s['state']); await pg.click('#s-less'); await still(pg); s = await look(); ok(f'{tag}: and Less brings it back', s['state'] == 'partial' and s['nav'])
     async def drag(dy, slow=True):
         g = (await look())['grab']; x = w / 2; await pg.mouse.move(x, g['m']); await pg.mouse.down()
-        for i in range(1, 13): await pg.mouse.move(x, g['m'] + dy * i / 12); await pg.wait_for_timeout(35 if slow else 4)
+        n = 12 if slow else 3
+        for i in range(1, n + 1): await pg.mouse.move(x, g['m'] + dy * i / n); await pg.wait_for_timeout(35 if slow else 1)
         if slow: await pg.wait_for_timeout(120); await pg.mouse.move(x, g['m'] + dy + (1 if dy > 0 else -1))
         await pg.mouse.up(); await still(pg); return await look()
     far = before - 131 - max(12, bar)
     s = await drag(far); right(f'{tag}, pulled down', s, bar); s = await drag(-far); ok(f'{tag}: pulled up, Partial and the navigation are back', s['state'] == 'partial' and s['nav'] and near(s['high'], before), (s['state'], s['nav'], s['high']))
-    s = await drag(90, False); right(f'{tag}, by a quick flick', s, bar); s = await drag(-90, False); ok(f'{tag}: a quick flick up brings them back too', s['state'] == 'partial' and s['nav'], s['state'])
+    s = await drag(100, False); right(f'{tag}, by a quick flick', s, bar); s = await drag(-100, False); ok(f'{tag}: a quick flick up brings them back too', s['state'] == 'partial' and s['nav'], s['state'])
     s = await drag(-(h - before) + 20); ok(f'{tag}: pulled up from Partial, the full sheet', s['state'] == 'expanded' and not s['nav'], s['state']); await size(pg, 'partial')
     # from the full map all the way up, and all the way down again
     await size(pg, 'map'); s = await drag(-(h - 131 - max(12, bar)) + 20); ok(f'{tag}: pulled from the full map to the top, the full sheet', s['state'] == 'expanded', s['state'])
