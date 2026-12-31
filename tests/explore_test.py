@@ -874,7 +874,7 @@ async def refresh_state_checks(p):
     ok('Refresh fetches the NWS harbor forecast again', any('/zones/forecast/' in u for u in seen), len(seen))
     ok('Refresh asks nothing for the harbor entrance, which no section shows a forecast for', not any('40.3690,-73.7030' in u for u in seen), len(seen))
     await b.close()
-    # 3. Far-off dates: Loading while NOAA answers, the chart after, "could not be loaded" if it fails
+    # 3. Far-off dates: Loading while NOAA answers, the chart after, "NOAA ... unavailable" if it fails
     for card, cls, word in [('current', '#p-current', 'current'), ('tide', '#p-tide', 'tide')]:
         b, ctx, pg, errs = await open_page(p, 402, 874, 1)
         st = {'mode': 'slow'}
@@ -890,7 +890,7 @@ async def refresh_state_checks(p):
         await pg.wait_for_timeout(9000)
         ok(f'Far date {card}: the chart once NOAA answers', await pg.evaluate(f"!!document.querySelector('{cls} svg')"), (await pg.inner_text(cls))[:80])
         st['mode'] = 'fail'; await pg.evaluate("window.__mwt.set({day:60})"); await pg.wait_for_timeout(10500)
-        ok(f'Far date {card}: a failed load says could not be loaded', ('Tide' if word == 'tide' else f'NOAA {word}') + ' predictions could not be loaded' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
+        ok(f'Far date {card}: a failed load says NOAA is unavailable', f'NOAA {word}s unavailable' in await pg.inner_text(cls) and 'No ' + word not in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
         ok(f'Far date {card}: no page errors', not errs, errs)
         await b.close()
 
