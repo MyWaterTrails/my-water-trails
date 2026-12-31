@@ -47,7 +47,7 @@ export function howTo() {
   const d = device(), dlg = $('#dlg'), from = document.activeElement;
   dlg.innerHTML = `<div class="ovh"><h2 id="dialog-title">How to turn on location</h2><button class="x" aria-label="Close">${I.close}</button></div>
     <p class="how-for">On ${d.name}${d.browser && !d.home ? `, in ${d.browser}` : ''}</p>
-    <ol class="how">${[...steps(d), 'Come back here and tap <b>Use my location</b>.'].map((s) => `<li>${s}</li>`).join('')}</ol>
+    <ol class="how">${[...steps(d), 'Come back here and tap the location button.'].map((s) => `<li>${s}</li>`).join('')}</ol>
     ${d.kind === 'computer' ? '' : `<p class="how-for">If this page opened inside another app, open it in ${d.browser || 'your browser'} first.</p>`}`;
   const close = () => dlg.close(); dlg.querySelector('.x').onclick = close;
   dlg.addEventListener('close', () => { if (from && from.isConnected) from.focus({ preventScroll: true }); }, { once: true });
