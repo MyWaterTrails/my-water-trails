@@ -124,8 +124,8 @@ async def pictures(b, url):
     if url: urllib.request.urlretrieve(url, out / 'other.html')
     at = (out / 'other.html' if url else pathlib.Path('index.html').resolve()).as_uri() + '#explore'
     async def take(pg, name):
-        t = base64.b64encode(await pg.screenshot(path=out / f'{tag}_{name}.jpg', type='jpeg', quality=88)).decode()
-        for i in range(0, len(t), 4000): print(f'PICTURE {tag}_{name} {i // 4000:03d} {t[i:i + 4000]}')  # for a reviewer who can open only the log
+        t = base64.b64encode(await pg.screenshot(path=out / f'{tag}_{name}.jpg', type='jpeg', quality=82)).decode()
+        for i in range(0, len(t), 4000): print(f'PICTURE {tag}_{name} {i // 4000:03d} {t[i:i + 4000]}', flush=True); await asyncio.sleep(.06)  # for a reviewer who can open only the log, which drops lines that come too fast
     for w, h, bar in ((393, 852, 34), (393, 670, 0), (360, 780, 0)):
         ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=3, timezone_id='America/New_York'); pg = await ctx.new_page(); pg.cdp = await ctx.new_cdp_session(pg); await insets(pg, bar, 59 if bar else 0)
         await open_app(pg, 12000, at, place=False); await pg.wait_for_timeout(8000)
