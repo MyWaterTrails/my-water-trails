@@ -32,6 +32,8 @@ NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004', 'SUB0005', 'SUB0006', '
 TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8530645", "name": "Weehawken, Union City, N.J.", "lat": 40.765, "lng": -74.0183}]  # Pier 96 is more than 4 nautical miles over the water from The Battery
 WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
 MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
+WTS = json.loads((pathlib.Path(__file__).parent / "fixtures" / "water-temp-stations.json").read_text())  # NOAA's own list, Dec 31, from Sandy Hook to New London
+WTEMP = {"8518750": "44.1", "8510560": "47.3", "8531680": "43.2"}  # the others have no reading now
 CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386, "currbin": 3}]
 CYCLE = 744  # minutes between slacks of the same kind, x2
 
@@ -137,7 +139,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
         if 'mdapi' in u:
             ty = q.get('type')
-            body = {"stations": {'tidepredictions': TIDE, 'currentpredictions': CUR, 'waterlevels': WL, 'met': MET, 'currents': CURM}.get(ty, [])}
+            body = {"stations": {'tidepredictions': TIDE, 'currentpredictions': CUR, 'waterlevels': WL, 'met': MET, 'currents': CURM, 'watertemp': WTS}.get(ty, [])}
         elif q.get('date') == 'latest' and q.get('product') in ('water_level', 'wind', 'air_temperature') or q.get('product') == 'currents':
             t = fmt(H0 - dt.timedelta(minutes=12)); pr = q['product']
             if q['station'] == '8516945' and pr != 'water_level': body = {"error": {"message": "No data was found."}}
@@ -156,10 +158,8 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}
-        elif q.get('product') == 'water_temperature' and q.get('station') == '8516945':
-            body = {"error": {"message": "No data was found."}}
         elif q.get('product') == 'water_temperature':
-            body = {"metadata": {"name": "The Battery"}, "data": [{"t": fmt(H0 - dt.timedelta(minutes=30)), "v": "44.1"}]}
+            v = WTEMP.get(q['station']); body = {"data": [{"t": fmt(H0 - dt.timedelta(minutes=30)), "v": v}]} if v else {"error": {"message": "No data was found."}}
         else: return await route.abort()
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
 
