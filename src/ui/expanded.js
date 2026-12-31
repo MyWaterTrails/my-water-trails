@@ -6,6 +6,7 @@ import { S, noticesNearby, placeCat, placeTypeName, loadState, set, loc, isAway,
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
+import { listEnd } from '../day.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
@@ -202,10 +203,9 @@ function eventList(st, nt) {
   }
   // an arrow and its row in the list agree: NOAA's own direction at that time where there is one
   const toward = (e) => { const c = currentAt(st, pred(st), e.t); return c && c.type !== 'slack' ? c.dir : e.ty === 'flood' ? e.fd : e.ed; };
-  // Today always lists the next two current events and the next two tides: when today has fewer left, tomorrow's follow
-  // under a "Tomorrow" row (decision, Dec 28). Other days show that day only.
-  const listed = (all) => { const day = all.filter((e) => e.t >= d0 && e.t < d1); if (S.day !== 0) return day;
-    const left = day.filter((e) => e.t > now).length; return left >= 2 ? day : [...day, ...all.filter((e) => e.t >= d1 && e.t > now).sort((x, y) => x.t - y.t).slice(0, 2 - left)]; };
+  // Today runs without a gap up to the second next current event and the second next tide, whichever comes last; those after midnight stand under a
+  // "Tomorrow" row (owner, Dec 31). Other days show that day only.
+  const end = S.day === 0 ? listEnd(now, d1, st && S.cev[st.id], nt && S.thl[nt.s.id]) : d1, listed = (all) => all.filter((e) => e.t >= d0 && e.t < end);
   const cur = st && S.cev[st.id] ? listed(S.cev[st.id]).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true, dir: e.ty === 'slack' ? null : toward(e) })) : [];
   const tid = nt && S.thl[nt.s.id] ? listed(S.thl[nt.s.id]).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: ft1(e.v) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);

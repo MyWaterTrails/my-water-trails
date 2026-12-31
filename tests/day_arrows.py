@@ -1,11 +1,12 @@
 """Is every station arrow there, and right, on every date? (MWT-042) Opens the built app with the live NOAA service at phone size, taps
 each date in the row and picks two from the calendar, and at several hours of each compares every station arrow with a separate
 request to NOAA: none missing, speed within 0.1 kt, direction within 5 degrees. Added Dec 27, when later dates showed 1 arrow of 56.
+Where NOAA does not answer the app or this test, a reading is NOT CHECKED: neither right nor wrong, and named in the run's summary (Dec 30).
 Usage: python3 tests/day_arrows.py [path to index.html]   (needs network)"""
 import asyncio, datetime as dt, math, pathlib, sys, time, urllib.parse
 from playwright.async_api import async_playwright
 from live import open_app
-from station_check import API, READ, SETTLED, between, get, turn
+from station_check import API, ERROR, READ, SETTLED, Answers, between, get, misdated, summary, turn
 
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').resolve().as_uri() + '#explore'
 OUT = pathlib.Path('tests/out/arrows'); OUT.mkdir(parents=True, exist_ok=True)
@@ -39,10 +40,12 @@ def published(s, t0, days):
         ODD.append(s['name']); print(f"  NOAA SENT DIFFERENT TIMES for {s['name']}:"); print('\n'.join('    ' + ' '.join(f'{utc(x):%d %H:%M} {k} {v:.2f}' for x, k, v, _ in l[:9]) for l in lists))
     if not lists: return None
     ev = lists[-1]
-    if s['type'] == 'H':
+    if s['type'] == 'H':  # its speeds are NOAA's own or none: worked out between Slack and Max they differ by tenths of a knot
         for extra in (13, 14, 15):  # lengths nobody else asks for: NOAA hands a kept reply of either kind to the next request of that length
             cp = ask(s, t0, 24 * days + extra, interval='6', vel_type='speed_dir')
-            if cp and 'Speed' in cp[0]: ser = {ms(e['Time']): (float(e['Speed']), float(e['Direction'])) for e in cp if e.get('Speed') not in (None, '')}; break
+            if cp and 'Speed' in cp[0]: ser = {ms(e['Time']): (float(e['Speed']), float(e['Direction'])) for e in cp if e.get('Speed') not in (None, '')}
+            if ser and misdated(ser, ev): print(f"NOAA'S REPLIES DIFFER for {s['name']}: its speeds do not run with its Slack and Max times, so they are asked for again"); ser = None
+            if ser: break
     return ev, ser
 
 def judge(s, r, pub, t):
@@ -53,6 +56,7 @@ def judge(s, r, pub, t):
         if a is None or z is None or z - a > 361000: return None
         f = (x - a) / (z - a) if z > a else 0; u, v = [(1 - f) * ser[a][0] * g(math.radians(ser[a][1])) + f * ser[z][0] * g(math.radians(ser[z][1])) for g in (math.sin, math.cos)]
         return round(math.hypot(u, v), 3), round(math.degrees(math.atan2(u, v)) % 360, 1)
+    if s['type'] == 'H' and ser is None: return 'unanswered'
     want = flow(t) or between(ev, t)
     if want is None: return 'skip'
     if not r: return 'no arrow'
@@ -63,7 +67,7 @@ def judge(s, r, pub, t):
     return None if abs(kt - want[0]) <= 0.1 and (want[0] < 0.3 or turn(r['dir'], want[1]) <= 5) else f"says {kt} kt toward {r['dir']:.0f}, NOAA {want}"
 
 async def main():
-    errs, wrong, late, waits, n, skipped = [], [], [], 6, 0, 0
+    errs, wrong, late, unchecked, waits, n, skipped = [], [], [], [], 6, 0, 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         async def page():
@@ -87,7 +91,7 @@ async def main():
             return first, best, round(at, 1)
 
         # one look at the whole harbor, without moving the map: all its stations load, 30 at a time
-        pg = await page(); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-73.99, 40.70], 10.6, 45000); v = await pg.evaluate(VIEW); got = {s['id'] for s in await pg.evaluate(STATIONS)}; still = f'{len([i for i in v if i in got])} of the {len(v)} in view'
+        pg = await page(); got_from = Answers(pg); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await jump(pg, [-73.99, 40.70], 10.6, 45000); v = await pg.evaluate(VIEW); got = {s['id'] for s in await pg.evaluate(STATIONS)}; still = f'{len([i for i in v if i in got])} of the {len(v)} in view'
         wrong += [f'{len(set(v) - got)} stations in view never loaded'] if set(v) - got else []
         for k in range(8): await jump(pg, [-74.03 + (k % 4) * 0.03, 40.66 + (k // 4) * 0.1], 10, 5000)
         await jump(pg, [-73.99, 40.70], 10, 8000); st = await pg.evaluate(STATIONS); print(f"STATIONS: {still} loaded without moving the map, {len(st)} after moving around, {sum(s['type'] == 'H' for s in st)} main")
@@ -104,19 +108,22 @@ async def main():
         lost = [s['name'] for s in st if any(pubs[(s['id'], g)] is None for g in ('row', *CALENDAR))]; print('NOAA did not answer the comparison for', len(lost), lost)
         view = await pg.evaluate(VIEW); every = st; st = [s for s in st if s['id'] in view]; print(f'IN VIEW at zoom 10: {len(st)} stations; the others load when the map moves to them')
         for d in (*range(5), *CALENDAR):
-            first, best, sec = await pick(pg, d); start = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); line = []
+            since = time.time(); first, best, sec = await pick(pg, d); start = await pg.evaluate("d=>window.__mwt.dayStart(d)", d); line = []
+            try: await pg.wait_for_function("!Object.values(window.__mwt.S.dload).includes('loading')", timeout=60000)  # an answer still on its way is no missing arrow
+            except Exception: print('  STILL LOADING after a minute')
             await pg.screenshot(path=str(OUT / f'day-{d}.png'))
             times = [int(start + h * 3600000) for h in HOURS] if d else [int(time.time() * 1000) // 900000 * 900000 + k * 3 * 3600000 for k in range(1, 9)]
             for t in times:
-                await pg.evaluate(SET, [d, t]); await pg.wait_for_timeout(350); c = await pg.evaluate(COUNT); seen = {r['id']: r for r in await pg.evaluate(READ)}; ok = m = 0
+                await pg.evaluate(SET, [d, t]); await pg.wait_for_timeout(350); c = await pg.evaluate(COUNT); fell = set(await pg.evaluate(ERROR)); seen = {r['id']: r for r in await pg.evaluate(READ)}; ok = m = 0
                 for s in st:
                     pub = pubs[(s['id'], d if d > 4 else 'row')]
-                    if not pub: continue
-                    v = judge(s, seen.get(s['id']), pub, t)
-                    if v and v != 'skip' and waits:  # the app shows an average direction, or nothing, until NOAA answers, and asks again after 30 to 45 s
-                        waits -= 1; await pg.wait_for_timeout(50000); seen = {r['id']: r for r in await pg.evaluate(READ)}; was, v = v, judge(s, seen.get(s['id']), pub, t)
+                    v = judge(s, seen.get(s['id']), pub, t) if pub else 'unanswered'
+                    if v and v not in ('skip', 'unanswered') and waits:  # the app shows an average direction, or nothing, until NOAA answers, and asks again after 30 to 45 s
+                        waits -= 1; await pg.wait_for_timeout(50000); seen = {r['id']: r for r in await pg.evaluate(READ)}; fell = set(await pg.evaluate(ERROR)); was, v = v, judge(s, seen.get(s['id']), pub, t)
                         if v is None: late.append(f"day {d}, {s['name']}: {was}; right within 50 seconds")
                     if v == 'skip': skipped += 1; continue
+                    if v == 'unanswered' or v == 'no arrow' and s['id'] in fell and got_from.missing(s['id'], since):
+                        unchecked.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: NOAA did not answer {'this test' if v == 'unanswered' else 'the app'}"); continue
                     n += 1; m += 1; ok += v is None
                     if v: wrong.append(f"day {d}, {utc(t - 5 * 3600000):%b %d %H:%M} EST, {s['name']}: {v}")
                 line.append(f"{utc(t - 5 * 3600000):%a %H:%M} {ok}/{m} (model {c['model']})")
@@ -140,7 +147,9 @@ async def main():
         print(f'FIRST SEEN ON DAY 3: {c3} arrows there, {c0} back on Today after {sec} s')
         if c0 < c3 or c3 < 6: wrong.append(f'back on Today {c0} arrows, {c3} on day 3')
         await b.close()
-    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print(f'{len(late)} were waiting for NOAA and came right by themselves', *late, sep='\n    '); print('page errors:', errs or 'none')
-    sys.exit(1 if wrong or errs or lost or len(every) < 40 or n < 1500 else 0)
+    print(f'COMPARED {n} readings with NOAA: {len(wrong)} differ or are missing. {skipped} have no published basis. {len(unchecked)} NOT CHECKED, because NOAA did not answer.'); print('\n'.join('  DIFFERS ' + x for x in wrong[:60])); print('\n'.join('  NOT CHECKED ' + x for x in unchecked[:80])); summary('Arrows on every date beside NOAA', unchecked)
+    if n < 1500: print(f'TOO LITTLE CHECKED: only {n} readings could be compared, so this run says nothing about the app')
+    print(f'{len(late)} were waiting for NOAA and came right by themselves', *late, sep='\n    '); print('page errors:', errs or 'none')
+    sys.exit(1 if wrong or errs or len(every) < 40 or n < 1500 else 0)
 
 if __name__ == '__main__': asyncio.run(main())
