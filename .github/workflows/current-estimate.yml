@@ -8,30 +8,10 @@ jobs:
   look:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {ref: 23fb3c1fc3c1840622c966d29da16d7a5d220ed1, hook: list_hook, run: 'for i in 1 2 3; do python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 76/500; done'}
-          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'for i in 1 2 3; do python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 76/500; done'}
     steps:
       - uses: actions/checkout@v4
-        with: {path: look}
-      - uses: actions/checkout@v4
-        with: {path: app, ref: '${{ matrix.ref }}'}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - run: |
-          python -m pip install 'playwright>=1.55,<2'
-          python -m playwright install --with-deps chromium
-      - run: curl --fail --location --retry 3 --max-time 120 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles' -o "$RUNNER_TEMP/chart.pmtiles"
-      - working-directory: app
-        run: |
-          export MWT_CHART_FILE=$RUNNER_TEMP/chart.pmtiles PYTHONPATH=$PWD/tests:$PWD/../look/tests
-          git log -1 --format=%h
-          NEAR='${{ matrix.near }}' bash ../look/tests/${{ matrix.hook || 'review_hook' }}.sh
-          # these jobs only look and measure, they check nothing in the app: whatever they find is written in the run's summary, and the run ends as passed
-          set +e; { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/found.txt"
-          { echo '### ${{ matrix.ref }}'; echo '```'; grep -v '^[PSEDGZ]|' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # this job only looks and measures, it checks nothing in the app: whatever it finds is written in the run's summary, and the run ends as passed
+          set +e; python3 -u tests/temp_fetch.py 2>&1 | tee "$RUNNER_TEMP/found.txt"
+          { echo '```'; grep -v '^DATA' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
