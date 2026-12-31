@@ -12,13 +12,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 0/4'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 1/4'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 2/4'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py chart 3/4'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_look.py standard 0/3'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/edge_pic.py'}
-          - {ref: 154c56b12474e72c2db504b313d9f1e35f15e4a7, run: 'python -u ../look/tests/overnight_events.py'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 0/2 pic'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 1/2 pic'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 0/2 pic'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 1/2 pic'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-31 23:55" 0 0/2'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-31 23:55" 0 1/2'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-01 00:05" 0 0/2'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-01 00:05" 0 1/2'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 2 0/2'}
+          - {ref: f86eb0a73bf78f785d9c8ba6fdf5a9550dd5f13d, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 2 1/2'}
+          - {ref: 1a06ab7ac1b7c3b7e5ff67c7ee3af01fda381f50, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2026-12-30 16:40" 0 0/2 pic'}
+          - {ref: 1a06ab7ac1b7c3b7e5ff67c7ee3af01fda381f50, hook: list_hook, run: 'python -u ../look/tests/list_live.py "2027-01-02 17:40" 0 0/2 pic'}
     steps:
       - uses: actions/checkout@v4
         with: {path: look}
