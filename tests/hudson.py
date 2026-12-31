@@ -1,6 +1,8 @@
 """The Hudson from the Yonkers line to Newburgh and Beacon, on the real map with live NOAA data, at phone width.
   arrows: every current station there has an arrow, and its speed and direction are NOAA's, on seven dates. The tide stations too.
   depths: at points along the river, the depth area the Nautical Chart paints is the one NOAA's own chart server gives there.
+    Run by hand, not with every change: the server can show an older edition than NOAA's own download, which the chart file is made from. On Dec 31, 2026
+    it did at the Tappan Zee (US5NYCIH and US5NYCII): sources up to 2021, against the download's edition 6 of September 2026.
 With "sound" as the last word it looks at western Long Island Sound instead, from Mamaroneck to Stamford and Oyster Bay.
 Usage: MWT_CHART_FILE=chart.pmtiles python3 tests/hudson.py arrows|depths|names [part] [sound]   (needs network)"""
 import asyncio, json, random, sys, time, urllib.parse, urllib.request
