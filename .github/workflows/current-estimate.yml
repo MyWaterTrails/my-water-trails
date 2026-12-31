@@ -11,10 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: efbad1c7050178383148c1fb775cd9b135f9bff2, path: built }
+        with: { ref: 2cf6e7c0886d9de57369c2a5666bafa06e8117b7, path: built }
+      - uses: actions/checkout@v4
+        with: { ref: b405afec3b07e6ac3c961c01e7689987c8f02cca, path: base }
       - run: python3 -m pip install -q 'playwright>=1.55,<2' && python3 -m playwright install --with-deps chromium > /dev/null
       - run: |
           # this job only looks and measures, it checks nothing in the app: whatever it finds is written in the run's summary, and the run ends as passed
-          set +e; python3 -u tests/temp_probe.py 2>&1 | tee "$RUNNER_TEMP/found.txt"
+          set +e; python3 -u tests/temp_live.py built base 2>&1 | tee "$RUNNER_TEMP/found.txt"
           { echo '```'; grep -v '^DATA' "$RUNNER_TEMP/found.txt" | tail -60 | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
