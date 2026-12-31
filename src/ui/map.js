@@ -713,8 +713,8 @@ let maskCtx = null;
 function waterMask(W, H, only = null) {
   return areaMask(W, H, (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' && l.type === 'fill').map((l) => l.id), only);
 }
-/** The areas that some layers fill in view, as one picture: whether a point is inside them. */
-function areaMask(W, H, ids, only = null) {
+/** The areas that some layers fill in view, as one picture: whether a point is inside them, or with a cut of 0 whether they touch its pixel at all. */
+function areaMask(W, H, ids, only = null, cut = 127) {
   if (map.getPitch() > 0.01 || !W || !H || !ids.length) return null;
   try {
     const fs = map.queryRenderedFeatures({ layers: ids });
@@ -728,7 +728,7 @@ function areaMask(W, H, ids, only = null) {
       for (const ring of poly) { ring.forEach(([lng, lat], i) => { const a = (mx(lng) - X0) / dx, b = (my(lat) - Y0) / dy, x = o.x + a * (e.x - o.x) + b * (n.x - o.x), y = o.y + a * (e.y - o.y) + b * (n.y - o.y); i ? maskCtx.lineTo(x, y) : maskCtx.moveTo(x, y); }); maskCtx.closePath(); }
       maskCtx.fill('evenodd');
     }
-    const px = maskCtx.getImageData(0, 0, W, H).data; return (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] > 127;
+    const px = maskCtx.getImageData(0, 0, W, H).data; return (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] > cut;
   } catch (e) { return null; }
 }
 /** One pass of water tests: true where the map shows water with nothing on top, false on land, null off screen. */
@@ -738,7 +738,7 @@ function waterProbe() {
   const wIds = waterIds(), lIds = landIds(), ids = [...wIds, ...lIds], W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, memo = new Map(), wet = new Set(wIds);
   if (!wIds.length) return () => true;
   // on the chart, when that is the map that shows, an arrow keeps to the water that the chart draws as well
-  const chart = chartLayers(), wetSet = chart && new Set(chart.wet), street = waterMask(W, H), cw = street && chart && areaMask(W, H, chart.wet), cd = cw && areaMask(W, H, chart.dry);
+  const chart = chartLayers(), street = waterMask(W, H), cw = street && chart && areaMask(W, H, chart.wet), cd = cw && areaMask(W, H, chart.dry, null, 0);
   const mask = cw ? (x, y) => street(x, y) && cw(x, y) && !(cd && cd(x, y)) : street, land = (x, y, m) => lIds.length > 0 && map.queryRenderedFeatures(m ? [[x - m, y - m], [x + m, y + m]] : [x, y], { layers: lIds }).length > 0;
   const probe = (x, y) => {
     if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return null;
@@ -748,7 +748,7 @@ function waterProbe() {
   };
   // for the middle of an arrow: nothing drawn over the water within 1.5 px either, such as a narrow pier or bridge
   probe.map = S.base !== 'chart' ? 'street' : chart ? 'chart' : 'street only';
-  const charted = (x, y) => { if (!chart || cw) return true; const fs = map.queryRenderedFeatures([x, y], { layers: [...chart.wet, ...chart.dry] }); return fs.some((f) => wetSet.has(f.layer.id)) && !fs.some((f) => !wetSet.has(f.layer.id)); };
+  const charted = (x, y) => !chart || (map.queryRenderedFeatures([x, y], { layers: chart.wet }).length > 0 && !(chart.dry.length && map.queryRenderedFeatures([[x - 1.5, y - 1.5], [x + 1.5, y + 1.5]], { layers: chart.dry }).length));
   probe.sure = (x, y) => { try { const g = map.unproject([x, y]); if (onIslet({ lat: g.lat, lon: g.lng }) || !charted(x, y)) return false; return !mask || (mask(x, y) && !land(x, y, 1.5)); } catch (e) { return true; } };
   // a first look in the picture alone: whether these points can be open water at all. It costs nothing, and in a narrow channel it settles most of them
   probe.might = (pts, x, y) => !mask || pts.every(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 2 || b < 2 || a > W - 2 || b > H - 2 || mask(a, b); });
