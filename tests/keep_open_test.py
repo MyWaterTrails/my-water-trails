@@ -9,13 +9,13 @@ LOOK = """()=>{const q=s=>document.querySelector(s),p=innerWidth>=900?q('#sheet'
 async def run(b, w, h, bad):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await F.install(pg)
     def ok(name, good, d=''): print('PASS' if good else 'FAIL', f'{w}px', name, '' if good else f'[{d}]', flush=True); bad.extend([] if good else [name])
-    await pg.goto(F.BASE + '#explore'); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst&&window.__mwt.S.water", timeout=40000); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(4000)
+    await pg.goto(F.BASE + '#explore'); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst&&window.__mwt.S.wst", timeout=40000); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(4000)
     look = lambda: pg.evaluate(LOOK); mark = "document.querySelector('#g-tidal').dataset.old='1'"
     async def arrives(f):
         """A new water temperature comes in: the sheet is drawn again, as with any new reading."""
-        await pg.evaluate(mark); await pg.evaluate("window.__mwt.S.water=false;window.__mwt.set({})"); await pg.wait_for_timeout(250); 
+        await pg.evaluate(mark); await pg.evaluate("window.__mwt.S.wtemp['8518750']=false;window.__mwt.set({})"); await pg.wait_for_timeout(250); 
         for _ in range(4):  # the made-up sensor's own answer may come in after ours; the reading we look for is ours
-            await pg.evaluate("f=>{window.__mwt.S.water={f,t:Date.now(),id:'8518750',name:'The Battery'};window.__mwt.set({})}", f); await pg.wait_for_timeout(350)
+            await pg.evaluate("f=>{window.__mwt.S.wtemp['8518750']={f,t:Date.now()};window.__mwt.set({})}", f); await pg.wait_for_timeout(350)
             if f'{f}°F' in (await look())['wt']: break
         return await pg.evaluate("!document.querySelector('#g-tidal').dataset.old")  # it was really drawn again
     await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('#srcacc').open=true"); await pg.evaluate("document.querySelector('#srcacc').scrollIntoView({block:'start'})"); await pg.wait_for_timeout(300)

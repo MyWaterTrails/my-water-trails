@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cellFor, cellNear, nearestByWater, overWater } from '../src/water.js';
-import { inArea, tideHilo, tideSeries, waterTemp } from '../src/data/noaa.js';
+import { inArea, tideHilo, tideSeries, waterStations, waterTemp } from '../src/data/noaa.js';
 import { ft1, nm } from '../src/util.js';
 import { registerHooks } from 'node:module';
 registerHooks({ load(url, ctx, next) { if (!url.endsWith('.json')) return next(url, ctx); return { format: 'module', shortCircuit: true, source: `export default ${next(url, { ...ctx, format: 'json', importAttributes: { type: 'json' } }).source}` }; } });
@@ -61,8 +61,27 @@ await ok('the ocean\'s waves in NWS\'s own cell are not shown at Bay Breeze Park
 await ok('an empty value from NOAA is missing, never zero', async () => {
   const t = new Date(Date.now() - 6e5).toISOString().slice(0, 16).replace('T', ' '); let v = '';
   globalThis.fetch = async (u) => new Response(JSON.stringify(/water_temperature/.test(u) ? { metadata: { name: 'X' }, data: [{ t, v }] } : { predictions: [{ t, v, type: 'H' }, { t: t.replace(/..$/, '59'), v: '0.000', type: 'L' }] }), { headers: { 'content-type': 'application/json' } });
-  assert.equal(await waterTemp(['1']), null); assert.deepEqual((await tideHilo('1')).map((x) => x.v), [0]); assert.deepEqual((await tideSeries('1', Date.now())).map((x) => x.v), [0], 'a real zero stays');
-  v = '44.1'; assert.equal((await waterTemp(['1'])).f, 44.1);
+  assert.equal(await waterTemp('1'), null); assert.deepEqual((await tideHilo('1')).map((x) => x.v), [0]); assert.deepEqual((await tideSeries('1', Date.now())).map((x) => x.v), [0], 'a real zero stays');
+  v = '44.1'; assert.equal((await waterTemp('1')).f, 44.1);
+});
+const BAY_PLACES = PLACES.filter((x) => /^Jamaica Bay/.test(x.waterway)); assert.ok(BAY_PLACES.length >= 15);
+const SENSORS = json('fixtures/water-temp-stations.json').map((x) => ({ ...x, lon: x.lng })).filter(inArea), STORE = readFileSync(new URL('../src/store.js', import.meta.url), 'utf8'), NEAR = +/const WATER_NM = (\d+)/.exec(STORE)[1];
+const sensor = (p) => nearestByWater(SENSORS, p, NEAR)?.s.name ?? null;
+await ok('water temperature: the nearest sensor within 6 nautical miles over the water, one rule for every place, or none', () => {
+  assert.equal(NEAR, 6); const n = {}; for (const p of PLACES) { const s = sensor(p); n[s] = (n[s] || 0) + 1; }
+  assert.deepEqual(n, { 'The Battery': 28, 'Kings Point': 10, null: 42 });
+  for (const p of BAY_PLACES) assert.equal(sensor(p), null, p.name);
+  for (const [lat, lon, want] of [[41.05, -71.96, 'Montauk'], [41.035, -71.917, null], [41.071, -71.834, null], [40.47, -74.03, 'Sandy Hook'], [40.63, -73.88, null], [40.57, -73.82, null], [40.82, -72.48, null], [40.6535, -73.969, null]]) assert.equal(sensor(at(lat, lon)), want, lat + ', ' + lon);
+  assert.doesNotMatch(STORE, /MONTAUK/, 'no sensor or place is written into the rule');
+});
+await ok('a late water temperature is not shown, a silent sensor has none, and a failed answer is not taken for either', async () => {
+  let age = 0, body; const old = globalThis.fetch, t = () => new Date(Date.now() - age * 36e5).toISOString().slice(0, 16).replace('T', ' ');
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ data: [{ t: t(), v: '32.0' }] })); age = 5.8; assert.equal((await waterTemp('1')).f, 32); age = 6.2; assert.equal(await waterTemp('1'), null);
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: 'No data was found. This product may not be offered at this station at the requested time.' } })); assert.equal(await waterTemp('1'), null);
+    globalThis.fetch = async () => new Response('busy', { status: 503 }); await assert.rejects(waterTemp('1')); await assert.rejects(waterStations());
+    globalThis.fetch = async () => new Response(JSON.stringify({ stations: [] })); await assert.rejects(waterStations(), undefined, 'an empty list is no answer');
+  } finally { globalThis.fetch = old; }
 });
 await ok('a tide a hair under the datum reads 0.0, not -0.0', () => { assert.equal(ft1(-0.02), '0.0'); assert.equal(ft1(-0.06), '-0.1'); assert.equal(ft1(4.04), '4.0'); });
 await ok('asking again costs nothing, and the first time a few hundredths of a second', () => { const t = performance.now(); for (const p of PLACES) nearestByWater(TIDE, p, LIMIT); assert.ok((performance.now() - t) / PLACES.length < 60); const u = performance.now(); for (let i = 0; i < 50; i++) nearestByWater(TIDE, PLACES[79], LIMIT); assert.ok((performance.now() - u) / 50 < 5); });
