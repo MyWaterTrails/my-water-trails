@@ -10,7 +10,7 @@ const NOTES = {
   off: ['Location is off', 'Allow location for this site in settings.', 'targetOff', ['how', 'enter']], // his own words, Dec 31
   rough: ['Location is approximate', 'Turn on Precise Location in settings.', 'target', ['how', 'enter']],
   lost: ['Location not found', 'Refresh or enter a place.', 'targetOff', ['locate', 'enter']],
-  far: ['You’re outside our area', 'We cover New York City waters for now.', 'target', ['enter']],
+  far: ['You’re outside our area', 'We cover New York waters for now.', 'target', ['enter']],
 };
 const ACTS = { how: 'How to turn it on', locate: 'Refresh', enter: 'Enter a place' };
 /** without: buttons that are already on the screen the message is on. */

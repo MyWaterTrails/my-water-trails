@@ -23,7 +23,7 @@ ok('the messages, word for word', () => {
   assert.equal(text(noteHTML('off')), 'Location is off|Allow location for this site in settings.|How to turn it on|Enter a place'); // the owner's own words
   assert.equal(text(noteHTML('rough')), 'Location is approximate|Turn on Precise Location in settings.|How to turn it on|Enter a place');
   assert.equal(text(noteHTML('lost')), 'Location not found|Refresh or enter a place.|Refresh|Enter a place');
-  assert.equal(text(noteHTML('far')), 'You’re outside our area|We cover New York City waters for now.|Enter a place');
+  assert.equal(text(noteHTML('far')), 'You’re outside our area|We cover New York waters for now.|Enter a place');
   assert.equal(text(noteHTML('off', ['enter'])), 'Location is off|Allow location for this site in settings.|How to turn it on');
 });
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
