@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 registerHooks({ load(url, ctx, next) { if (!url.endsWith('.json')) return next(url, ctx); return { format: 'module', shortCircuit: true, source: `export default ${next(url, { ...ctx, format: 'json', importAttributes: { type: 'json' } }).source}` }; } });
 const box = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
 Object.assign(globalThis, { localStorage: box(), sessionStorage: box() });
-const { windSplit, windHour, windWords, windLines } = await import('../src/wind.js');
+const { windSplit, windHour, windWords, windLines, topGust } = await import('../src/wind.js');
 const { stationWind } = await import('../src/data/nws.js');
 const { isDay, sunTimes } = await import('../src/data/sun.js');
 const { localMidnight, timeLabel, HOUR } = await import('../src/util.js');
@@ -35,6 +35,7 @@ const words = (sp, g, h) => { const x = windHour(sp, g, D0 + h * HOUR); return w
 { const w = windWords({ v: 0.2, gu: 0.4, dir: 90, measured: true }, 'kt'); check('a reading that rounds to 0 is calm too, with no gust of 0', w.sub === 'Calm · Measured' && w.dir === null, w); }
 { const g = grid(), sp = windSplit(g, hrs, null, D0, NOW); check('no station: every hour is the forecast', sp.obs.length === 0 && hrs.every((_, h) => words(sp, g, h).sub === 'Gusts 14 kt · Forecast'), sp); }
 
+check('the day\'s gusts are given only above its strongest wind', topGust([3, 12.4], 8) === 12 && topGust([3, 5], 7) === null && topGust([7.4], 7) === null && topGust([], 7) === null, [topGust([3, 5], 7), topGust([], 7)]);
 { // the evening of Jan 1: 6 kt G7 at 6 PM, then a flat 3 kt with gusts of 3 that rise to 5. The smoothed wind crossed above the gusts
   const g = { wind: map(() => 3 * K, 18), gust: map((h) => (h < 20 ? 3 : h < 22 ? 4 : 5) * K, 18), dir: map(() => 90, 18) };
   const sp = windSplit(g, hrs, Array.from({ length: 18 }, (_, h) => row(h, 4 + 3 * Math.sin(h), 7 + 3 * Math.sin(h), 180)), D0, NOW);

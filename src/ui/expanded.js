@@ -2,7 +2,7 @@
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Waves, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { windSplit, windHour, windWords, windLines } from '../wind.js';
+import { windSplit, windHour, windWords, windLines, topGust } from '../wind.js';
 import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, windFor, airTempFor, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
@@ -250,8 +250,8 @@ function weatherHTML(p, w) {
     const { cut: ff, obs: ob } = windDay(g, hrs, dayStart());
     const ws = [...ob.map((o) => windV(o.w)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.wind, t)))].filter((v) => v != null);
     const gs = [...ob.map((o) => windV(o.gu)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.gust, t)))].filter((v) => v != null);
-    const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws));
-    const key = ws.length ? keyHTML(lo === hi ? lo : `${lo}–${hi}`, windU(), gs.length ? `Gusts up to ${Math.round(Math.max(...gs))} ${windU()}` : 'Gusts not available') : keyHTML('—', '', 'No wind forecast for this day');
+    const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws)), top = topGust(gs, hi);
+    const key = ws.length ? keyHTML(lo === hi ? lo : `${lo}–${hi}`, windU(), top != null ? `Gusts up to ${top} ${windU()}` : gs.length ? '' : 'Gusts not available') : keyHTML('—', '', 'No wind forecast for this day');
     panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows: where the wind blows</span></div><p class="wline" hidden></p>`;
   } else if (S.atmoTab === 'weather') {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;

@@ -29,6 +29,10 @@ function forecastHour(g, t) {
 /** The wind of the hour that t is in, or null where there is none. */
 export function windHour(sp, g, t) { const h = Math.floor(t / HOUR) * HOUR; return h < sp.cut ? sp.obs.find((o) => o.t === h) || null : forecastHour(g, h); }
 
+/** The day's strongest gust for the header, or null where it is not above the day's strongest wind: with no gust reported in the windy hours,
+ *  "Gusts up to 5" under a wind of 3 to 7 would read as if the wind had no gusts over 5. */
+export const topGust = (gs, hi) => { const top = Math.round(Math.max(...gs)); return top > hi ? top : null; };
+
 /** The words for one hour. x: {v, gu, dir, measured}, in the unit on screen. big and sub: the header while the chart is touched; say: for a screen reader. */
 export function windWords(x, unit) {
   const v = Math.round(x.v), calm = v === 0, gust = x.gu != null && Math.round(x.gu) > v ? Math.round(x.gu) : null, dir = calm ? null : x.dir;
