@@ -721,7 +721,7 @@ export function glossaryHTML(sources = '') {
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
     ['Max Flood, Max Ebb', 'The strongest predicted flow of each flood and each ebb. Today the Current line shows the next of each still to come, from tomorrow when today has none left; other days show the day\'s strongest.'],
     ['Spring tide', 'The larger tides and stronger currents around each full and new moon. Not about the season.'],
-    ['Civil dusk', 'About half an hour after sunset, when the sun is 6 degrees below the horizon. After this, you normally need a light to see by. Boat light rules start at sunset, not at dusk.'],
+    ['Civil dusk', 'Sun 6° below the horizon. Boat lights required by USCG from sunset.'],
     ['Moon %', 'How much of the moon is lit. Waxing grows toward full; waning shrinks toward new.'],
     ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
     ['Predicted', 'Calculated by NOAA from the tide cycle at a station. Wind and river flow can change the day itself.'],
