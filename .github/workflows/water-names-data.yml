@@ -8,17 +8,25 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: c81802a498b9b6a1efc07d96fad52f60b64a520d, path: before }
+      - uses: actions/checkout@v4
+        with: { ref: change/water-names, path: after }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       # it only looks: it ends as passed and says what it found, or that it could not finish
       - name: Look
         shell: bash
         run: |
           set +e
-          { sudo apt-get update -q && sudo apt-get install -y -q gdal-bin; } > /dev/null 2>&1
-          python3 -u tools/water_names.py 2>&1 | tee /tmp/found.txt; ok=${PIPESTATUS[0]}
-          { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; tail -40 /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
+          { python -m pip install 'playwright>=1.55,<2' && python -m playwright install --with-deps chromium; } > /dev/null 2>&1
+          mkdir -p out; cp after/tests/water_names_live.py before/tests/
+          (cd before && python -u tests/water_names_live.py ../tools/points.json ../out/before.json raw) > /tmp/b.txt 2>&1 &
+          (cd after && python -u tests/water_names_live.py ../tools/points.json ../out/after.json) > /tmp/a.txt 2>&1 &
+          wait; tail -5 /tmp/a.txt /tmp/b.txt | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
       - name: Keep what it found on this branch
         run: |
           git config user.name MyWaterTrails
