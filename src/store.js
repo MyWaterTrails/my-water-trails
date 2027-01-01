@@ -64,6 +64,7 @@ export const S = {
   near: {}, // marine alerts for the water in view while a place is picked: {list, at, missed, tried} by the question asked (see waterAsk)
   // Coast Guard notices: null loading, false failed with nothing saved, else {items, checked, bySource, missing} (data/uscg.js)
   cg: lsGet('mwt14-cg4', null),
+  measured: { wind: {}, temp: {} }, // by station, never by place: see windFor and airTempFor
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 if (isChosen(S.ref)) S.home = S.ref;
@@ -73,7 +74,7 @@ export function setRef(ref, keep = false) {
   const first = asking(); if (!keep) { S.home = isChosen(ref) ? ref : null; S.last = null; }
   // until now the bell's list was the one for all the app's waters: keep it for the water in view, so its count does not blink
   if (bellPlace() === HARBOR && Array.isArray(S.alerts)) S.near.app = { list: S.alerts, at: S.alertsAt, missed: S.alertsMissed, tried: alertsTried };
-  set({ ref, focus: null, view: null, unseen: false, place: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts(); loadWindObs();
+  set({ ref, focus: null, view: null, unseen: false, place: null, ...(first && S.sheet !== 'map' ? { sheet: innerWidth < 900 ? 'partial' : 'expanded' } : {}) }); loadAlerts();
 }
 
 const subs = new Set();
@@ -532,7 +533,7 @@ export async function loadOnce() {
   const tasks = [
     loadHarborModel(),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
-    loadWindObs(),
+    loadMeasured(loc(), true),
     loadAlerts(),
     loadCoastGuard(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
@@ -561,31 +562,67 @@ export async function loadRainNow(p = loc()) {
   emit();
 }
 export const rainNowFor = (p) => (p && S.rainNow[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)]) || null;
-// ---------- observed wind (decisions, Dec 19) ----------
-// Past hours of today show measured wind. First choice: the nearest NOAA station on the water that is reporting
-// (wind and gust every 6 minutes). If none within 15 nmi is reporting: NWS LaGuardia, then JFK. Testing: ?obs=airport
-// skips the NOAA stations, to show the fallback.
-const WIND_NOAA = [{ id: '8518750', name: 'The Battery', lat: 40.7006, lon: -74.0142 }, { id: '8530973', name: 'Robbins Reef', lat: 40.6584, lon: -74.0647 },
-  { id: '8531680', name: 'Sandy Hook', lat: 40.4669, lon: -74.0094 }, { id: '8516945', name: 'Kings Point', lat: 40.8103, lon: -73.7649 }];
-const WIND_NWS = [{ id: 'KLGA', name: 'LaGuardia Airport', lat: 40.7792, lon: -73.88 }, { id: 'KJFK', name: 'JFK Airport', lat: 40.6386, lon: -73.7622 }];
-let windRequest = 0, windTried = 0;
-/** What was measured stays on screen for the same launch when a later check finds no station reporting; the chart already
- *  drops a latest reading that is too old. A slower answer for a launch left behind is dropped. */
-export async function loadWindObs(p = S.ref) {
-  windTried = Date.now();
-  const request = ++windRequest;
-  const force = new URLSearchParams(location.search).get('obs') === 'airport', near = (a, b) => nm(p, a) - nm(p, b);
-  const water = force ? [] : WIND_NOAA.filter((st) => nm(p, st) <= 15).sort(near);
-  let r = null, tried = force ? [] : [];
-  try { if (water.length) { const w = await noaa.windToday(water.map((x) => x.id)); tried = (w && w.tried) || []; if (w && w.rows) { const st = water.find((x) => x.id === w.id); r = { ...w, name: st.name, station: st }; } } } catch (e) { /* fall through */ }
-  if (!r) for (const st of [...WIND_NWS].sort(near)) { try { const w = await nws.stationWind(st.id, dayStart(0) - HOUR); if (w) { r = { ...w, name: st.name, station: st }; break; } } catch (e) { /* next */ } }
-  if (request !== windRequest) return;
-  if (r || !S.windObs || S.windObs.for !== refKey(p)) S.windObs = r ? { ...r, for: refKey(p), dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
-  emit();
-  // measured temperature for today's early hours, nearest NWS station (LaGuardia or JFK)
-  for (const st of [...WIND_NWS].sort(near)) { try { const tt = await nws.stationTemps(st.id, dayStart(0)); if (request !== windRequest) return; if (tt) { S.tempObs = { ...tt, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ } }
-  emit();
+// ---------- measured wind and air temperature (decisions, Dec 19; the nearest source, owner, Jan 1) ----------
+// Past hours of today show measured wind, and the day's high and low use measured temperature for the hours the forecast no longer has. Both come from
+// the nearest station that is reporting, on the water (NOAA) or on land (an airport, NWS), within 15 nautical miles of the water in view. Farther
+// away there is only the forecast. The lists are every NOAA and NWS station with wind or temperature around the water the app covers, checked Jan 1,
+// 2027. Central Park gives temperature only: its wind is measured among trees.
+// Testing: ?obs=airport skips the NOAA stations, to show the fallback.
+const stations = (list, water) => list.map(([id, name, lat, lon]) => ({ id, name, lat, lon, water }));
+const WIND_NOAA = stations([
+  ['8465705', 'New Haven Harbor', 41.2833, -72.9083], ['8467150', 'Bridgeport Harbor', 41.1758, -73.184], ['8461490', 'New London', 41.3717, -72.0956],
+  ['8510560', 'Montauk', 41.0483, -71.9594], ['8516945', 'Kings Point', 40.8103, -73.7649], ['8518750', 'The Battery', 40.7006, -74.0142],
+  ['8519532', 'Mariners Harbor', 40.6383, -74.16], ['8530973', 'Robbins Reef', 40.6584, -74.0647], ['8531680', 'Sandy Hook', 40.4669, -74.0094]], true);
+const AIRPORTS = stations([
+  ['KPOU', 'Dutchess County Airport', 41.6267, -73.8842], ['KMGJ', 'Orange County Airport', 41.5092, -74.265], ['KSWF', 'Stewart Airport', 41.5, -74.1],
+  ['KOXC', 'Waterbury-Oxford Airport', 41.4833, -73.1333], ['KDXR', 'Danbury Airport', 41.3717, -73.4844], ['KWST', 'Westerly Airport', 41.3497, -71.7989],
+  ['KGON', 'Groton-New London Airport', 41.3275, -72.0494], ['KHVN', 'Tweed New Haven Airport', 41.2639, -72.8872], ['KBID', 'Block Island Airport', 41.1695, -71.5787],
+  ['KBDR', 'Bridgeport Airport', 41.1642, -73.1266], ['KMTP', 'Montauk Airport', 41.0731, -71.9233], ['KHPN', 'Westchester County Airport', 41.0624, -73.7046],
+  ['KJPX', 'East Hampton Airport', 40.9594, -72.2517], ['KCDW', 'Essex County Airport', 40.8764, -74.2831], ['KTEB', 'Teterboro Airport', 40.8589, -74.0567],
+  ['KFOK', 'Gabreski Airport', 40.8505, -72.6193], ['KHWV', 'Brookhaven Airport', 40.8217, -72.8689], ['KMMU', 'Morristown Airport', 40.8, -74.4167],
+  ['KISP', 'MacArthur Airport', 40.7939, -73.1017], ['KLGA', 'LaGuardia Airport', 40.7792, -73.88], ['KFRG', 'Republic Airport', 40.7344, -73.4164],
+  ['KEWR', 'Newark Airport', 40.6825, -74.1694], ['KJFK', 'JFK Airport', 40.6392, -73.7639], ['KBLM', 'Monmouth Executive Airport', 40.1833, -74.1333]], false);
+const AIR = [...AIRPORTS, ...stations([['KNYC', 'Central Park', 40.7833, -73.9667]], false)];
+const MEASURED_NM = 15, QUIET = 2 * HOUR, skipWater = () => new URLSearchParams(location.search).get('obs') === 'airport';
+const within = (list, p) => list.map((st) => ({ st, d: nm(p, st) })).filter((o) => o.d <= MEASURED_NM).sort((a, b) => a.d - b.d);
+const windStations = (p) => within(skipWater() ? AIRPORTS : [...WIND_NOAA, ...AIRPORTS], p);
+const calm = (o) => (o.kt > 0 ? o : { ...o, dir: null }); // an airport reports calm as 0 knots from 0 degrees: that is no direction, not north
+const askStation = {
+  // a station silent for over 2 hours is not reporting, so the next nearest is asked
+  wind: async (st) => { const w = st.water ? await noaa.windToday([st.id]) : await nws.stationWind(st.id, dayStart(0) - HOUR); return w && w.rows && Date.now() - w.latest.t < QUIET ? { ...w, latest: calm(w.latest), rows: w.rows.map(calm) } : null; },
+  temp: async (st) => { const a = await nws.stationTemps(st.id, dayStart(0) - QUIET); return a && Date.now() - a.rows[a.rows.length - 1].t < QUIET + HOUR ? a : null; },
+};
+const askedNow = new Map();
+/** Asks a station, at most every 6 minutes. Its answer is kept under the station, so one that comes late can't land on a place you have moved
+ *  on to. A station that stops answering keeps what it measured; `ok` says whether its last answer came. again: also ask one that just failed. */
+function ask(kind, st, again) {
+  const k = kind + st.id, all = S.measured[kind], was = all[st.id];
+  if (askedNow.has(k)) return askedNow.get(k);
+  if (was && Date.now() - was.tried < WIND_EVERY && (was.ok || !again)) return null;
+  const job = askStation[kind](st).catch(() => null).then((r) => { all[st.id] = { tried: Date.now(), ok: !!r, rec: r || (was && was.rec) || null }; askedNow.delete(k); emit(); });
+  askedNow.set(k, job); return job;
 }
+/** What is measured near a place: its stations, nearest first, until one answers. */
+export async function loadMeasured(p = loc(), again = false) {
+  if (asking()) return; // no place, so nothing to measure near
+  const upTo = async (kind, list) => { for (const { st } of list) { await ask(kind, st, again); if (S.measured[kind][st.id]?.ok) return; } };
+  await Promise.all([upTo('wind', windStations(p)), upTo('temp', within(AIR, p))]);
+}
+/** The measurement that stands for a place: the nearest station that answers. Undefined while the nearest has not answered yet, so a farther one is not
+ *  shown first; false when none of them answers; 'none' when no station is near enough. */
+function measuredFor(kind, list) {
+  if (!list.length) return 'none';
+  const silent = []; let kept = null;
+  for (const { st, d } of list) {
+    const m = S.measured[kind][st.id]; if (!m) return kept || undefined;
+    const r = m.rec && { ...m.rec, name: st.name, water: st.water, dist: d, notReporting: [...silent] };
+    if (m.ok) return r;
+    silent.push(st.name); kept ||= r;
+  }
+  return kept || false;
+}
+export const windFor = (p) => measuredFor('wind', windStations(p));
+export const airTempFor = (p) => measuredFor('temp', within(AIR, p));
 export function refreshAll() {
   // Keep in-flight forecast requests deduplicated across reconnects.
   notBefore.clear(); waterNext.clear();
@@ -618,7 +655,7 @@ export function refreshLive() {
   const now = Date.now();
   if (now - alertsTried >= ALERTS_EVERY) loadAlerts();
   if (counted() && S.near[nearKey] && now - S.near[nearKey].tried >= ALERTS_EVERY) loadNear();
-  if (now - windTried >= WIND_EVERY) loadWindObs();
+  loadMeasured(); // each station at most every 6 minutes
   if (now - cgTried >= CG_EVERY) loadCoastGuard();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepDate(); refreshIfStale(); refreshLive(); } });
@@ -639,8 +676,8 @@ const TIDE_NM = 4;
 export const nearestTide = (p) => nearestByWater(S.tst, p, TIDE_NM);
 /** Why a place has no tide station: 'far' the nearest on its water is beyond that; 'other' the ones near it are on other water; 'none' nothing near. */
 export const whyNoTide = (p) => (onWater(p) ? 'far' : (S.tst || []).some((s) => nm(p, s) <= TIDE_NM) ? 'other' : 'none');
-/** Whether New York's own measurements are about this water: The Battery's wind, the air temperature, and the wave buoy off the harbor. Within 55 nautical
- *  miles of The Battery is all the water the app covered before Montauk. Beyond it they are left out, never shown as if they were local. */
+/** Whether New York's harbor model and the wave buoy off the harbor are about this water. Within 55 nautical miles of The Battery is all the water the
+ *  app covered before Montauk. Beyond it they are left out, never shown as if they were local. Measured wind and air temperature: windFor, airTempFor. */
 export const nyWater = (p) => nm(p, BATTERY) <= 55;
 const BATTERY = { lat: 40.7006, lon: -74.0142 };
 /** Water temperature, measured: NOAA's nearest sensor within 6 nautical miles, measured over the water, for every place alike (owner, Dec 31).
