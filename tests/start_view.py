@@ -5,7 +5,8 @@ import asyncio, base64, json, pathlib, sys, time, urllib.request
 from playwright.async_api import async_playwright
 from live import APP, open_app
 
-HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.30], [-73.9450, 41.7300]
+HUDSON, PARK, LAKE, SEA, UPRIVER = [-74.0060, 40.7690], [-73.9665, 40.7812], [-73.9680, 40.6590], [-73.55, 40.35], [-73.9450, 41.7300]
+FAR_SEA = [-73.55, 40.25]  # south of our water picture, which ends at 40.30 N: no name is known there
 OUT = pathlib.Path('tests/out/arrows')
 bad = []
 def ok(name, good, seen=''):
@@ -90,10 +91,10 @@ async def main():
         ok('with Central Park in the middle, the sheet reads the nearest river, not the lake', s['name'] in ('Hudson River', 'East River', 'Harlem River & Spuyten Duyvil', 'Harlem River'), s['name'] + ' · ' + s['sub']); before = s
         await pg.evaluate(MOVE, [LAKE, 15.6, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(SHEET); print(s)
         ok('with no river or bay on screen, the sheet keeps the last water, name and readings together, and says it is not in view', (s['name'], s['sub'], s['at']) == (before['name'], 'Not in view · ' + before['sub'], before['at']), s['name'] + ' · ' + s['sub'])
-        for where, c in (('the sea off Long Island', SEA), ('the Hudson above the app\'s stations', UPRIVER)):
+        for where, c in (('the sea off Long Island', SEA), ('the sea south of our water picture', FAR_SEA), ('the Hudson above the app\'s stations', UPRIVER)):
             await pg.evaluate(MOVE, [c, 12, 400]); await pg.wait_for_timeout(9000); s = await pg.evaluate(SHEET); print(s)
             d = await pg.evaluate("()=>{const S=window.__mwt.S,p=S.view||S.ref;return Math.min(...S.cst.map(s=>Math.hypot((s.lon-p.lon)*45.5,(s.lat-p.lat)*60)))}")
-            ok(f'{where}: it has the right name', s['name'] == ('Hudson River' if c is UPRIVER else 'Open water'), s['name'])
+            ok(f'{where}: it has the right name', s['name'] == ('Hudson River' if c is UPRIVER else 'Open water' if c is FAR_SEA else 'Atlantic Ocean'), s['name'])
             ok(f'{where}: the sheet moves there', s['kind'] == 'view' and abs(s['at'][0] - c[1]) < .05, s['name'] + ' · ' + s['sub'])
             ok(f'{where}: no current is borrowed from a far station', d <= 1.5 or not any(ch.isdigit() for ch in s['current']), f"nearest station {d:.1f} nmi, Current reads: {s['current']}")
         seen = await pg.evaluate('window.__seen'); mix = [q for q in seen if (q['name'], q['sub']) == (q['want'], q['wantSub']) and not q['wx'] and any(ch.isdigit() for ch in q['wind'])]; wrong = [q for q in seen if q['name'] != q['want']]

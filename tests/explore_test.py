@@ -1065,7 +1065,7 @@ async def closed_cards(p):
 async def refresh_button(p):
     """Refresh on the notices screen (owner, Dec 29: "There is no user feedback that something has happened when I tapped the refresh"): a spinner in
     the button at once, then words for what it brought. How old the list is is said as a plain fact, and an old list never says "no new notices"."""
-    f = json.loads((pathlib.Path(__file__).parent / 'fixtures' / 'coast-guard-notices.json').read_text()); net = {'min': 200, 'down': False, 'drop': 1, 'nws': False}; H = {'Access-Control-Allow-Origin': '*'}
+    f = F.coast_guard(); net = {'min': 200, 'down': False, 'drop': 1, 'nws': False}; H = {'Access-Control-Allow-Origin': '*'}
     async def notices(route):
         if net['down']: return await route.abort()
         gone = [n for n in f['notices'] if n['source'] != 'NWS'][:net['drop']]
