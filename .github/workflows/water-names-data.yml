@@ -1,0 +1,26 @@
+name: Water names on NOAA's charts (test branch, no app change)
+on:
+  push:
+    branches: ['change/water-names-data']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # it only looks: it ends as passed and says what it found, or that it could not finish
+      - name: Look
+        shell: bash
+        run: |
+          set +e
+          { sudo apt-get update -q && sudo apt-get install -y -q gdal-bin; } > /dev/null 2>&1
+          python3 -u tools/water_names.py 2>&1 | tee /tmp/found.txt; ok=${PIPESTATUS[0]}
+          { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; tail -40 /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: water-names
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
