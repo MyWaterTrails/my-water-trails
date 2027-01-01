@@ -12,7 +12,7 @@
 // H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
-import { cellFor, cellNear, nameAt, onWater } from '../water.js';
+import { cellFor, cellNear, nameOfCell, onWater } from '../water.js';
 
 /** A wave forecast speaks for a place when its cell is about the place's own water, within 3 nautical miles over the water (cellFor in ../water.js). One
  *  rule for every cell, the place's own included: NWS's are 1.37 nautical miles across and the wave model's 5 by 3.8. Before Dec 30 Astoria, Flushing Bay and Newtown Creek had the waves off Coney Island and Rockaway, 9 to 12 miles away across land,
@@ -45,7 +45,7 @@ export async function waveGrid(loc) {
     const got = (await Promise.all(cells.map((c) => grid(c).catch((e) => { lost = e; return null; })))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
-      const name = nameAt(g) || 'Open water'; // the water its waves are for
+      const name = nameOfCell(g, NWS_CELL) || 'Open water'; // the water its waves are for
       return { g, at: { name, lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
     }
   }

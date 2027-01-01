@@ -108,15 +108,22 @@ function zoneOf(id) {
   return zones[id];
 }
 let called = null;
-/** The name of the water at p: of the nearest water cell, as NOAA's charts name the area it is in (data/waterNames.js). '' where NOAA has no name for it or
- *  anything near it on the same water; null off the water picture, on a lake or well inland. The one rule for the name of any water (Jan 1). */
-export function nameAt(p) {
-  const own = inside(p) ? shore(p).sort((a, b) => a.d - b.d) : []; if (!own.length) return null;
-  if (!called) {
+/** What each water cell is called, as its place in NAMES. */
+function calls() {
+  if (!called) { wet(0, 0);
     called = new Uint16Array(ny * nx); const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     NAME_ROWS.split('.').forEach((row, j) => { let at = j * nx; for (let i = 0; i < row.length;) { const k = A.indexOf(row[i]) * 64 + A.indexOf(row[i + 1]); let n = A.indexOf(row[i + 2]); i += 3; if (n > 47) { n = (n - 48) * 4096 + A.indexOf(row[i]) * 64 + A.indexOf(row[i + 1]); i += 2; } for (; n; at++) if (bits[at]) { called[at] = k; n--; } } });
   }
-  return NAMES[called[own[0].r * nx + own[0].c]];
+  return called;
+}
+/** The name of the water at p: of the nearest water cell, as NOAA's charts name the area it is in (data/waterNames.js). '' where NOAA has no name for it or
+ *  anything near it on the same water; null off the water picture, on a lake or well inland. The one rule for the name of any water (Jan 1). */
+export function nameAt(p) { const own = inside(p) ? shore(p).sort((a, b) => a.d - b.d)[0] : null; return own ? NAMES[calls()[own.r * nx + own.c]] : null; }
+/** The name of the water in a forecast cell, which is one number for all the water in it: the one that most of that water has. */
+export function nameOfCell(cell, [high, wide]) {
+  const [r, c] = rc(cell), h = Math.round(high / 2 / CELL), v = Math.round(wide / 2 / (dx * 60 * Math.cos(cell.lat * RAD))), n = new Map(), all = calls();
+  for (let i = r - h; i <= r + h; i++) for (let j = c - v; j <= c + v; j++) if (wet(i, j)) { const k = all[i * nx + j]; n.set(k, (n.get(k) || 0) + 1); }
+  return n.size ? NAMES[[...n].sort((a, b) => b[1] - a[1])[0][0]] : '';
 }
 /** The NWS marine zone nearest to p over water, up to maxNm: {id, name, dist}, dist 0 for water in the zone itself; null where none is that near, or the way
  *  isn't known; undefined outside the water map. The one rule for the marine forecast everywhere (owner, Dec 30). */

@@ -906,7 +906,7 @@ export function streetName(pt) {
     const name = called(f), far = f.properties.class === 'river' && !tidal ? 0.4 : 0.15; if (!name) continue; // the Hudson is half a mile to its middle
     for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) for (let i = 1; i < line.length; i++) {
       const ax = (line[i - 1][0] - pt.lon) * kx, ay = (line[i - 1][1] - pt.lat) * ky, bx = (line[i][0] - pt.lon) * kx - ax, by = (line[i][1] - pt.lat) * ky - ay, t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1)));
-      take(name, Math.hypot(ax + t * bx, ay + t * by), far);
+      const d = Math.hypot(ax + t * bx, ay + t * by); if (d <= far && (!best || d < best.d) && own({ lat: pt.lat + (ay + t * by) / ky, lon: pt.lon + (ax + t * bx) / kx })) take(name, d, far);
     }
   }
   if (!best) for (const f of rows('water_name')) for (const [lon, lat] of f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPoint' ? f.geometry.coordinates : []) { const d = nm(pt, { lat, lon }); if (d <= 0.2 && own({ lat, lon })) take(called(f), d, 0.2); }

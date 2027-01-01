@@ -23,7 +23,7 @@ if SOUND: sys.argv.pop()
 SOUTH, NORTH = 40.95, 41.55
 HERE = 's.lat>40.8&&s.lat<41.1&&s.lon>-73.725&&s.lon<-73.425' if SOUND else 's.lat>40.95&&s.lon<-73.8'
 # open water and harbors in the Sound: [lat, lon, what the sheet may call it]
-SPOTS = [[40.87,-73.735,'Sound|Manhasset'],[40.835,-73.72,'Manhasset'],[40.86,-73.67,'Hempstead'],[40.835,-73.655,'Hempstead'],[40.92,-73.70,'Sound|Mamaroneck'],[40.94,-73.715,'Mamaroneck|Sound'],[40.945,-73.697,'Milton|Sound|Mamaroneck'],[40.93,-73.63,'Sound'],[40.965,-73.655,'Sound'],[40.985,-73.655,'Port Chester|Sound|Byram'],
+SPOTS = [[40.87,-73.735,'Sound|Manhasset'],[40.835,-73.72,'Manhasset'],[40.86,-73.67,'Hempstead'],[40.835,-73.655,'Hempstead'],[40.92,-73.70,'Sound|Mamaroneck'],[40.94,-73.715,'Mamaroneck|Sound'],[40.945,-73.697,'Milton|Sound|Mamaroneck'],[40.93,-73.63,'Sound'],[40.965,-73.655,'Sound'],[40.985,-73.655,'Captain'],
   [41.0,-73.615,'Captain|Greenwich|Sound'],[41.012,-73.602,'Cos Cob|Captain|Greenwich|Sound'],[40.97,-73.60,'Sound'],[40.93,-73.56,'Sound'],[40.905,-73.51,'Oyster|Sound'],[40.879,-73.53,'Oyster'],[40.89,-73.478,'Cold Spring'],[40.985,-73.54,'Sound'],[41.02,-73.537,'Stamford'],[41.03,-73.51,'Westcott|Sound'],
   [41.0,-73.49,'Sound'],[41.03,-73.46,'Sound'],[40.97,-73.46,'Sound'],[40.93,-73.44,'Huntington|Lloyd'],[41.022,-73.495,'Sound'],[40.93,-73.475,'Sound|Lloyd'],[40.915,-73.60,'Sound'],[41.035,-73.485,'Sound|Cove|Goodwives']]
 # the river's middle, south to north: [lat, lon, half its width in degrees of longitude]
@@ -101,7 +101,7 @@ async def names():
                 try: await pg.wait_for_function("window.__mwt.getMap().areTilesLoaded()", timeout=9000)
                 except Exception: pass
                 await pg.wait_for_timeout(900); n = await pg.evaluate("[document.querySelector('#loc-name').innerText,document.querySelector('#loc-sub').innerText]"); print(lat, side, n)
-                if n[0] not in ('Hudson River', 'Haverstraw Bay', 'Tappan Zee', 'Peekskill Bay', 'Newburgh Bay', 'Cornwall Bay', 'Croton Bay'): bad.append((lat, side, n))
+                if n[0] not in ('Hudson River', 'Haverstraw Bay', 'Tappan Zee', 'Peekskill Bay', 'Newburgh Bay', 'Cornwall Bay', 'Croton Bay', 'Stony Point Bay', 'Foundry Cove'): bad.append((lat, side, n))
         await b.close()
     print(len(bad), 'wrong', bad); return bool(bad)
 

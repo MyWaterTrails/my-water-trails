@@ -5,14 +5,15 @@ One rule for all water, so no place needs its own line (Jan 1, 2027; before, the
      shoals, flats, anchorages and federal projects are no names of water.
   2. A channel names its water only where no larger water around it has a name, and only when shores make up enough of its edge (OPEN): Buttermilk Channel is a
      strait, Anchorage Channel a lane through the Upper Bay. Inside Jamaica Bay it is Jamaica Bay.
-  3. NOAA prints "Upper Bay" on its paper chart 12327 but gives it no outline in its chart files. The water around it that no other area names is the Upper Bay. This
-     is the one name placed by hand (UPPER_BAY); an outline from NOAA would replace it.
-  4. The rest takes the nearest name that its own water leads to, within one nautical mile, and only from a water larger than the gap itself: a creek never names
-     the kill that it runs into. Water farther from any name gets none here.
+  3. Three waters have NOAA's name but no outline in its chart files, or only a sliver of one, so each is placed by hand on the water there that no outline names
+     (PLACED): the Upper Bay, printed on chart 12327; the Arthur Kill from Ward Point to Fresh Kills, where NOAA's own station is "Tottenville, Arthur Kill River"; and
+     Oyster Bay Harbor west of the village. Outlines from NOAA would replace them. No other place has a line of its own.
+  4. The rest takes the nearest name that its own water leads to, within one nautical mile, and only from a water at least half as large as the gap itself: a creek
+     never names the kill that it runs into. Water farther from any name gets none here.
 Usage: water_names.py get <charts.json> <areas.json.gz>   reads NOAA's chart files (needs network and ogr2ogr); charts.json is [[name, scale, west, south, east, north], ...]
        water_names.py make <charts.json> <areas.json.gz>  writes src/data/waterNames.js (needs numpy, scipy and pillow)"""
 import collections, concurrent.futures as cf, gzip, io, json, os, pathlib, re, subprocess, sys, time, urllib.request, zipfile
-UPPER_BAY, OPEN, REACH, OCEAN = (40.66, -74.045), 0.7, 110, 'North Atlantic Ocean'  # REACH in fifths of a cell: 110 is one nautical mile
+PLACED, OPEN, REACH, OCEAN = {'Upper Bay': (40.66, -74.045), 'Arthur Kill': (40.535, -74.251), 'Oyster Bay Harbor': (40.883, -73.533)}, 0.7, 110, 'North Atlantic Ocean'  # REACH in fifths of a cell: 110 is one nautical mile
 A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
 def get(charts, out):
@@ -88,10 +89,14 @@ def make(charts, areas):
     for n, size, z, m in sorted((p for p in parts if not lane[p[0]] and p[0] != OCEAN), key=lambda p: (-p[1], p[0])): give(n, z, m, 5)
     for n, size, z, m in sorted((p for p in parts if lane[p[0]]), key=lambda p: (p[1], p[0])):
         if open_edge(z, m) < OPEN: give(n, z, m)
-    lab, _ = nd.label(wet & (name == 0), R8); r, c = int((UPPER_BAY[0] - s) / dy), int((UPPER_BAY[1] - w) / dx); around = lab[r - 2:r + 3, c - 2:c + 3]; names.append('Upper Bay'); name[lab == np.bincount(around[around > 0]).argmax()] = len(names) - 1
+    lab, _ = nd.label(wet & (name == 0), R8)
+    for n, (la, lo) in PLACED.items():
+        r, c = int((la - s) / dy), int((lo - w) / dx); around = lab[r - 2:r + 3, c - 2:c + 3]
+        if n not in names: names.append(n)
+        name[lab == np.bincount(around[around > 0]).argmax()] = names.index(n)
     for n, size, z, m in parts:
         if n == OCEAN: give('Atlantic Ocean', z, m)
-    gaps, n = nd.label(wet & (name == 0), R8); gap = np.append(0, nd.sum(gaps > 0, gaps, range(1, n + 1))); size = np.bincount(name[wet], minlength=len(names))
+    gaps, n_gaps = nd.label(wet & (name == 0), R8); gap = np.append(0, nd.sum(gaps > 0, gaps, range(1, n_gaps + 1))); size = np.bincount(name[wet], minlength=len(names))
     steps, cost = [collections.deque() for _ in range(REACH + 8)], np.where(name > 0, 0, 9999)
     for r, c in zip(*np.where((name > 0) & nd.binary_dilation(wet & (name == 0), R8))): steps[0].append((r, c))
     at = lambda r, c: 0 <= r < ny and 0 <= c < nx and wet[r, c]
@@ -102,7 +107,11 @@ def make(charts, areas):
             for a in (-1, 0, 1):
                 for b in (-1, 0, 1):
                     q = k + (7 if a and b else 5)
-                    if (a or b) and at(r + a, c + b) and (not (a and b) or at(r + a, c) or at(r, c + b)) and q <= REACH and q < cost[r + a, c + b] and size[name[r, c]] > gap[gaps[r + a, c + b]]: cost[r + a, c + b] = q; name[r + a, c + b] = name[r, c]; steps[q].append((r + a, c + b))
+                    if (a or b) and at(r + a, c + b) and (not (a and b) or at(r + a, c) or at(r, c + b)) and q <= REACH and q < cost[r + a, c + b] and 2 * size[name[r, c]] > gap[gaps[r + a, c + b]]: cost[r + a, c + b] = q; name[r + a, c + b] = name[r, c]; steps[q].append((r + a, c + b))
+    if os.environ.get('GAPS'):  # to look at: what the larger pieces of water without an outline are called now
+        for i in sorted(range(1, n_gaps + 1), key=lambda i: -gap[i]):
+            if gap[i] < 60: break
+            y, x = np.where(gaps == i); print(int(gap[i]), f'{s + y.min() * dy:.3f}..{s + y.max() * dy:.3f} {w + x.min() * dx:.3f}..{w + x.max() * dx:.3f}', collections.Counter(names[k] or '-' for k in name[gaps == i]).most_common(4))
     use = [0] + [i for i, _ in collections.Counter(int(x) for x in name[wet]).most_common() if i]; to = {i: k for k, i in enumerate(use)}; rows = []
     for r in range(ny):
         v, row, i = [to[int(x)] for x in name[r][wet[r]]], '', 0
