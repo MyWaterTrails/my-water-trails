@@ -2,8 +2,9 @@ name: Water names on NOAA's charts (test branch, no app change)
 on:
   push:
     branches: ['change/water-names-data']
+    paths: ['tools/**', '.github/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   look:
     runs-on: ubuntu-24.04
@@ -18,9 +19,8 @@ jobs:
           { sudo apt-get update -q && sudo apt-get install -y -q gdal-bin; } > /dev/null 2>&1
           python3 -u tools/water_names.py 2>&1 | tee /tmp/found.txt; ok=${PIPESTATUS[0]}
           { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; tail -40 /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: water-names
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 14
+      - name: Keep what it found on this branch
+        run: |
+          git config user.name MyWaterTrails
+          git config user.email 360513629+MyWaterTrails@users.noreply.github.com
+          git add -A out && git commit -q -m "NOAA's named water areas" && git push -q || echo nothing new
