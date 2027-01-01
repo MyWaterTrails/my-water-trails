@@ -43,7 +43,7 @@ CASES = [  # what is missing, how, where, what is set, what is read, what must a
     ('rain amounts that end after 65 hours, 4 days on', nws(early), None, {'day': 4, 'atmoTab': 'precip'}, '#g-weather', r'NWS has no rain amounts for this day yet\.', r'No precipitation expected'),
     ('real zeros stay zeros', nws(lambda p: [p[k]['values'].__setitem__(slice(None), [{**v, 'value': 0} for v in p[k]['values']]) for k in ('quantitativePrecipitation', 'probabilityOfPrecipitation')]), None, {'day': 1, 'atmoTab': 'precip'}, '#g-weather', r'0 ?% ?No precipitation expected', r'no rain amounts'),
     ('no station near, in the list', None, FAR, {'tideView': 'list'}, '#g-tidal', r'No nearby current station\. No local tide prediction available The nearest station is too far away to show\.', r'Loading'),
-    ('no waves for Montauk: never New York\'s', no_model, BAY, {}, '#g-swell', r"Wave forecast could not be loaded The wave model didn't answer", r'Upper New York Bay|Narrows|\d ft Period'),
+    ('no waves for Montauk: never New York\'s', no_model, BAY, {}, '#g-swell', r"Wave forecast could not be loaded The wave model didn't answer", r'Upper (?:New York )?Bay|Narrows|\d ft Period'),
 ]
 async def case(b, c, bad):
     name, add, loc, state, q, must, never = c; ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); await F.install(pg)
