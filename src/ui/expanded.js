@@ -875,8 +875,9 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
     const lt = row && Date.now() - latest.t < 2 * HOUR ? { ...row, dir: latest.dir ?? row.dir } : null;
     const fhrs = hrs.filter(h => h >= firstF && (S.day > 0 || h >= nowHr() + (lt ? HOUR : 0)) && valueAt(g.wind,h) != null);
     const lines = windSummary(lt, fhrs, g);
-    // today without a measurement: the line above already says Forecast; this says why
-    const why = S.day === 0 && (near === 'none' ? 'No measured wind nearby' : near === false ? 'Measured wind unavailable' : '');
+    // today: where the measured hours come from, or why there are none (the line above then already says Forecast)
+    const why = S.day === 0 && (near === 'none' ? 'No measured wind nearby' : near === false ? 'Measured wind unavailable'
+      : near && near.rows ? `Measured at ${esc(near.name)}, ${fmtDist(near.dist)} away${near.water ? '' : ', on land. Wind can be stronger on open water.'}` : '');
     const wl = wc.parentElement.querySelector('.wline'); if (wl) { wl.hidden = !lines.length && !why; wl.innerHTML = [lines.join('<span class="wsep"> · </span>'), why].filter(Boolean).join('<br>'); }
 
   }

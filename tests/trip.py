@@ -3,7 +3,7 @@ stays. Measured wind is compared with the station's own answer from NOAA. Usage:
 import asyncio, json, math, os, re, sys, urllib.request
 from playwright.async_api import async_playwright
 from live import open_app
-STOPS = [('Bear Mountain', -73.985, 41.318), ('Haverstraw', -73.945, 41.19), ('Brooklyn', -73.9977, 40.7062), ('The Battery', -74.020, 40.697), ('Jamaica Bay', -73.835, 40.617), ('Montauk', -71.935, 41.078)]
+STOPS = [('Bear Mountain', -73.985, 41.318), ('Haverstraw', -73.945, 41.19), ('Tarrytown', -73.875, 41.08), ('Stamford', -73.54, 41.02), ('Brooklyn', -73.9977, 40.7062), ('The Battery', -74.020, 40.697), ('Jamaica Bay', -73.835, 40.617), ('Sandy Hook', -74.03, 40.46), ('Montauk', -71.935, 41.078)]
 TRIP = STOPS + STOPS[-2::-1]
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:300,essential:true,padding:{top:0,left:0,right:0,bottom:380}},{originalEvent:{}})})"
 READ = """()=>{const t=(s)=>(document.querySelector(s)||{textContent:''}).textContent.replace(/\\s+/g,' ').trim(),S=window.__mwt.S;
@@ -32,7 +32,7 @@ async def main():
             first = lambda q, v=r: next((s for s in v['li'] if re.search(q, s)), 'none named'); wind = first('^Wind before now'); cmp = None; m = re.search(r'NOAA (.+?), ([\d.]+) nmi', wind)
             far = [s[:90] for s in r['li'] for d in re.findall(r'(?:Wind before now|high and low).*?([\d.]+) nmi', s) if float(d) > 15]
             for k, w in (r['measured'] or {}).get('wind', {}).items():
-                if m and w['latest'] and k.isdigit() and {'8518750': 'The Battery', '8530973': 'Robbins Reef', '8531680': 'Sandy Hook', '8516945': 'Kings Point'}[k] == m[1]:
+                if m and w['latest'] and k.isdigit() and {'8518750': 'The Battery', '8530973': 'Robbins Reef', '8531680': 'Sandy Hook', '8516945': 'Kings Point', '8510560': 'Montauk', '8519532': 'Mariners Harbor'}.get(k) == m[1]:
                     t = dt.datetime.fromtimestamp(w['latest']['t'] / 1000, dt.timezone.utc).strftime('%Y-%m-%d %H:%M'); cmp = [m[1], t, 'app', w['latest'].get('kt'), w['latest'].get('dir'), 'NOAA', noaa(k, t)]
             bad += bool(far or r['errors'] or not v)
             print('\n==', name, '| view', v, '| title:', r['title'], '|', r['tiles'], '\n wind:', r['wline'], '\n from:', wind[:170], '\n early temperatures:', first('high and low')[:190], '\n at once:', early['title'], '|', early['wline'], '|', first('^Wind before now', early)[:90])
