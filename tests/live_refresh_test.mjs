@@ -36,11 +36,11 @@ const settle = async () => { for (let i = 0; i < 400; i++) await Promise.resolve
 const pass = async (ms) => { for (let d = 0; d < ms; d += 30e3) { mock.timers.tick(30e3); await settle(); } };
 const events = () => (S.alerts || []).map((a) => a.event).sort().join(', ');
 
-const { S, loadAlerts, loadWindObs, alertsNow, alertsGap, marineAlertsNow, PLACES } = await import('../src/store.js');
+const { S, loadAlerts, loadMeasured, windFor, alertsNow, alertsGap, marineAlertsNow, PLACES } = await import('../src/store.js');
 
 // ---------- 1. alerts every 2 minutes, wind every 6 ----------
 net.marine = [alert('g1', 'Gale Warning')]; net.windAt = T0 - 6 * MIN;
-await Promise.all([loadAlerts(), loadWindObs()]); await settle();
+await Promise.all([loadAlerts(), loadMeasured()]); await settle();
 check('alerts load for the place chosen', events() === 'Gale Warning', events());
 check('the time of the last full check is kept', S.alertsAt === T0, S.alertsAt);
 const list0 = S.alerts;
@@ -53,7 +53,7 @@ check('nothing new: the check time still moves', S.alertsAt === Date.now(), [S.a
 net.shore = [alert('s1', 'Special Marine Warning')]; net.windAt = Date.now() - 2 * MIN; await pass(2 * MIN);
 check('a new warning shows within 2 minutes', events() === 'Gale Warning, Special Marine Warning', events());
 await pass(4 * MIN);
-check('a new wind reading shows within 6 minutes', S.windObs.latest.t === Math.floor(net.windAt / MIN) * MIN, S.windObs.latest);
+check('a new wind reading shows within 6 minutes', windFor(S.ref).latest.t === Math.floor(net.windAt / MIN) * MIN, windFor(S.ref));
 
 // ---------- 2. part of a check fails ----------
 net.down = (u) => u.includes('zone=ANZ'); const at = S.alertsAt; net.shore = []; await pass(2 * MIN);
@@ -69,7 +69,7 @@ check('a kept alert still goes when it ends', events() === '', events());
 
 // ---------- 3. the whole check fails ----------
 net.down = () => false; net.marine = [alert('g3', 'Gale Warning')]; await pass(2 * MIN);
-const at3 = S.alertsAt, wind3 = S.windObs; net.down = () => true; await pass(12 * MIN);
+const at3 = S.alertsAt, wind3 = windFor(S.ref).latest.t; net.down = () => true; await pass(12 * MIN);
 check('NWS cannot be reached: the last list stays', events() === 'Gale Warning', events());
 check('NWS cannot be reached: the check time shows how old it is', S.alertsAt === at3);
 check('NWS cannot be reached for over 10 minutes: the list counts as late', alertsGap() === 'late' && marineAlertsNow().length === 1, [alertsGap(), marineAlertsNow()]);
@@ -77,7 +77,7 @@ check('late starts after 10 minutes, not before', alertsGap(at3 + 9 * MIN) === n
 const over = Date.parse(S.alerts[0].ends) + 1;
 check('NWS cannot be reached: an alert that has ended is not shown', alertsNow(over).length === 0 && alertsNow(over - 2).length === 1);
 check('late, and every alert has ended: that is not "no marine alerts"', marineAlertsNow(over) === false, marineAlertsNow(over));
-check('no wind station answers: today\'s measured wind stays', S.windObs === wind3 && !!wind3, S.windObs);
+check('no wind station answers: today\'s measured wind stays', windFor(S.ref).latest.t === wind3 && !!wind3, windFor(S.ref));
 
 // ---------- 4. in the background, back in front, offline ----------
 net.down = () => false; document.visibilityState = 'hidden'; await pass(2 * MIN); net.calls = []; await pass(10 * MIN);
