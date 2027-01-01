@@ -134,8 +134,8 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} badge is 13px white on the sheet colour', bst == '13px|rgb(255, 255, 255)|rgb(11, 34, 48)', bst)
     fam = await ev("(()=>{const l=document.querySelector('.mk.cur .lbl');return l?getComputedStyle(l).fontFamily:''})()")
     ok(f'{tag} badge uses Inter, not the map library font', fam.startswith('Inter'), fam)
-    sl = await ev("(()=>{const r=document.getElementById('t-range'),th=document.querySelector('#scrub .thumb'),tk=document.querySelector('#scrub .tick');return {max:+r.max,val:+r.value,left:th.style.left,tick:!tk.hidden}})()")
-    ok(f'{tag} today slider starts at now (far left) and spans 24 hours with a midnight tick', sl['max'] == 96 and sl['val'] == 0 and sl['left'] in ('0%', '0px') and sl['tick'], str(sl))
+    sl = await ev("(()=>{const r=document.getElementById('t-range'),th=document.querySelector('#scrub .thumb'),tr=document.querySelector('#scrub .track');return {max:+r.max,val:+r.value,left:Math.round(th.getBoundingClientRect().left-tr.getBoundingClientRect().left),tick:!!document.querySelector('#scrub .tick')}})()")
+    ok(f'{tag} today slider starts at now (far left) and spans 24 hours, with no midnight mark (owner, Dec 30)', sl['max'] == 96 and sl['val'] == 0 and sl['left'] == 0 and not sl['tick'], str(sl))
     evm = await ev("[...document.querySelectorAll('.mk.cur .lbl')].map(e=>e.textContent).filter(t=>t==='Events').length")
     ok(f'{tag} no Events placeholder on the map', evm == 0, str(evm))
     ok(f'{tag} tide height marker is a rounded square', await ev("[...document.querySelectorAll('.mk.tide svg rect')].every(r=>+r.getAttribute('rx')>0) && document.querySelectorAll('.mk.tide svg rect').length>0") or not await ev("document.querySelectorAll('.mk.tide').length"))
@@ -161,7 +161,7 @@ async def checks(p, w, h, dpr):
     # exact slack is still inspectable from the Expanded event list and 'Next slack' link (tested below)
     # wind in knots by default
     wv = (await pg.text_content('#readings [data-go=wind] .v')).strip()
-    ok(f'{tag} wind shows in knots by default', wv.endswith('kt'), wv)
+    ok(f'{tag} wind shows in knots by default', ' kt' in wv and 'mph' not in wv, wv)
 
     # return to reference: inactive at reference, active away
     ok(f'{tag} return inactive at reference', await ev("document.getElementById('c-ret').dataset.state") == 'at')
@@ -180,7 +180,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} return restores reference', await S('focus') is None)
     # the water in the middle of the map, once it has been moved (Pier 4 Beach is only where it starts)
     await setS("{view:{kind:'view',id:'v',name:'Hudson River',sub:'Near Pier 96',lat:40.7715,lon:-74.0}}"); await pg.wait_for_timeout(400)
-    vw = await ev("[document.getElementById('loc-name').textContent,document.getElementById('loc-sub').textContent,document.getElementById('c-ret').dataset.state,document.querySelectorAll('.mk.water').length].join('|')")
+    vw = await ev("[document.getElementById('loc-name').textContent,window.__mwt.line(),document.getElementById('c-ret').dataset.state,document.querySelectorAll('.mk.water').length].join('|')")
     ok(f'{tag} with nothing tapped the sheet names the water in the middle of the map, with no mark on it', vw == 'Hudson River|Near Pier 96|away|0', vw)
     await pg.click('#c-ret'); await pg.wait_for_timeout(400)
     ok(f'{tag} return goes back to the starting place', await S('view') is None and await ev("document.getElementById('loc-name').textContent") == 'Pier 4 Beach')
@@ -487,8 +487,8 @@ async def checks(p, w, h, dpr):
     body = await ev("document.body.innerText")
     ok(f'{tag} wording: Max, never Peak; no bin numbers; no From in the Wind tile', 'Peak' not in body and not __import__('re').search(r'\bbin \d', body) and 'From ' not in await ev("document.getElementById('dock').textContent"))
     ok(f'{tag} Tide Height icon: neutral arrows over water in the card heading', 'M12 3.5V13' in await ev("document.querySelector('#p-tide .phead svg').innerHTML"))
-    tt = await ev("(()=>{const b=document.querySelector('#readings [data-go=tide]');return {c:b.querySelector('.c').textContent,d:b.querySelector('.lb svg').innerHTML}})()")
-    ok(f'{tag} Tide Height tile: arrow points the way the tide is going', (tt['c'] == 'Rising' and 'M12 13.5V4' in tt['d']) or (tt['c'] == 'Falling' and 'M12 4V13.5' in tt['d']) or tt['c'] not in ('Rising', 'Falling'), tt)
+    tt = await ev("(()=>{const b=document.querySelector('#readings [data-go=tide]');return {c:b.querySelector('.c').textContent,icons:[...document.querySelectorAll('#readings .lb svg')].map(e=>e.closest('.reading').dataset.go)}})()")
+    ok(f'{tag} Tide Height tile says Rising or Falling in words, and only Weather has an icon (owner, Dec 30)', tt['c'] in ('Rising', 'Falling') and tt['icons'] in (['weather'], []), tt)
     vis = "(()=>{const m=window.__mwt.getMap();if(!m||!m.getLayer('base-satellite-usgs'))return 'no map';const sat=['satellite-usgs','satellite-nys'].map(k=>m.getLayoutProperty('base-'+k,'visibility')); return [...sat, window.__mwt.S.base==='chart'?'visible':'none'].join()})()"
     seq = [await ev(vis)]
     for bk in ('satellite', 'chart', 'standard'):
@@ -563,8 +563,8 @@ async def data_states(p):
         items = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
         ok(f'{mode}: affected readings show a dash, not zero', all(v == '—' for n, v in items if n in miss), str(items))
         if mode == 'noaa-down':
-            c = await pg.evaluate("document.querySelector('#readings [data-go=current] .c').textContent")
-            ok('noaa-down: Current falls back to the harbor model area reading, labeled', 'model' in c, c)
+            c = await pg.evaluate("(()=>{const b=document.querySelector('#readings [data-go=current]');return [b.innerText.replace(/\\s+/g,' '),b.getAttribute('aria-label'),!!b.querySelector('.arr')]})()")
+            ok('noaa-down: Current falls back to the harbor model, an arrow alone on the tile (owner, Dec 30); a screen reader and the full sheet name the model', 'model' not in c[0] and 'harbor model' in c[1] and c[2], c)
         await pg.click('#net .tx'); await pg.wait_for_timeout(400)
         after = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
         ok(f'{mode}: closed, the notice stays away and the tiles keep their dash', await pg.is_hidden('#net') and all(v == '—' for n, v in after if n in miss), str(after))
@@ -633,7 +633,7 @@ async def data_states(p):
     gap = "(()=>{const t=document.querySelector('#scrub .thumb').getBoundingClientRect().bottom;return Math.round((document.querySelector('%s').getBoundingClientRect().top-t)*10)/10})()"
     part = await pg.evaluate(gap % '#readings'); await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700); full = await pg.evaluate("Math.round((innerHeight-document.querySelector('#scrub .thumb').getBoundingClientRect().bottom)*10)/10")
     # the navigation is hidden on the full map (owner, Dec 31); the slider keeps the room it had above the navigation, now above the phone's edge or home bar
-    ok('slider: the gap to the edge of the phone in Full Map matches the gap to the readings in Partial', abs(part - full) <= 1.5, f'{part} and {full} px')
+    ok('slider: the gap to the edge of the phone in Full Map is the one of its own picture (owner, Dec 31), and in Partial the tiles follow the slider by 11 px (owner, Dec 30)', abs(full - 20.5) <= 1.5 and abs(part - 11) <= 1.5, f'{part} and {full} px')
     ok('Full Map hides the navigation', await pg.evaluate("getComputedStyle(document.querySelector('#nav')).visibility") == 'hidden')
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(700)
     await pg.click('#s-more'); await pg.wait_for_timeout(700)
@@ -734,7 +734,7 @@ async def data_states(p):
     await pg.click('[data-unit=wind][data-v=mph]'); await pg.click('[data-unit=dist][data-v=km]'); await pg.wait_for_timeout(300)
     await pg.evaluate("location.hash='explore'"); await pg.wait_for_timeout(600)
     wvm = (await pg.text_content('#readings [data-go=wind] .v')).strip()
-    ok('Settings: wind can switch to mph', wvm.endswith('mph'), wvm)
+    ok('Settings: wind can switch to mph', ' mph' in wvm and 'kt' not in wvm, wvm)
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
     # the Nearby list no longer carries a distance (owner, Dec 29), so the unit is read where a distance still shows: the station lines
     near = await pg.evaluate("[...document.querySelectorAll('#exp .srcacc li')].map(e=>e.textContent).filter(t=>/station:/.test(t)).join(' | ')")

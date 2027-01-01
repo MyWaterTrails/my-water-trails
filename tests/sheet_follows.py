@@ -8,7 +8,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else 'standard'
 STOPS = [('Dyckman Street', -73.9400, 40.8700), ('Spuyten Duyvil', -73.9290, 40.8850), ('Riverdale', -73.9185, 40.9040), ('Yonkers', -73.9095, 40.9350), ('Alpine', -73.9070, 40.9500), ('north of Alpine', -73.9000, 40.9700), ('where the lake ends', -73.8970, 40.9850), ('Hastings', -73.8940, 40.9950), ('Tappan Zee', -73.8850, 41.0650)]
 TAPS = [('the Hudson at Alpine', -73.9123, 40.9452, 'Hudson River'), ('the Hudson off Midtown', -74.0085, 40.7660, 'Hudson River'), ('the East River off Midtown', -73.9640, 40.7480, 'East River'), ('the Harlem River', -73.9330, 40.8230, 'Harlem River')]
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:400,essential:true},{originalEvent:{}})})"
-NOW = "()=>{const S=window.__mwt.S,p=S.focus||S.view||S.ref,t=(q)=>document.querySelector(q).textContent;return {name:t('#loc-name'),sub:t('#loc-sub'),kind:p.kind,at:[p.lat,p.lon],unseen:!!S.unseen,current:t('#readings [data-go=current]')}}"
+NOW = "()=>{const S=window.__mwt.S,p=S.focus||S.view||S.ref,t=(q)=>document.querySelector(q).textContent;return {name:t('#loc-name'),sub:window.__mwt.line(),kind:p.kind,at:[p.lat,p.lon],unseen:!!S.unseen,current:t('#readings [data-go=current]')}}"
 bad = []
 def ok(what, good, more=''): print('ok  ' if good else 'BAD ', what, '|', more); bad.append(what) if not good else None
 def about(s, lat, lon, by=.006): return abs(s['at'][0] - lat) < by and abs(s['at'][1] - lon) < by * 1.4

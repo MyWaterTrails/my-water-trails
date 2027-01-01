@@ -38,7 +38,7 @@ CASES = [  # what is missing, how, where, what is set, what is read, what must a
     ('and Ditch Plains, on the ocean side, none', None, water('Ditch Plains', 41.035, -71.917), {}, '.sec', TEMP + '— ?No station near', r'°F|Montauk,'),
     ('tide heights sent empty', noaa(lambda q: {'predictions': [{**e, 'v': ''} for e in (F.tide_hilo(F.H0) if q.get('interval') == 'hilo' else F.tide_series(F.H0 - F.dt.timedelta(hours=20)))]} if q.get('product') == 'predictions' else None), None, {}, '#readings', r'Tide Height ?—', r'0\.0 ft'),
     ('gusts left out', nws(lambda p: p.update(windGust=none)), None, {'day': 1}, '#g-weather', r'Gusts not available', r'No gusts'),
-    ('wind direction left out: no arrow either', nws(lambda p: p.update(windDirection=none)), None, {}, '#readings [data-go=wind]', r'^Wind ?\d+ kt', r'\b[NESW]{1,3}\b · G'),
+    ('wind direction left out: no arrow either', nws(lambda p: p.update(windDirection=none)), None, {}, '#readings [data-go=wind]', r'^Wind ?\d+ kt', r'°|\b[NESW]{1,3}\b(?! ?\d)'),
     ('rain amounts left out for a day', nws(lambda p: p.update(quantitativePrecipitation=none)), None, {'day': 1, 'atmoTab': 'precip'}, '#g-weather', r'NWS has no rain amounts for this day yet\.', r'No precipitation expected'),
     ('rain amounts that end after 65 hours, 4 days on', nws(early), None, {'day': 4, 'atmoTab': 'precip'}, '#g-weather', r'NWS has no rain amounts for this day yet\.', r'No precipitation expected'),
     ('real zeros stay zeros', nws(lambda p: [p[k]['values'].__setitem__(slice(None), [{**v, 'value': 0} for v in p[k]['values']]) for k in ('quantitativePrecipitation', 'probabilityOfPrecipitation')]), None, {'day': 1, 'atmoTab': 'precip'}, '#g-weather', r'0 ?% ?No precipitation expected', r'no rain amounts'),
