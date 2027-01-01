@@ -490,11 +490,12 @@ function moonTile(t) {
 function secondaryHTML(p, w) {
   const t = S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR), h = Math.floor(t / HOUR) * HOUR;
   const vis = w && !tidalOnly() ? valueAt(w.g.vis, h) : null;
+  // Sunset tile: civil dusk under the sunset time, then sunrise (owner, Jan 1, 2027). Boat light rules start at sunset, so nothing here ties lights to dusk
   const sun = sunTimes(dayStart() + 12 * HOUR, p.lat, p.lon);
   const wa = waterTempFor(p), wt = wa && wa.f != null ? wa : null;
   return `<div class="sec">
     <div><span class="lb">${svgSm(I.eye, 15)}Visibility</span><strong>${vis != null ? (vis >= 10 ? Math.round(visV(10)) + '+' : visV(vis) < 1 ? visV(vis).toFixed(1) : Math.round(visV(vis))) + ` <small>${distU()}</small>` : '—'}</strong><span class="s">${vis != null ? 'NWS forecast' : tidalOnly() ? 'Forecast to 7 days' : w ? 'No forecast value' : 'Loading'}</span></div>
-    <div><span class="lb">${svgSm(I.sunset, 15)}Sunset</span><strong>${timeLabel(sun.set).replace(/ ?([AP]M)/, ' <small>$1</small>')}</strong><span class="s">Sunrise ${timeLabel(sun.rise)}</span></div>
+    <div><span class="lb">${svgSm(I.sunset, 15)}Sunset</span><strong>${timeLabel(sun.set).replace(/ ?([AP]M)/, ' <small>$1</small>')}</strong><span class="s">${sun.dusk > 0 ? `Civil dusk <span class="nw">${timeLabel(sun.dusk)}</span><br>` : ''}Sunrise <span class="nw">${timeLabel(sun.rise)}</span></span></div>
     ${moonTile(t)}
     <div><span class="lb">${svgSm(I.therm, 15)}Water temp</span><strong>${wt ? Math.round(wt.f) + '<small>°F</small>' : '—'}</strong><span class="s">${wt ? `NOAA ${esc(wt.name)}, ${timeLabel(wt.t)}` : wa === 'none' ? 'No station near' : wa === false ? 'No recent reading' : 'Loading'}</span></div></div>`;
 }
@@ -703,7 +704,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   li.push("Between stations, arrows show the NOAA harbor model. At stations where NOAA publishes only Slack and Max, the speed in between is modeled by the method in NOAA's Tidal Current Tables.");
   if (w) li.push('Wind is named by the direction it comes from. Rain (in) is the NWS amount per forecast period, spread evenly by hour; a dash means no forecast value, not zero.');
   li.push('Satellite photos: USDA, USGS The National Map; in New York State when zoomed in, NYS ITS Geospatial Services.');
-  li.push('Sunset and sunrise: calculated from the sun position.');
+  li.push('Sunset, civil dusk and sunrise: calculated from the sun position.');
   li.push('Moon: calculated (Meeus, Astronomical Algorithms), about a minute from the U.S. Naval Observatory. Full and new moon bring the month\'s largest tides and strongest currents (spring tides), most of all when the moon is also closest to Earth.');
   li.push('Satellite, zoomed out and over open water: one photo from September 3, 2024. Contains modified Copernicus Sentinel data 2024.');
   return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -720,6 +721,7 @@ export function glossaryHTML(sources = '') {
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
     ['Max Flood, Max Ebb', 'The strongest predicted flow of each flood and each ebb. Today the Current line shows the next of each still to come, from tomorrow when today has none left; other days show the day\'s strongest.'],
     ['Spring tide', 'The larger tides and stronger currents around each full and new moon. Not about the season.'],
+    ['Civil dusk', 'About half an hour after sunset, when the sun is 6 degrees below the horizon. After this, you normally need a light to see by. Boat light rules start at sunset, not at dusk.'],
     ['Moon %', 'How much of the moon is lit. Waxing grows toward full; waning shrinks toward new.'],
     ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
     ['Predicted', 'Calculated by NOAA from the tide cycle at a station. Wind and river flow can change the day itself.'],
