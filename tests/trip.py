@@ -23,22 +23,20 @@ async def main():
         b = await p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); await open_app(pg, place=False)
         await pg.wait_for_function("window.__mwt.S.cst&&window.__mwt.S.cst.length>40", timeout=90000)
-        before = None
         for name, x, y in TRIP:
-            await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.evaluate(MOVE, [[x, y], 12.6]); await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(700)
-            early = await pg.evaluate(READ); await pg.wait_for_timeout(14000); r = await pg.evaluate(READ)
-            pick = lambda v: [s for s in v['li'] if re.search(r'Wind before now|high and low|Tide Height:|[Cc]urrent.*NOAA|Water temp|Swell|Waves|wave|Blend|rain', s)]
-            far = [s for s in r['li'] for d in re.findall(r'(?:Wind before now|high and low).*?([\d.]+) nmi', s) if float(d) > 15]
-            wind = next((s for s in r['li'] if s.startswith('Wind before now')), None); cmp = None
-            m = wind and re.search(r'NOAA (.+?), ([\d.]+) nmi', wind)
-            for k, v in (r['measured'] or {}).get('wind', {}).items():
-                if m and v['latest'] and k.isdigit() and {'8518750': 'The Battery', '8530973': 'Robbins Reef', '8531680': 'Sandy Hook', '8516945': 'Kings Point'}[k] == m[1]:
-                    t = dt.datetime.fromtimestamp(v['latest']['t'] / 1000, dt.timezone.utc).strftime('%Y-%m-%d %H:%M'); cmp = [m[1], t, 'app', v['latest'].get('kt'), v['latest'].get('dir'), 'NOAA', noaa(k, t)]
-            bad += bool(far or r['errors'])
-            print('\n==', name, '\n title:', r['title'], '|', r['h1'], '\n tiles:', r['tiles'], '\n wind line:', r['wline'], '\n at once, while it loads:', early['title'], '|', early['wline'], '|', next((s for s in early['li'] if s.startswith('Wind before now')), 'no measured wind named')[:160])
-            print(' compared with NOAA:', cmp, '| over 15 nmi:', far, '| broken words:', r['errors'])
-            for s in pick(r): print('   -', s[:330])
-            before = name
+            await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(800); await pg.evaluate(MOVE, [[x, y], 12.6])
+            for _ in range(20):
+                await pg.wait_for_timeout(500); v = await pg.evaluate("(()=>{const v=window.__mwt.S.view||window.__mwt.S.focus;return v?[v.lon,v.lat]:null})()")
+                if v and math.hypot(v[0] - x, v[1] - y) < .12: break
+            await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(400); early = await pg.evaluate(READ); await pg.wait_for_timeout(15000); r = await pg.evaluate(READ)
+            first = lambda q, v=r: next((s for s in v['li'] if re.search(q, s)), 'none named'); wind = first('^Wind before now'); cmp = None; m = re.search(r'NOAA (.+?), ([\d.]+) nmi', wind)
+            far = [s[:90] for s in r['li'] for d in re.findall(r'(?:Wind before now|high and low).*?([\d.]+) nmi', s) if float(d) > 15]
+            for k, w in (r['measured'] or {}).get('wind', {}).items():
+                if m and w['latest'] and k.isdigit() and {'8518750': 'The Battery', '8530973': 'Robbins Reef', '8531680': 'Sandy Hook', '8516945': 'Kings Point'}[k] == m[1]:
+                    t = dt.datetime.fromtimestamp(w['latest']['t'] / 1000, dt.timezone.utc).strftime('%Y-%m-%d %H:%M'); cmp = [m[1], t, 'app', w['latest'].get('kt'), w['latest'].get('dir'), 'NOAA', noaa(k, t)]
+            bad += bool(far or r['errors'] or not v)
+            print('\n==', name, '| view', v, '| title:', r['title'], '|', r['tiles'], '\n wind:', r['wline'], '\n from:', wind[:170], '\n early temperatures:', first('high and low')[:190], '\n at once:', early['title'], '|', early['wline'], '|', first('^Wind before now', early)[:90])
+            print(' NOAA:', cmp, '| over 15 nmi:', far, '| broken words:', r['errors'], '\n current:', first('^Current station')[:110], '| tide:', first('^Tide Height:')[:90], '\n water temperature:', first('^Water temperature')[:110], '| waves:', first('^Waves here')[:110], '| rain:', first('^Rain')[:120])
         print('\npage errors:', errs); await b.close()
     print(bad, 'stops with a fault'); return 0
 if __name__ == '__main__': sys.exit(asyncio.run(main()))
