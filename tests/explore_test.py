@@ -501,7 +501,7 @@ async def checks(p, w, h, dpr):
     # date: day 9 is tidal only
     await setS("{day:9}"); await pg.wait_for_timeout(900)
     wtxt = await ev("document.getElementById('g-weather').textContent")
-    ok(f'{tag} beyond 7 days: weather says not published, tides still shown', 'reach 7 days' in wtxt and await ev("document.querySelectorAll('#p-tide svg.chart').length") == 1, wtxt[:80])
+    ok(f'{tag} beyond 7 days: weather says how far its forecast goes, tides still shown', 'Forecast to 7 days' in wtxt and await ev("document.querySelectorAll('#p-tide svg.chart').length") == 1, wtxt[:80])
     await setS("{day:0}"); await pg.wait_for_timeout(400)
     await pg.screenshot(path=f'tests/out/t_exp_{w}.png')
     await setS("{sheet:'partial'}"); await pg.wait_for_timeout(500)
@@ -951,7 +951,7 @@ async def past_midnight(p):
     ok('past midnight: the same date, time, readings and arrows', all(a[k] == c[k] for k in ('date', 'time', 'tiles', 'arrows')) and a['arrows'] and (a['day'], c['day']) == (2, 1), (a, c))
     # the full sheet, over the next midnight
     await ev("window.__mwt.set({sheet:'expanded',day:3,t:null,exact:false})"); await pg.wait_for_timeout(2500)
-    ROW = "()=>({on:document.querySelector('.days [aria-pressed=true]').getAttribute('aria-label'),head:document.querySelector('.datectx strong').textContent,today:document.querySelector('.days [data-day=\"0\"]').innerText.replace(/\\s+/g,' ')})"
+    ROW = "()=>({on:document.querySelector('.days [aria-pressed=true]').getAttribute('aria-label'),head:document.querySelector('.datectx strong')?.textContent||'',today:document.querySelector('.days [data-day=\"0\"]').innerText.replace(/\\s+/g,' ')})"
     a = await ev(ROW); await ev("window.__to(window.__mwt.dayStart(1)+5000)"); await ev(back); await pg.wait_for_timeout(1500); c = await ev(ROW)
     ok('full sheet past midnight: the same date is marked in the row and named above the cards, and Today is the new date', a['on'] == c['on'] == a['head'] == c['head'] and a['today'] != c['today'], (a, c))
     # the full sheet on Now, over midnight: today is the new date, with its own events
