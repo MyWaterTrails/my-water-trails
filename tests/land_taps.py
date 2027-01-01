@@ -42,7 +42,8 @@ async def main():
             if want == 'none': ok(f'{what}, zoom {z}: nothing is selected, and there is no ring', f is None and s['ring'] is None, more); continue
             if not f: ok(f'{what}, zoom {z}: goes to the water', False, 'nothing selected'); continue
             d = metres(lat, lon, f['lat'], f['lon']); far = min(500, max(150, 24 * 78271.5 * math.cos(math.radians(lat)) / 2 ** z)); more += f" · {d:.0f} m from the tap"
-            if want == 'here': ok(f'{what}, zoom {z}: stays on that very spot', d < 3, more)
+            pixel = 78271.5 * math.cos(math.radians(lat)) / 2 ** z  # in metres; a touch lands on a whole pixel, so up to half of one aside each way
+            if want == 'here': ok(f'{what}, zoom {z}: stays on that very spot', d < max(3, .75 * pixel), more)
             else:
                 if want == 'move': ok(f'{what}, zoom {z}: goes to the water, no farther than {far:.0f} m', 1 < d <= far * 1.03, more)
                 if 'pier' in what: ok(f'{what}, zoom {z}: to the water beside the pier, not off its end', d < 45, more)
