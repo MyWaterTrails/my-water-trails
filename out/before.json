@@ -1,0 +1,2782 @@
+[
+[
+"station George Washington Bridge",
+40.84958,
+-73.94982,
+"Hudson River",
+"40.8496° N, 73.9498° W",
+[
+[
+"Hudson River",
+"river",
+0.19
+]
+]
+],
+[
+"station Port Jefferson Harbor entrance",
+40.9699,
+-73.09165,
+"Port Jefferson Harbor",
+"40.9699° N, 73.0917° W",
+[]
+],
+[
+"station Stratford Shoal, 2 miles south of",
+41.02297,
+-73.10477,
+"Long Island Sound",
+"41.0230° N, 73.1048° W",
+[]
+],
+[
+"station Eatons Neck, 2.5 miles east of",
+40.95742,
+-73.34198,
+"Open water",
+"40.9574° N, 73.3420° W",
+[]
+],
+[
+"station Eatons Neck, 3 miles north of",
+41.00505,
+-73.405,
+"Long Island Sound",
+"41.0050° N, 73.4050° W",
+[]
+],
+[
+"station The Cows, 2 miles SE of",
+40.98858,
+-73.49582,
+"Long Island Sound",
+"40.9886° N, 73.4958° W",
+[]
+],
+[
+"station Stamford Harbor entrance",
+41.01535,
+-73.53695,
+"Stamford Harbor",
+"41.0153° N, 73.5370° W",
+[]
+],
+[
+"station Matinecock Point, 1.7 miles northwest of",
+40.92455,
+-73.65585,
+"Long Island Sound",
+"40.9246° N, 73.6559° W",
+[]
+],
+[
+"station Execution Rocks",
+40.87325,
+-73.7334,
+"Long Island Sound",
+"40.8732° N, 73.7334° W",
+[]
+],
+[
+"station Hart Island, southeast of",
+40.8432,
+-73.76225,
+"Long Island Sound",
+"40.8432° N, 73.7622° W",
+[]
+],
+[
+"station Throgs Neck Bridge",
+40.80105,
+-73.7921,
+"Long Island Sound",
+"Near Fort Totten",
+[]
+],
+[
+"station Sandy Hook Channel, Front Range Light",
+40.4874,
+-73.9933,
+"Sandy Hook Bay",
+"40.4874° N, 73.9933° W",
+[]
+],
+[
+"station Chapel Hill Channel, South End",
+40.4758,
+-74.0497,
+"Sandy Hook Bay",
+"40.4758° N, 74.0497° W",
+[]
+],
+[
+"station Ambrose Channel",
+40.5167,
+-73.9747,
+"Open water",
+"40.5167° N, 73.9747° W",
+[]
+],
+[
+"station Rockaway Inlet Jetty, 1 nm SW of",
+40.533,
+-73.9608,
+"Open water",
+"40.5330° N, 73.9608° W",
+[]
+],
+[
+"station Rockaway Inlet Entrance",
+40.5622,
+-73.9365,
+"Rockaway Inlet",
+"40.5622° N, 73.9365° W",
+[]
+],
+[
+"station Ward Point Bend",
+40.4931,
+-74.2507,
+"Narrows",
+"Near Conference House Park",
+[]
+],
+[
+"station Tremley Point",
+40.5889,
+-74.206,
+"Rum Creek",
+"40.5889° N, 74.2060° W",
+[
+[
+"Rum Creek",
+"river",
+0.05
+],
+[
+"Rahway River",
+"river",
+0.25
+]
+]
+],
+[
+"station Gulfport, Arthur Kill",
+40.6289,
+-74.2032,
+"Morses Creek",
+"40.6289° N, 74.2032° W",
+[
+[
+"Morses Creek",
+"river",
+0.25
+],
+[
+"Old Place Creek",
+"river",
+0.38
+]
+]
+],
+[
+"station Middle Reach, Newark Bay",
+40.6763,
+-74.1352,
+"Newark Bay",
+"40.6763° N, 74.1352° W",
+[
+[
+"Port Elizabeth Branch Reach",
+"canal",
+0.43
+]
+]
+],
+[
+"station Constable Hook Approach",
+40.6507,
+-74.0606,
+"Upper New York Bay",
+"40.6507° N, 74.0606° W",
+[]
+],
+[
+"station Robbins Reef Light, 0.6 nm E of",
+40.6552,
+-74.0507,
+"Upper New York Bay",
+"40.6552° N, 74.0507° W",
+[]
+],
+[
+"station Gowanus Bay Entrance",
+40.6625,
+-74.0181,
+"Gowanus Bay",
+"Near 19th St",
+[
+[
+"Gowanus Canal",
+"canal",
+0.42
+]
+]
+],
+[
+"station Red Hook Channel",
+40.6723,
+-74.0239,
+"Upper Bay",
+"Near Valentino Pier beach",
+[]
+],
+[
+"station Dimond Reef",
+40.6979,
+-74.0213,
+"Hudson River",
+"40.6979° N, 74.0213° W",
+[
+[
+"Hudson River",
+"river",
+0.37
+]
+]
+],
+[
+"station Brooklyn Bridge",
+40.706,
+-73.9977,
+null,
+null,
+[]
+],
+[
+"station Corlears Hook",
+40.7095,
+-73.9764,
+"East River",
+"Near Wallabout Channel",
+[]
+],
+[
+"station Newtown Creek",
+40.7347,
+-73.9657,
+"East River",
+"Near Hunters Point South",
+[
+[
+"Newtown Creek",
+"river",
+0.06
+]
+]
+],
+[
+"station Hell Gate",
+40.7783,
+-73.9383,
+"East River",
+"Near Halletts Cove Beach",
+[
+[
+"Harlem River",
+"river",
+0.19
+]
+]
+],
+[
+"station Harlem River, south end",
+40.7861,
+-73.9369,
+"Harlem River",
+"Near Halletts Cove Beach",
+[
+[
+"Harlem River",
+"river",
+0.01
+]
+]
+],
+[
+"station Hudson River Entrance",
+40.7076,
+-74.0253,
+"Hudson River",
+"Near Pier 26",
+[
+[
+"Hudson River",
+"river",
+0.04
+]
+]
+],
+[
+"station Hudson River, Pier 92",
+40.7707,
+-74.0028,
+"Hudson River",
+"Near Pier 96",
+[
+[
+"Hudson River",
+"river",
+0.08
+]
+]
+],
+[
+"station Spuyten Duyvil",
+40.8779,
+-73.9287,
+"Hudson River",
+"Near Dyckman Street beach",
+[
+[
+"Spuyten Duyvil Creek",
+"river",
+0.11
+],
+[
+"Hudson River",
+"river",
+0.28
+]
+]
+],
+[
+"station Marine Parkway Bridge, Rockaway Inlet",
+40.5715,
+-73.88305,
+"Jamaica Bay & Rockaway Inlet",
+"Near Riis Landing beach",
+[]
+],
+[
+"station Raritan River Entrance, Victory Bridge",
+40.50927,
+-74.29124,
+"Raritan River",
+"40.5093° N, 74.2912° W",
+[
+[
+"Raritan River",
+"river",
+0.1
+]
+]
+],
+[
+"station Canarsie (midchannel), Jamaica Bay",
+40.627,
+-73.882,
+"Jamaica Bay & Rockaway Inlet",
+"Near Canarsie Pier",
+[]
+],
+[
+"station Bergen Point",
+40.6422,
+-74.1513,
+"Open water",
+"40.6422° N, 74.1513° W",
+[]
+],
+[
+"station Bayonne Bridge",
+40.6417,
+-74.1433,
+"Open water",
+"40.6417° N, 74.1433° W",
+[]
+],
+[
+"station The Narrows",
+40.6064,
+-74.038,
+"Narrows",
+"Near Denyse Pier/Fort Hamilton Beach",
+[]
+],
+[
+"station Gowanus Flats LBB 32",
+40.6721,
+-74.0399,
+"Upper New York Bay",
+"40.6721° N, 74.0399° W",
+[]
+],
+[
+"station Kill Van Kull LB 14, east of Bayonne Bridge",
+40.64358,
+-74.13889,
+"Open water",
+"40.6436° N, 74.1389° W",
+[]
+],
+[
+"station Newark Bay Entrance LB 18",
+40.64708,
+-74.1555,
+"Open water",
+"40.6471° N, 74.1555° W",
+[]
+],
+[
+"station Herod Point, 5.0 n.mi. NW of",
+41.02733,
+-72.91217,
+"Open water",
+"41.0273° N, 72.9122° W",
+[]
+],
+[
+"station Sound Beach, 2.2 miles north of",
+41.0055,
+-72.97417,
+"Open water",
+"41.0055° N, 72.9742° W",
+[]
+],
+[
+"station Stratford Point, 6.1 miles south of",
+41.0495,
+-73.09667,
+"Long Island Sound",
+"41.0495° N, 73.0967° W",
+[]
+],
+[
+"station Old Field Point, 2.9 n.mi. NNW of",
+41.022,
+-73.1395,
+"Long Island Sound",
+"41.0220° N, 73.1395° W",
+[]
+],
+[
+"station Old Field Point, 2 miles northeast of",
+41.00383,
+-73.095,
+"Open water",
+"41.0038° N, 73.0950° W",
+[]
+],
+[
+"station Old Field Point, 1 mile east of",
+40.9745,
+-73.09667,
+"Port Jefferson Harbor",
+"40.9745° N, 73.0967° W",
+[]
+],
+[
+"station Crane Neck Point, 0.5 mile northwest of",
+40.96667,
+-73.16667,
+"Open water",
+"40.9667° N, 73.1667° W",
+[]
+],
+[
+"station Shoal Point, 6 miles south of",
+41.02833,
+-73.23383,
+"Long Island Sound",
+"41.0283° N, 73.2338° W",
+[]
+],
+[
+"station Crane Neck Point, 3.4 miles WNW of",
+40.98333,
+-73.23117,
+"Open water",
+"40.9833° N, 73.2312° W",
+[]
+],
+[
+"station Crane Neck Point, 3.7 miles WSW of",
+40.93833,
+-73.23117,
+"Open water",
+"40.9383° N, 73.2312° W",
+[]
+],
+[
+"station Sheffield I. Tower, 1.1 miles SE of",
+41.03283,
+-73.4055,
+"Long Island Sound",
+"41.0328° N, 73.4055° W",
+[]
+],
+[
+"station Eatons Neck Pt., 2.5 n.mi. NNW of",
+40.9955,
+-73.41,
+"Long Island Sound",
+"40.9955° N, 73.4100° W",
+[]
+],
+[
+"station Eatons Neck Pt., 1.3 miles north of",
+40.97667,
+-73.39617,
+"Long Island Sound",
+"40.9767° N, 73.3962° W",
+[]
+],
+[
+"station Eatons Neck Pt., 1.8 miles west of",
+40.95,
+-73.43333,
+"Long Island Sound",
+"40.9500° N, 73.4333° W",
+[]
+],
+[
+"station Huntington Bay, off East Fort Point",
+40.92667,
+-73.4175,
+"Huntington Bay",
+"40.9267° N, 73.4175° W",
+[]
+],
+[
+"station Northport Bay entrance (in channel)",
+40.90883,
+-73.4075,
+"Huntington Bay",
+"40.9088° N, 73.4075° W",
+[]
+],
+[
+"station Northport Bay, south of Duck I. Bluff",
+40.91667,
+-73.38333,
+"Northport Bay",
+"40.9167° N, 73.3833° W",
+[]
+],
+[
+"station Long Neck Point, 0.6 mile south of",
+41.02633,
+-73.478,
+"Long Island Sound",
+"41.0263° N, 73.4780° W",
+[]
+],
+[
+"station Lloyd Point, 1.3 miles NNW of",
+40.96583,
+-73.495,
+"Long Island Sound",
+"40.9658° N, 73.4950° W",
+[]
+],
+[
+"station Shippan Point, 1.3 miles SSE of",
+40.99967,
+-73.51717,
+"Long Island Sound",
+"40.9997° N, 73.5172° W",
+[]
+],
+[
+"station Rocky Point, 1 mile east of",
+40.91917,
+-73.5005,
+"Oyster Bay",
+"40.9192° N, 73.5005° W",
+[]
+],
+[
+"station Harbor ent., south of Plum Point",
+40.9,
+-73.51667,
+"Oyster Bay",
+"40.9000° N, 73.5167° W",
+[]
+],
+[
+"station Harbor, west of Soper Point",
+40.88333,
+-73.53333,
+"Oyster Bay Harbor",
+"40.8833° N, 73.5333° W",
+[
+[
+"Mill Pond Tributary",
+"river",
+0.5
+]
+]
+],
+[
+"station Cold Spring Harbor",
+40.88333,
+-73.48333,
+"Cold Spring Harbor",
+"40.8833° N, 73.4833° W",
+[
+[
+"Eel Creek",
+"stream",
+0.3
+]
+]
+],
+[
+"station Greenwich Point, 1.1 miles south of",
+40.98367,
+-73.567,
+"Long Island Sound",
+"40.9837° N, 73.5670° W",
+[]
+],
+[
+"station Greenwich Point, 2.5 miles south of",
+40.96,
+-73.56133,
+"Long Island Sound",
+"40.9600° N, 73.5613° W",
+[]
+],
+[
+"station Oak Neck Point, 0.6 mile north of",
+40.925,
+-73.567,
+"Long Island Sound",
+"40.9250° N, 73.5670° W",
+[]
+],
+[
+"station Cos Cob Harbor, off Goose Island",
+41.01639,
+-73.60008,
+"Captain Harbor",
+"41.0164° N, 73.6001° W",
+[]
+],
+[
+"station Captain Hbr. Ent., 0.6 mile southwest of",
+40.99417,
+-73.5945,
+"Captain Harbor",
+"40.9942° N, 73.5945° W",
+[]
+],
+[
+"station Parsonage Point, 1.3 n.mi. ESE of",
+40.9375,
+-73.65817,
+"Long Island Sound",
+"40.9375° N, 73.6582° W",
+[]
+],
+[
+"station Peningo Neck, 0.6 mi. off Parsonage Pt",
+40.93867,
+-73.675,
+"Long Island Sound",
+"40.9387° N, 73.6750° W",
+[]
+],
+[
+"station Matinecock Point, 0.7 mile NNW of",
+40.91333,
+-73.64,
+"Long Island Sound",
+"40.9133° N, 73.6400° W",
+[]
+],
+[
+"station Hempstead Harbor, 0.3 mile north of",
+40.862,
+-73.6745,
+"Hempstead Harbor",
+"40.8620° N, 73.6745° W",
+[]
+],
+[
+"station Hempstead Harbor, off Glenwood Landing",
+40.82834,
+-73.64974,
+"Hempstead Harbor",
+"40.8283° N, 73.6497° W",
+[]
+],
+[
+"station Delancey Point, 1 mile southeast of",
+40.91667,
+-73.71217,
+"Long Island Sound",
+"40.9167° N, 73.7122° W",
+[]
+],
+[
+"station Mamaroneck Harbor",
+40.93333,
+-73.71667,
+"Mamaroneck Harbor",
+"40.9333° N, 73.7167° W",
+[]
+],
+[
+"station Echo Bay entrance",
+40.9,
+-73.76487,
+"Long Island Sound",
+"40.9000° N, 73.7649° W",
+[
+[
+"Titus Mill-Pond",
+"stream",
+0.44
+]
+]
+],
+[
+"station Davids Island, channel 0.1 mile east of",
+40.88333,
+-73.76667,
+"Long Island Sound",
+"40.8833° N, 73.7667° W",
+[]
+],
+[
+"station Huckleberry Island, 0.2 mile NW of",
+40.8905,
+-73.75717,
+"Long Island Sound",
+"40.8905° N, 73.7572° W",
+[]
+],
+[
+"station Huckleberry Island, 0.6 mile SE of",
+40.88,
+-73.74583,
+"Long Island Sound",
+"40.8800° N, 73.7458° W",
+[]
+],
+[
+"station Manhasset Bay entrance",
+40.82917,
+-73.72967,
+"Manhasset Bay",
+"40.8292° N, 73.7297° W",
+[
+[
+"Mitchell's Creek",
+"river",
+0.42
+]
+]
+],
+[
+"station Hart Island, 0.3 n.mi. SSE of",
+40.8405,
+-73.76567,
+"Long Island Sound",
+"40.8405° N, 73.7657° W",
+[]
+],
+[
+"station City Island Bridge",
+40.85783,
+-73.79333,
+"Long Island Sound",
+"Near Pelham Bay Park",
+[]
+],
+[
+"station Eastchester Bay, near Big Tom",
+40.83667,
+-73.79533,
+"Long Island Sound",
+"40.8367° N, 73.7953° W",
+[]
+],
+[
+"station Hutchinson R., Pelham Highway Bridge",
+40.86184,
+-73.8168,
+"Hutchinson River",
+"40.8618° N, 73.8168° W",
+[
+[
+"Hutchinson River",
+"river",
+0.04
+]
+]
+],
+[
+"station Throgs Neck, 0.3 n.mi. NE of",
+40.81067,
+-73.7855,
+"Long Island Sound",
+"40.8107° N, 73.7855° W",
+[]
+],
+[
+"station Throgs Neck, 0.4 mile south of",
+40.79833,
+-73.79083,
+"Little Neck Bay & the Sound",
+"Near Fort Totten",
+[]
+],
+[
+"station Throgs Neck, 0.2 mile S of (Willets Point)",
+40.802,
+-73.79133,
+"Long Island Sound",
+"Near Fort Totten",
+[]
+],
+[
+"station Cryders Point, 0.4 mile NNW of",
+40.8003,
+-73.7987,
+"Long Island Sound",
+"Near Fort Totten",
+[]
+],
+[
+"station Bronx-Whitestone Bridge, East of",
+40.8017,
+-73.8267,
+"East River",
+"Near Francis Lewis Park",
+[]
+],
+[
+"station College Point Reef, 0.25 n.mi. NW of",
+40.801,
+-73.8547,
+"East River",
+"Near Clason Point Park",
+[
+[
+"Bronx River",
+"river",
+0.43
+]
+]
+],
+[
+"station Flushing Creek entrance",
+40.765,
+-73.845,
+"Flushing Bay & Creek",
+"Near Flushing Bay",
+[
+[
+"Flushing Creek",
+"river",
+0.06
+],
+[
+"Mill Creek",
+"stream",
+0.23
+]
+]
+],
+[
+"station Rikers I. chan., off La Guardia Field",
+40.7833,
+-73.8833,
+"Bowery Bay",
+"40.7833° N, 73.8833° W",
+[]
+],
+[
+"station Bronx River (1 mile north of Hunts Pt.)",
+40.81519,
+-73.87496,
+"Bronx River",
+"Near Hunts Point Riverside Park",
+[
+[
+"Bronx River",
+"river",
+0.11
+]
+]
+],
+[
+"station Hunts Point, southwest of",
+40.8,
+-73.8833,
+"Barretto Cove",
+"Near Barretto Point Park",
+[]
+],
+[
+"station South Brother Island, NW of",
+40.7967,
+-73.9017,
+"Barretto Cove",
+"Near Barretto Point Park",
+[]
+],
+[
+"station Off Winthrop Ave., Astoria",
+40.7867,
+-73.9167,
+"Little Hell Gate",
+"40.7867° N, 73.9167° W",
+[]
+],
+[
+"station Roosevelt Is., west of, off 75th Street",
+40.7667,
+-73.94974,
+"Hallets Cove",
+"Near Halletts Cove Beach",
+[]
+],
+[
+"station Roosevelt Island, east of, off 36th Avenue",
+40.7636,
+-73.9455,
+"East River",
+"Near Halletts Cove Beach",
+[]
+],
+[
+"station Roosevelt Is., west of, off 67th Street",
+40.7623,
+-73.954,
+"Hallets Cove",
+"Near Anable Basin",
+[]
+],
+[
+"station Roosevelt Is., west of, off 63rd Street",
+40.7597,
+-73.9545,
+"Hallets Cove",
+"Near Anable Basin",
+[]
+],
+[
+"station Roosevelt Island, east of",
+40.7582,
+-73.9513,
+"Hallets Cove",
+"Near Anable Basin",
+[]
+],
+[
+"station Manhattan, off 31st Street",
+40.7397,
+-73.9695,
+"East River",
+"Near Hunters Point South",
+[
+[
+"Newtown Creek",
+"river",
+0.33
+]
+]
+],
+[
+"station Willis Ave. Bridge, 0.1 mile NW of",
+40.805,
+-73.93,
+"Harlem River & Spuyten Duyvil",
+"Near Bronx Kill West",
+[
+[
+"Harlem River",
+"river",
+0.01
+]
+]
+],
+[
+"station Madison Ave. Bridge",
+40.8133,
+-73.935,
+"Harlem River",
+"Near Bronx Kill West",
+[
+[
+"Harlem River",
+"river",
+0.07
+]
+]
+],
+[
+"station Macombs Dam Bridge",
+40.82869,
+-73.93411,
+"Harlem River",
+"40.8288° N, 73.9343° W",
+[
+[
+"Harlem River",
+"river",
+0.01
+]
+]
+],
+[
+"station High Bridge",
+40.8417,
+-73.9308,
+"Harlem River",
+"40.8417° N, 73.9308° W",
+[
+[
+"Harlem River",
+"river",
+0.03
+]
+]
+],
+[
+"station West 207th Street Bridge",
+40.8633,
+-73.915,
+"Harlem River & Spuyten Duyvil",
+"Near West 202nd St",
+[
+[
+"Harlem River",
+"river",
+0.01
+]
+]
+],
+[
+"station Broadway Bridge",
+40.87398,
+-73.9117,
+"Harlem River & Spuyten Duyvil",
+"Near Muscota Marsh",
+[
+[
+"Harlem River Ship Canal",
+"canal",
+0.02
+],
+[
+"Harlem River",
+"river",
+0.12
+],
+[
+"Spuyten Duyvil Creek",
+"river",
+0.21
+]
+]
+],
+[
+"station Henry Hudson Bridge, 0.7 nmi. SE of",
+40.8767,
+-73.9217,
+"Harlem River & Spuyten Duyvil",
+"Near Muscota Marsh",
+[
+[
+"Spuyten Duyvil Creek",
+"river",
+0.02
+],
+[
+"Harlem River Ship Canal",
+"canal",
+0.27
+]
+]
+],
+[
+"station Fire I. Inlet, 0.5 mi. S of Oak Beach",
+40.6297,
+-73.3067,
+"Fire Island Inlet",
+"40.6297° N, 73.3067° W",
+[]
+],
+[
+"station Jones Inlet",
+40.5917,
+-73.5667,
+"Long Creek",
+"40.5917° N, 73.5667° W",
+[
+[
+"Long Creek",
+"river",
+0.12
+],
+[
+"Jones Bay",
+"river",
+0.12
+]
+]
+],
+[
+"station Long Beach, inside, between bridges",
+40.595,
+-73.66,
+"Island Park Harbor",
+"40.5950° N, 73.6600° W",
+[
+[
+"Island Park Canal",
+"canal",
+0.11
+]
+]
+],
+[
+"station East Rockaway Inlet",
+40.59,
+-73.755,
+"Norton Basin",
+"Near Bayswater Park",
+[]
+],
+[
+"station Rockaway Point",
+40.5363,
+-73.9413,
+"Open water",
+"40.5363° N, 73.9413° W",
+[]
+],
+[
+"station Beach Channel (bridge)",
+40.5905,
+-73.8206,
+"Jamaica Bay & Rockaway Inlet",
+"Near Bay Breeze Park beach",
+[]
+],
+[
+"station Grass Hassock Channel",
+40.61,
+-73.785,
+"Sommerville Basin",
+"40.6100° N, 73.7850° W",
+[]
+],
+[
+"station Norton Point, WSW of",
+40.555,
+-74.0217,
+"Lower New York Bay",
+"40.5550° N, 74.0217° W",
+[]
+],
+[
+"station Bay Ridge, west of",
+40.6257,
+-74.054,
+"Upper New York Bay",
+"Near Alice Austen House/Buono Beach",
+[]
+],
+[
+"station Statue of Liberty, east of",
+40.69,
+-74.03,
+"Upper New York Bay",
+"Near Valentino Pier beach",
+[]
+],
+[
+"station Grants Tomb",
+40.80866,
+-73.96954,
+"Hudson River",
+"40.8087° N, 73.9695° W",
+[
+[
+"Hudson River",
+"river",
+0.27
+]
+]
+],
+[
+"station Riverdale",
+40.9,
+-73.91667,
+"Hudson River",
+"40.9000° N, 73.9167° W",
+[
+[
+"Alder Brook",
+"stream",
+0.2
+]
+]
+],
+[
+"station Mount St. Vincent College, SW of",
+40.90827,
+-73.91314,
+"Hudson River",
+"40.9083° N, 73.9131° W",
+[
+[
+"Lost Brook",
+"stream",
+0.44
+],
+[
+"Hudson River",
+"river",
+0.45
+]
+]
+],
+[
+"station Dobbs Ferry",
+41.01667,
+-73.88333,
+"Hudson River",
+"41.0167° N, 73.8833° W",
+[
+[
+"Wickers Creek",
+"stream",
+0.26
+],
+[
+"Hudson River",
+"river",
+0.41
+]
+]
+],
+[
+"station Sandy Hook Chan., 0.4 mi. W of N. Tip",
+40.4798,
+-74.0217,
+"Sandy Hook Bay",
+"40.4798° N, 74.0217° W",
+[]
+],
+[
+"station New Dorp Beach, 1.2 miles south of",
+40.54,
+-74.0967,
+"Lower New York Bay",
+"40.5400° N, 74.0967° W",
+[]
+],
+[
+"station Old Orchard Shoal Lt., 1.2 mi. ENE of",
+40.5183,
+-74.0733,
+"Lower New York Bay",
+"40.5183° N, 74.0733° W",
+[]
+],
+[
+"station Coney Island Lt., 1.5 miles SSE of",
+40.5517,
+-74.005,
+"Lower New York Bay",
+"40.5517° N, 74.0050° W",
+[]
+],
+[
+"station Hoffman Island, 0.2 mile west of",
+40.5833,
+-74.0667,
+"Narrows",
+"Near South Beach",
+[]
+],
+[
+"station Coney Island Channel, west end",
+40.57,
+-74.0083,
+"Lower New York Bay",
+"Near Kaiser Park",
+[]
+],
+[
+"station Raritan Bay Reach Channel",
+40.4893,
+-74.1177,
+"Lower New York Bay",
+"40.4893° N, 74.1177° W",
+[]
+],
+[
+"station Red Bank, 1.4 miles south of",
+40.4817,
+-74.21,
+"Lower New York Bay",
+"40.4817° N, 74.2100° W",
+[]
+],
+[
+"station Seguine Point",
+40.504,
+-74.1853,
+"Lower New York Bay",
+"Near Lemon Creek Park",
+[]
+],
+[
+"station Ward Point, ESE",
+40.4883,
+-74.2247,
+"Lower New York Bay",
+"40.4883° N, 74.2247° W",
+[]
+],
+[
+"station Tottenville, Arthur Kill River",
+40.5133,
+-74.255,
+"Lower New York Bay",
+"Near Conference House Park",
+[]
+],
+[
+"station Tufts Point-Smoking Point",
+40.5567,
+-74.2233,
+"Open water",
+"40.5567° N, 74.2233° W",
+[
+[
+"Sleight Creek",
+"stream",
+0.44
+]
+]
+],
+[
+"station Elizabethport",
+40.6467,
+-74.1817,
+"Bridge Creek",
+"40.6467° N, 74.1817° W",
+[
+[
+"Bridge Creek",
+"river",
+0.16
+],
+[
+"Elizabeth River",
+"river",
+0.37
+]
+]
+],
+[
+"station Bergen Point, East Reach",
+40.64064,
+-74.12496,
+"Open water",
+"40.6406° N, 74.1250° W",
+[]
+],
+[
+"station South Reach, Newark Bay",
+40.65627,
+-74.1388,
+"Newark Bay",
+"40.6563° N, 74.1388° W",
+[]
+],
+[
+"station Lincoln Highway Bridge, Hackensack River",
+40.73277,
+-74.09862,
+"Hackensack River",
+"40.7328° N, 74.0986° W",
+[
+[
+"Hackensack River",
+"river",
+0.08
+]
+]
+],
+[
+"station Lincoln Highway Bridge, Passaic River",
+40.7333,
+-74.11721,
+"Passaic River",
+"40.7333° N, 74.1172° W",
+[
+[
+"Passaic River",
+"river",
+0.05
+],
+[
+"Sawyers Ditch",
+"canal",
+0.11
+]
+]
+],
+[
+"place Sebago Canoe Club",
+40.626475,
+-73.904661,
+"Jamaica Bay & Rockaway Inlet",
+"Near Sebago Canoe Club",
+[]
+],
+[
+"place Floyd Bennett Field Seaplane Ramp",
+40.595909,
+-73.881082,
+"Jamaica Bay & Rockaway Inlet",
+"Near Floyd Bennett Field Seaplane Ramp",
+[]
+],
+[
+"place Kaiser Park",
+40.580736,
+-73.99773,
+"Narrows",
+"Near Kaiser Park",
+[
+[
+"Coney Island Creek",
+"stream",
+0.08
+]
+]
+],
+[
+"place Denyse Pier/Fort Hamilton Beach",
+40.608615,
+-74.035092,
+"Narrows",
+"Near Denyse Pier/Fort Hamilton Beach",
+[]
+],
+[
+"place 19th St Canoe Launch",
+40.667464,
+-74.000165,
+"Upper Bay",
+"Near 19th St",
+[
+[
+"Gowanus Canal",
+"canal",
+0.04
+],
+[
+"Eleventh Street Basin",
+"canal",
+0.34
+]
+]
+],
+[
+"place Bush Terminal Park Pier 5",
+40.654977,
+-74.017262,
+"Upper New York Bay",
+"40.6547° N, 74.0175° W",
+[]
+],
+[
+"place Bush Terminal Park Lagoons",
+40.654158,
+-74.019793,
+"Upper New York Bay",
+"40.6544° N, 74.0200° W",
+[]
+],
+[
+"place Valentino Pier beach",
+40.678599,
+-74.018399,
+"Upper Bay",
+"Near Valentino Pier beach",
+[]
+],
+[
+"place Pier 4 Beach",
+40.696713,
+-73.999053,
+"East River",
+"Near Pier 4 Beach",
+[]
+],
+[
+"place Pier 2 Kayak dock",
+40.699963,
+-73.997871,
+"East River",
+"Near Pier 2",
+[]
+],
+[
+"place Dumbo Cove (Main Street Beach)",
+40.704489,
+-73.990685,
+"East River",
+"Near Dumbo Cove (Main Street Beach)",
+[]
+],
+[
+"place Wallabout Channel rowing dock",
+40.705839,
+-73.970342,
+"Wallabout Channel",
+"Near Wallabout Channel",
+[]
+],
+[
+"place Hunters Point South kayak launch",
+40.73837,
+-73.960124,
+"East River",
+"Near Hunters Point South",
+[
+[
+"Newtown Creek",
+"river",
+0.04
+]
+]
+],
+[
+"place North 9th Street kayak launch",
+40.722433,
+-73.96274,
+"East River",
+"Near North 9th Street",
+[]
+],
+[
+"place Bushwick Inlet",
+40.724619,
+-73.958903,
+"Bushwick Inlet",
+"Near Bushwick Inlet",
+[]
+],
+[
+"place Manhattan Ave. Street End Park",
+40.739114,
+-73.955213,
+"Newtown Creek",
+"Near Manhattan Ave. Street End Park",
+[
+[
+"Newtown Creek",
+"river",
+0.02
+],
+[
+"Dutch Kills",
+"river",
+0.39
+],
+[
+"Whale Creek",
+"river",
+0.44
+]
+]
+],
+[
+"place Anable Basin kayak dock",
+40.748066,
+-73.954266,
+"East River",
+"Near Anable Basin",
+[]
+],
+[
+"place Halletts Cove Beach",
+40.76949,
+-73.935717,
+"Hallets Cove",
+"Near Halletts Cove Beach",
+[]
+],
+[
+"place Randalls Island Beach",
+40.795548,
+-73.92704,
+"Harlem River & Spuyten Duyvil",
+"Near Bronx Kill West",
+[
+[
+"Harlem River",
+"river",
+0.06
+]
+]
+],
+[
+"place Bronx Kill West",
+40.801973,
+-73.925609,
+"Harlem River & Spuyten Duyvil",
+"Near Bronx Kill West",
+[
+[
+"Harlem River",
+"river",
+0.11
+]
+]
+],
+[
+"place Flushing Bay boat ramp",
+40.76359,
+-73.843549,
+"Flushing Bay & Creek",
+"Near Flushing Bay",
+[
+[
+"Flushing Creek",
+"river",
+0.08
+],
+[
+"Mill Creek",
+"stream",
+0.21
+]
+]
+],
+[
+"place Soundview Park kayak launch",
+40.810626,
+-73.866701,
+"Bronx River",
+"Near Soundview Park",
+[
+[
+"Bronx River",
+"river",
+0.1
+]
+]
+],
+[
+"place Hunts Point Riverside Park",
+40.817721,
+-73.877419,
+"Bronx River",
+"Near Hunts Point Riverside Park",
+[
+[
+"Bronx River",
+"river",
+0.1
+]
+]
+],
+[
+"place Clason Point Park boat launch",
+40.805097,
+-73.848844,
+"East River",
+"Near Clason Point Park",
+[
+[
+"Westchester Creek",
+"river",
+0.21
+],
+[
+"Pugsley's Creek",
+"river",
+0.31
+]
+]
+],
+[
+"place McNeil Park kayak launch",
+40.79315,
+-73.848814,
+"East River",
+"Near McNeil Park",
+[
+[
+"Westchester Creek",
+"river",
+0.47
+]
+]
+],
+[
+"place Francis Lewis Park kayak launch",
+40.797226,
+-73.82467,
+"East River",
+"Near Francis Lewis Park",
+[]
+],
+[
+"place Fort Totten kayak launch",
+40.791312,
+-73.782569,
+"Little Neck Bay & the Sound",
+"Near Fort Totten",
+[]
+],
+[
+"place Bayside Marina boat ramp",
+40.779666,
+-73.768124,
+"Little Neck Bay & the Sound",
+"Near Bayside Marina",
+[]
+],
+[
+"place Pelham Bay Park kayak launch",
+40.87249,
+-73.797421,
+"The Lagoon",
+"Near Pelham Bay Park",
+[]
+],
+[
+"place Concrete Plant Park",
+40.824498,
+-73.884963,
+"Bronx River",
+"Near Concrete Plant Park",
+[
+[
+"Bronx River",
+"river",
+0.03
+]
+]
+],
+[
+"place Barretto Point Park boat ramp",
+40.8058,
+-73.889614,
+"East River",
+"Near Barretto Point Park",
+[]
+],
+[
+"place Swindler Cove Park boat landing",
+40.856919,
+-73.92191,
+"Harlem River & Spuyten Duyvil",
+"Near West 202nd St",
+[
+[
+"Harlem River",
+"river",
+0.12
+]
+]
+],
+[
+"place Muscota Marsh dock",
+40.874575,
+-73.917525,
+"Harlem River & Spuyten Duyvil",
+"Near Muscota Marsh",
+[
+[
+"Spuyten Duyvil Creek",
+"river",
+0.03
+],
+[
+"Harlem River Ship Canal",
+"canal",
+0.07
+],
+[
+"Harlem River",
+"river",
+0.37
+]
+]
+],
+[
+"place Dyckman Street beach",
+40.869565,
+-73.932133,
+"Hudson River",
+"Near Dyckman Street beach",
+[]
+],
+[
+"place Fort Washington Park beach",
+40.846221,
+-73.946401,
+"Hudson River",
+"40.8462° N, 73.9466° W",
+[
+[
+"Hudson River",
+"river",
+0.32
+]
+]
+],
+[
+"place 59th St boat ramp",
+40.773354,
+-73.993824,
+"Hudson River",
+"Near 59th St",
+[
+[
+"Hudson River",
+"river",
+0.43
+]
+]
+],
+[
+"place Pier 96 kayak dock",
+40.77141,
+-73.996001,
+"Hudson River",
+"Near Pier 96",
+[
+[
+"Hudson River",
+"river",
+0.33
+]
+]
+],
+[
+"place Pier 84 kayak dock",
+40.764333,
+-74.001938,
+"Hudson River",
+"Near Pier 84",
+[
+[
+"Hudson River",
+"river",
+0.38
+]
+]
+],
+[
+"place 35th Street Beach",
+40.75776,
+-74.004931,
+"Hudson River",
+"Near 35th Street Beach",
+[
+[
+"Hudson River",
+"river",
+0.39
+]
+]
+],
+[
+"place Pier 66 kayak dock",
+40.752599,
+-74.008798,
+"Hudson River",
+"Near Pier 66",
+[
+[
+"Hudson River",
+"river",
+0.41
+]
+]
+],
+[
+"place Pier 40 public access dock",
+40.7283,
+-74.013697,
+"Hudson River",
+"Near Pier 40",
+[]
+],
+[
+"place Pier 26 kayak dock",
+40.721598,
+-74.013507,
+"Hudson River",
+"Near Pier 26",
+[]
+],
+[
+"place Brooklyn Bridge Beach",
+40.707767,
+-73.999355,
+null,
+null,
+[]
+],
+[
+"place Newtown Creek Nature Walk",
+40.737089,
+-73.946872,
+"Newtown Creek",
+"Near North Brooklyn Community Boathouse",
+[
+[
+"Dutch Kills",
+"river",
+0.02
+],
+[
+"Whale Creek",
+"river",
+0.05
+],
+[
+"Newtown Creek",
+"river",
+0.16
+]
+]
+],
+[
+"place North Brooklyn Community Boathouse dock",
+40.739039,
+-73.95308,
+"Newtown Creek",
+"Near North Brooklyn Community Boathouse",
+[
+[
+"Newtown Creek",
+"river",
+0.04
+],
+[
+"Dutch Kills",
+"river",
+0.3
+],
+[
+"Whale Creek",
+"river",
+0.35
+]
+]
+],
+[
+"place Stuyvesant Cove beach",
+40.733365,
+-73.973756,
+"Newtown Creek",
+"Near Hunters Point South",
+[
+[
+"Newtown Creek",
+"river",
+0.32
+]
+]
+],
+[
+"place Plumb Beach kayak launch",
+40.582541,
+-73.92124,
+"Jamaica Bay & Rockaway Inlet",
+"Near Plumb Beach",
+[
+[
+"Plumb Beach Channel",
+"river",
+0.16
+],
+[
+"Shell Bank Creek",
+"river",
+0.25
+],
+[
+"Gerritsen Creek",
+"river",
+0.46
+]
+]
+],
+[
+"place Canarsie Pier kayak launch",
+40.630313,
+-73.883756,
+"Jamaica Bay & Rockaway Inlet",
+"Near Canarsie Pier",
+[]
+],
+[
+"place North Channel Beach kayak launch",
+40.637582,
+-73.833179,
+"Jamaica Bay & Rockaway Inlet",
+"Near North Channel Beach",
+[
+[
+"Goose Hill Channel",
+"stream",
+0.48
+]
+]
+],
+[
+"place Gerritsen Creek kayak launch",
+40.60285,
+-73.931793,
+"Jamaica Bay & Rockaway Inlet",
+"Near Gerritsen Creek",
+[
+[
+"Gerritsen Creek",
+"river",
+0.04
+],
+[
+"Mill Creek",
+"river",
+0.41
+]
+]
+],
+[
+"place Riis Landing beach",
+40.568609,
+-73.885084,
+"Jamaica Bay & Rockaway Inlet",
+"Near Riis Landing beach",
+[]
+],
+[
+"place Idlewild kayak launch",
+40.64914,
+-73.737063,
+"Jamaica Bay & Rockaway Inlet",
+"Near Idlewild",
+[
+[
+"Hook Creek",
+"river",
+0.09
+],
+[
+"Simonsons Creek",
+"stream",
+0.41
+]
+]
+],
+[
+"place Bayswater Park kayak launch",
+40.597867,
+-73.768058,
+"Jamaica Bay & Rockaway Inlet",
+"Near Bayswater Park",
+[]
+],
+[
+"place Bay Breeze Park beach kayak launch",
+40.590657,
+-73.813816,
+"Jamaica Bay & Rockaway Inlet",
+"Near Bay Breeze Park beach",
+[]
+],
+[
+"place Mill Basin Marina kayak launch",
+40.612377,
+-73.902827,
+"Jamaica Bay & Rockaway Inlet",
+"Near Mill Basin Marina",
+[]
+],
+[
+"place Alice Austen House/Buono Beach kayak launch",
+40.615619,
+-74.062664,
+"Narrows",
+"Near Alice Austen House/Buono Beach",
+[]
+],
+[
+"place Fort Wadsworth Beach",
+40.598644,
+-74.054448,
+"Narrows",
+"Near Fort Wadsworth Beach",
+[]
+],
+[
+"place Old Place Creek kayak launch",
+40.626033,
+-74.174833,
+"Arthur Kill",
+"Near Old Place Creek",
+[
+[
+"Bridge Creek",
+"river",
+0.15
+],
+[
+"Old Place Creek",
+"river",
+0.25
+]
+]
+],
+[
+"place Conference House Park kayak launch",
+40.502464,
+-74.25466,
+"Narrows",
+"Near Conference House Park",
+[]
+],
+[
+"place Lemon Creek Park kayak launch",
+40.510494,
+-74.197963,
+"Narrows",
+"Near Lemon Creek Park",
+[
+[
+"Lemon Creek",
+"river",
+0.16
+]
+]
+],
+[
+"place Fresh Kills kayak landing",
+40.578048,
+-74.181805,
+"Arthur Kill",
+"Near Fresh Kills kayak landing",
+[
+[
+"Main Creek",
+"river",
+0.03
+],
+[
+"Richmond Creek",
+"river",
+0.21
+],
+[
+"Fresh Kills",
+"river",
+0.21
+]
+]
+],
+[
+"place Midland Beach kayak launch",
+40.568332,
+-74.088196,
+"Narrows",
+"Near Midland Beach",
+[]
+],
+[
+"place South Beach kayak launch",
+40.589278,
+-74.064603,
+"Narrows",
+"Near South Beach",
+[]
+],
+[
+"place Fresh Creek kayak launch",
+40.638377,
+-73.877188,
+"Jamaica Bay & Rockaway Inlet",
+"Near Fresh Creek",
+[]
+],
+[
+"place Hendrix Creek kayak dock",
+40.645695,
+-73.872999,
+"Jamaica Bay & Rockaway Inlet",
+"Near Hendrix Creek",
+[]
+],
+[
+"place Great Kills kayak launch",
+40.535278,
+-74.138845,
+"Narrows",
+"Near Great Kills",
+[]
+],
+[
+"place West 202nd St kayak launch",
+40.860128,
+-73.918356,
+"Harlem River & Spuyten Duyvil",
+"Near West 202nd St",
+[
+[
+"Harlem River",
+"river",
+0.04
+]
+]
+],
+[
+"place Big Rock Beach",
+40.773283,
+-73.849041,
+"Flushing Bay & Creek",
+"Near Big Rock Beach",
+[
+[
+"Mill Creek",
+"stream",
+0.43
+]
+]
+],
+[
+"place Gansevoort Peninsula",
+40.739159,
+-74.010922,
+"Hudson River",
+"Near Gansevoort Peninsula",
+[]
+],
+[
+"place North 4th St beach",
+40.719251,
+-73.965243,
+"East River",
+"Near North 4th St beach",
+[]
+],
+[
+"place Starlight Park",
+40.832358,
+-73.882928,
+"Bronx River",
+"Near Starlight Park",
+[
+[
+"Bronx River",
+"river",
+0.01
+]
+]
+],
+[
+"place Flushing Creek beach",
+40.762152,
+-73.837424,
+"Flushing Bay & Creek",
+"Near Flushing Bay",
+[
+[
+"Flushing Creek",
+"river",
+0.04
+],
+[
+"Mill Creek",
+"stream",
+0.26
+]
+]
+],
+[
+"place Shoelace Park boat launch",
+40.883881,
+-73.86737,
+"Flushing Bay & Creek",
+"Near Flushing Bay",
+[
+[
+"Bronx River",
+"river",
+0.01
+]
+]
+],
+[
+"place West Farms Rapids boat launch",
+40.840786,
+-73.877906,
+"Bronx River",
+"Near West Farms Rapids",
+[
+[
+"Bronx River",
+"river",
+0.03
+]
+]
+],
+[
+"place Gantry State Park recreational dock",
+40.743935,
+-73.960027,
+"East River",
+"Near Gantry State Park recreational",
+[
+[
+"Newtown Creek",
+"river",
+0.31
+]
+]
+],
+[
+"place Rockaway Point kayak launch",
+40.564468,
+-73.90927,
+"Jamaica Bay & Rockaway Inlet",
+"Near Rockaway Point",
+[]
+],
+[
+"place Mill Basin kayak launch",
+40.604153,
+-73.890379,
+"Jamaica Bay & Rockaway Inlet",
+"Near Mill Basin",
+[
+[
+"Mill Basin",
+"river",
+0.11
+]
+]
+],
+[
+"place Plank Road landing",
+40.720031,
+-73.923891,
+"Newtown Creek",
+"40.7199° N, 73.9242° W",
+[
+[
+"Newtown Creek",
+"river",
+0.03
+],
+[
+"English Kills",
+"river",
+0.1
+],
+[
+"Maspeth Creek",
+"river",
+0.24
+]
+]
+],
+[
+"place Rock Dock landing",
+40.78926,
+-73.93266,
+"Harlem River",
+"Near Bronx Kill West",
+[
+[
+"Harlem River",
+"river",
+0.11
+]
+]
+],
+[
+"place Spuyten Duyvil beach",
+40.877229,
+-73.926243,
+"Harlem River & Spuyten Duyvil",
+"Near Muscota Marsh",
+[
+[
+"Spuyten Duyvil Creek",
+"river",
+0.06
+],
+[
+"Hudson River",
+"river",
+0.4
+],
+[
+"Harlem River Ship Canal",
+"canal",
+0.47
+]
+]
+],
+[
+"point 40.505, -74.257",
+40.505,
+-74.257,
+"Narrows",
+"Near Conference House Park",
+[]
+],
+[
+"point 40.515, -74.254",
+40.515,
+-74.254,
+"Lower New York Bay",
+"Near Conference House Park",
+[
+[
+"Mill Creek",
+"stream",
+0.48
+]
+]
+],
+[
+"point 40.525, -74.248",
+40.525,
+-74.248,
+"Lower New York Bay",
+"40.5250° N, 74.2480° W",
+[
+[
+"Mill Creek",
+"stream",
+0.24
+]
+]
+],
+[
+"point 40.535, -74.251",
+40.535,
+-74.251,
+"Woodbridge Creek",
+"40.5350° N, 74.2510° W",
+[
+[
+"Woodbridge Creek",
+"river",
+0.29
+]
+]
+],
+[
+"point 40.545, -74.252",
+40.545,
+-74.252,
+"Smiths Creek",
+"40.5450° N, 74.2520° W",
+[
+[
+"Smiths Creek",
+"river",
+0.15
+],
+[
+"Woodbridge Creek",
+"river",
+0.34
+]
+]
+],
+[
+"point 40.553, -74.243",
+40.553,
+-74.243,
+"Smiths Creek",
+"40.5530° N, 74.2430° W",
+[
+[
+"Smiths Creek",
+"stream",
+0.41
+]
+]
+],
+[
+"point 40.557, -74.229",
+40.557,
+-74.229,
+"Open water",
+"40.5570° N, 74.2290° W",
+[]
+],
+[
+"point 40.562, -74.219",
+40.562,
+-74.219,
+"Great Fresh Kills",
+"40.5608° N, 74.2181° W",
+[
+[
+"Sleight Creek",
+"stream",
+0.23
+]
+]
+],
+[
+"point 40.53, -74.115",
+40.53,
+-74.115,
+"Lower New York Bay",
+"40.5300° N, 74.1150° W",
+[]
+],
+[
+"point 40.77, -74.115",
+40.77,
+-74.115,
+"Lower New York Bay",
+"40.5300° N, 74.1150° W",
+[
+[
+"Sawmill Creek",
+"stream",
+0.16
+]
+]
+],
+[
+"point 40.893, -73.525",
+40.893,
+-73.525,
+"Long Island Sound",
+"40.8939° N, 73.5268° W",
+[]
+],
+[
+"point 40.905, -73.54",
+40.905,
+-73.54,
+"Long Island Sound",
+"40.9041° N, 73.5400° W",
+[
+[
+"Mill Neck Creek",
+"stream",
+0.36
+]
+]
+],
+[
+"point 40.415, -74",
+40.415,
+-74,
+"Shrewsbury River",
+"40.4150° N, 74.0000° W",
+[
+[
+"Shrewsbury River",
+"river",
+0.33
+]
+]
+],
+[
+"point 40.575, -73.92",
+40.575,
+-73.92,
+"Jamaica Bay & Rockaway Inlet",
+"Near Plumb Beach",
+[]
+],
+[
+"point 40.95, -73.91",
+40.95,
+-73.91,
+"Hudson River",
+"40.9500° N, 73.9100° W",
+[
+[
+"Hudson River",
+"river",
+0.18
+]
+]
+],
+[
+"point 41.03, -73.9",
+41.03,
+-73.9,
+"Hudson River",
+"41.0300° N, 73.9000° W",
+[]
+],
+[
+"point 41.25, -73.96",
+41.25,
+-73.96,
+"Hudson River",
+"41.2478° N, 73.9597° W",
+[
+[
+"Hudson River",
+"river",
+0.38
+]
+]
+],
+[
+"point 41.32, -73.98",
+41.32,
+-73.98,
+"Hudson River",
+"41.3194° N, 73.9805° W",
+[
+[
+"Hudson River",
+"river",
+0.14
+],
+[
+"Popolopen Creek",
+"stream",
+0.14
+]
+]
+],
+[
+"point 41.5, -74",
+41.5,
+-74,
+"Hudson River",
+"41.5000° N, 74.0000° W",
+[
+[
+"Hudson River",
+"river",
+0.5
+]
+]
+],
+[
+"point 40.67, -73.99",
+40.67,
+-73.99,
+"Upper Bay",
+"Near 19th St",
+[
+[
+"Fourth Street Basin",
+"canal",
+0.26
+],
+[
+"Sixth Street Basin",
+"canal",
+0.31
+],
+[
+"Seventh Street Basin",
+"canal",
+0.32
+],
+[
+"Gowanus Canal",
+"canal",
+0.34
+]
+]
+],
+[
+"point 40.677, -73.988",
+40.677,
+-73.988,
+"Upper Bay",
+"Near 19th St",
+[
+[
+"Gowanus Canal",
+"canal",
+0.06
+],
+[
+"Fourth Street Basin",
+"canal",
+0.15
+],
+[
+"Sixth Street Basin",
+"canal",
+0.24
+],
+[
+"Gowanus Canal Flushing Tunnel",
+"canal",
+0.27
+]
+]
+],
+[
+"point 40.635, -74.152",
+40.635,
+-74.152,
+"Open water",
+"40.6373° N, 74.1535° W",
+[]
+],
+[
+"point 40.66, -74.045",
+40.66,
+-74.045,
+"Upper New York Bay",
+"40.6600° N, 74.0450° W",
+[]
+],
+[
+"point 40.9, -72.58",
+40.9,
+-72.58,
+"Flanders Bay",
+"40.9013° N, 72.5822° W",
+[
+[
+"Mill Creek",
+"stream",
+0.05
+],
+[
+"Birch Creek",
+"stream",
+0.41
+]
+]
+],
+[
+"point 41.08, -72.35",
+41.08,
+-72.35,
+"Dering Harbor",
+"41.0809° N, 72.3520° W",
+[]
+]
+]
