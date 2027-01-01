@@ -409,7 +409,7 @@ const SECTION_INFO = {
     'Between stations, arrows show the NOAA harbor model. Near a station the two can differ in timing.',
     'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
   weather: ['About Weather', [
-    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast.',
+    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours with no reading use the forecast.',
     'Feels like is the NWS apparent temperature: how cold or warm it feels with wind chill or humidity.',
     'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.',
     'Wind is named by the direction it comes from. A gust is a short burst above the steady wind; G15 means gusts to 15 kt.',

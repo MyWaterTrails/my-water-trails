@@ -2,6 +2,7 @@
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Waves, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
+import { windSplit, windHour, windWords, windLines } from '../wind.js';
 import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, windFor, airTempFor, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
@@ -13,7 +14,7 @@ import { currentAt, tideAt, slackName, ebbIsOurs } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { waveEnergyKJ } from '../data/waves.js';
 import { parseMarinePeriod, periodDay } from '../data/marine.js';
-import { sunTimes } from '../data/sun.js';
+import { sunTimes, isDay } from '../data/sun.js';
 import { moonPhase, nextFullOrNew, moonIcon } from '../data/moon.js';
 import { TIDE } from '../glyphs.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, dateLong, weekday, card, deg3, nm, miles, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName, ft1 } from '../util.js';
@@ -49,26 +50,8 @@ const svgSm = (icon, px = 18) => icon.replace(/class="i( [^"]*)?"/, (m) => `${m}
 
 /** What of a measurement changes the page: which station, how much of the day, and how new. */
 const measuredSig = (m) => (m && m.rows ? [m.id, m.rows.length, m.latest?.t, m.notReporting.length, m.dist.toFixed(1)].join() : String(m));
-/** Wind for one day, observed then forecast (decisions, Dec 19). On today every hour up to the last observation
- *  has a value, with no gaps: wind and gust measured at the station where it reported them; where it did not (a missing
- *  hour, or an NWS airport hour with no gust reported), the NWS forecast for that hour, marked as an estimate. A
- *  measured value is never replaced by a forecast one, and a gust is never shown below the wind. Values in mph (windV
- *  converts). Returns the hour the forecast starts and the filled rows before it: {t, w, gu, dir, estW, estG}. */
-function windSplit(g, hrs, d0) {
-  const fF = hrs.find((t) => valueAt(g.wind, t) != null) ?? Infinity, KTM = 1.15078;
-  const near = S.day === 0 && windFor(loc()), raw = near && near.rows ? near.rows.filter((o) => o.t >= d0 && o.t <= Date.now()) : [];
-  if (!raw.length) return { cut: fF, obs: [] };
-  const cut = Math.max(fF === Infinity ? 0 : fF, raw[raw.length - 1].t + HOUR), by = new Map(raw.map((o) => [o.t, o])), obs = [];
-  for (let t = d0; t < cut; t += HOUR) {
-    const o = by.get(t), fw = valueAt(g.wind, t), fg = valueAt(g.gust, t), fd = valueAt(g.dir, t);
-    const w = o ? o.kt * KTM : fw, estW = !o; if (w == null) continue;
-    let gu = o && o.gust != null ? o.gust * KTM : fg, estG = !(o && o.gust != null);
-    if (gu == null) { gu = w; estG = true; }
-    if (gu < w) gu = w; // a gust is never below the wind
-    obs.push({ t, w, gu, dir: o && o.dir != null ? o.dir : fd, estW, estG });
-  }
-  return { cut, obs };
-}
+/** Today's measured wind near this place, then the forecast; another day is forecast only (src/wind.js). */
+const windDay = (g, hrs, d0) => { const near = S.day === 0 && windFor(loc()); return windSplit(g, hrs, near && near.rows, d0); };
 
 export function initExpanded(actions) {
   A = actions;
@@ -135,7 +118,7 @@ export function renderExpanded(force) {
   if (mz === undefined) ensureMarine(p);
   const cs = noaaState('c', st), ts = noaaState('t', nt && nt.s);
   for (const [k, back] of [['current', cs !== 'failed'], ['tide', ts !== 'failed'], ['both', cs !== 'failed' || ts !== 'failed'], ['waves', !!wv]]) if (back && again[k] === 'done') again[k] = null; // it came after all
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.day === 0 ? measuredSig(airTempFor(p)) + measuredSig(windFor(p)) : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, cs, ts, S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? nowHr() + (isDay(Date.now(), p.lat, p.lon) ? 'day' : 'night') : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.day === 0 ? measuredSig(airTempFor(p)) + measuredSig(windFor(p)) : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, cs, ts, S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
   if (!force && s2 === sig) { patchRainNow(p, w); patchTidalNow(); const e = $('#x-sub'); if (e && e.textContent !== subOf(p)) e.textContent = subOf(p); return; } sig = s2; lastLive = Date.now();
   const panel = innerWidth >= 900 ? $('#sheet') : $('#exp');
   const scroll = panel.scrollTop;
@@ -264,7 +247,7 @@ function weatherHTML(p, w) {
   const hrs = dayHrs(), g = w.g;
   if (S.atmoTab === 'wind') {
     // the summary covers everything the chart shows: today's observed hours before the forecast, then the forecast
-    const { cut: ff, obs: ob } = windSplit(g, hrs, dayStart());
+    const { cut: ff, obs: ob } = windDay(g, hrs, dayStart());
     const ws = [...ob.map((o) => windV(o.w)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.wind, t)))].filter((v) => v != null);
     const gs = [...ob.map((o) => windV(o.gu)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.gust, t)))].filter((v) => v != null);
     const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws));
@@ -448,8 +431,9 @@ function rainParts(w, withHour = true) {
   out.push(prefix + (!out.length && !prefix ? phrase[0].toUpperCase()+phrase.slice(1) : phrase));
   return out;
 }
-// Day or night icon from this place's own sunrise and sunset, not NWS's fixed 6 AM to 6 PM split (decision, Dec 19)
-const isDayAt = (h) => { const p = loc(), su = sunTimes(Math.floor(h / 864e5) * 864e5 + 17 * HOUR, p.lat, p.lon); return h + HOUR / 2 >= su.rise && h + HOUR / 2 < su.set; };
+// Day or night icon from this place's own sunrise and sunset, not NWS's fixed 6 AM to 6 PM split (decision, Dec 19): an hour by its middle, and the
+// hour we are in by the time now, as on the Weather tile
+const isDayAt = (h) => { const p = loc(); return isDay(h === nowHr() ? Date.now() : h + HOUR / 2, p.lat, p.lon); };
 // Air temperature for an hour: the NWS forecast, or for today's early hours that the forecast no longer carries, the
 // temperature measured at the nearest NWS station (decision, Dec 19: the day's high and low cover the whole day)
 const tempAt = (g, h) => valueAt(g.temp, h) ?? (S.day === 0 ? (airTempFor(loc())?.rows?.find((r) => r.t === h) || {}).f ?? null : null);
@@ -691,7 +675,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   if (o && o.rows) {
     const who = o.kind === 'nws' ? `NWS ${o.name} (${o.id})` : `NOAA ${o.name}`, far = `, ${o.dist.toFixed(1)} nmi from ${esc(p.spot || p.name)}`;
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}`);
-    li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
+    li.push(`Hours with no reading use the NWS forecast for that hour. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
   const mz = marineHere(p);
   if (mz && mz.zone) li.push(`Waves here: NWS Coastal Waters Forecast for ${esc(mz.zone.name)} (${esc(mz.zone.id)}), issued ${timeLabel(Date.parse(mz.fc.updated))}, written by the NWS office in Upton, NY. One range covers the whole zone. Period and energy come from the forecast's wave detail when it gives one.`);
@@ -838,40 +822,21 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   const wc = $('#ch-wind');
   if (wc && w) {
     const g = w.g, hrs = dayHrs();
-    // Earlier hours of today: NWS does not forecast the past, so NOAA's observed wind (The Battery, else Robbins Reef) fills them
-    const sp = windSplit(g, hrs, d0), firstF = Math.min(sp.cut, d1), obs = sp.obs;
-    const obsAt = (t) => obs.find((o) => o.t === Math.floor(t / HOUR) * HOUR) || null, KT = 1.15078; // knots to mph (windV takes mph)
-    const windAt = (t) => { if (t < firstF) { const o = obsAt(t); return o ? { v: windV(o.w), gu: windV(o.gu), dd: o.dir, est: o.estW, estG: o.estG } : null; }
-      const v = valueAt(g.wind, t); return v == null ? null : { v: windV(v), gu: windV(valueAt(g.gust, t)), dd: valueAt(g.dir, t) }; };
-    // Flowing curves: one point per NWS forecast period (runs of equal hourly values), so the curve passes through every
-    // forecast value without the stepped look of hourly repeats (decision, Dec 17)
-    const mids = (pts) => { const out = []; for (let i = 0; i < pts.length; ) { if (pts[i].v == null) { i++; continue; } let j = i; while (j + 1 < pts.length && pts[j + 1].v === pts[i].v) j++; out.push({ t: (pts[i].t + pts[j].t) / 2, v: pts[i].v }); i = j + 1; } return out; };
-    const fh = hrs.filter((t) => t >= firstF);
-    // One continuous line for the whole day (feedback, Dec 18: the chart broke at 12 PM and stopped before
-    // midnight): observed hours, then the forecast periods; the line reaches the start and end of what it covers.
-    const span = (key) => { const pts = fh.map((t) => ({ t, v: windV(valueAt(g[key], t)) })), m = mids(pts), real = pts.filter((x) => x.v != null);
-      if (!m.length) return m;
-      return [{ t: real[0].t, v: m[0].v }, ...m, { t: Math.min(d1, real[real.length - 1].t + HOUR), v: m[m.length - 1].v }]; };
-    const ow = obs.map((o) => ({ t: o.t + HOUR / 2, v: windV(o.w) })), og = obs.map((o) => ({ t: o.t + HOUR / 2, v: windV(o.gu) }));
-    const join = (o, f) => { if (!o.length) return f; const out = [{ t: Math.max(d0, o[0].t - HOUR / 2), v: o[0].v }, ...o]; return f.length ? [...out, ...f.slice(1)] : out; }; // observed runs straight into the forecast
-    const ws = join(ow, span('wind')), gs = join(og, span('gust'));
-    const lerp = (pts, t) => { for (let i = 1; i < pts.length; i++) if (pts[i].t >= t) { const a = pts[i - 1], b = pts[i]; return a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t); } return pts.length ? pts[pts.length - 1].v : null; };
-    const all = [...ws, ...gs, ...ow, ...og].map((x) => x.v ?? 0);
-    const mx = Math.max(10, Math.ceil(Math.max(0, ...all) / 5) * 5);
+    // Earlier hours of today: NWS does not forecast the past, so the wind measured at the nearest station fills them (src/wind.js)
+    const sp = windDay(g, hrs, d0), firstF = Math.min(sp.cut, d1), sh = (pts) => pts.map((x) => ({ t: x.t, v: windV(x.v) }));
+    const windAt = (t) => { const x = windHour(sp, g, t); return x && { v: windV(x.w), gu: windV(x.gu), dir: x.dir, measured: x.measured }; };
+    const ln = windLines(sp, g, hrs, d0, d1), ws = sh(ln.wind), gs = ln.gusts.map(sh);
+    const mx = Math.max(10, Math.ceil(Math.max(0, ...[ws, ...gs].flat().map((x) => x.v)) / 5) * 5);
     const w0 = d0; liveChart(wc, { t0: w0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
-      lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true }],
+      lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4 }, ...gs.map((pts) => ({ pts, color: 'var(--gust)', dash: '4 3', width: 1.7 }))],
       summary: () => wc.previousElementSibling.dataset.key || '',
       // header while touching: hour, speed and direction, gusts, and whether it was measured or forecast
-      head: (t) => { const x = windAt(t); if (!x) return hourHTML(hourLabel(t), '—', '', 'No wind value for this hour');
-        const gu = x.gu == null ? 'Gusts not available' : x.gu > x.v ? `Gusts ${Math.round(x.gu)} ${windU()}` : 'No gusts';
-        return hourHTML(hourLabel(t), Math.round(x.v), `${windU()}${x.dd != null ? ' ' + card(x.dd) : ''}`, `${gu} · ${t < firstF && !x.est ? 'Measured' : 'Forecast'}`); },
-      // bubble: time and value only, e.g. "5 kt SSW 210° G9 kt" (decisions, Dec 17 and 19)
-      readout: (t) => { const x = windAt(t), curve = lerp(ws, t); if (!x) return { a: '—', v: curve };
-        // gust in the G form (decision, Dec 19); fallback for an hour the station did not measure (NWS forecast)
-        const gtx = x.gu != null && x.gu > x.v ? ` G${Math.round(Math.max(x.gu, x.v))} ${windU()}` : '';
-        return { v: curve ?? x.v, a: `${Math.round(x.v)} ${windU()}${x.dd != null ? ' ' + card(x.dd) + ' ' + String(Math.round(x.dd)).padStart(3, '0') + '°' : ''}${gtx}` }; } });
+      head: (t) => { const x = windAt(t); if (!x) return hourHTML(hourLabel(t), '—', '', 'No value');
+        const k = windWords(x, windU()); return hourHTML(hourLabel(t), k.big, k.unit, k.sub); },
+      // for a screen reader: the value and its gust in the G form, e.g. "5 kt SSW 210° G9 kt" (decisions, Dec 17 and 19)
+      readout: (t) => { const x = windAt(t); return { v: windV(ln.at(t)), a: x ? windWords(x, windU()).say : '—' }; } });
     const svg = wc.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
-    for (let t = w0 + HOUR; t < d1; t += 3 * HOUR) { const x0 = windAt(t), dd = x0 && x0.dd; if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 12) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
+    for (let t = w0 + HOUR; t < d1; t += 3 * HOUR) { const x0 = windAt(t), dd = x0 && windWords(x0, '').dir; if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 12) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
     const near = S.day === 0 && windFor(p), latest = near && near.latest;
     const row = latest && near.rows[near.rows.length - 1];
     const lt = row && Date.now() - latest.t < 2 * HOUR ? { ...row, dir: latest.dir ?? row.dir } : null;

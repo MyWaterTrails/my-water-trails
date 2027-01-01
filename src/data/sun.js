@@ -1,6 +1,7 @@
 // Sunrise, sunset and civil dusk (Predicted, computed): the equations of NOAA's Solar Calculator (Meeus, Astronomical Algorithms),
 // worked out for the moment itself, not for noon, and rounded to the minute. Checked against the U.S. Naval Observatory
 // in tests/sun_test.mjs. Civil dusk is when the sun's centre is 6 degrees below the horizon; at sunset its top edge touches it.
+import { localMidnight } from '../util.js';
 const rad = Math.PI / 180, MIN = 6e4, DAY = 864e5;
 /** The sun's declination (degrees) and the equation of time (minutes) at time t (ms). */
 function sunAt(t) {
@@ -29,3 +30,5 @@ export function sunTimes(day, lat, lon) {
   };
   return { rise: when(-0.833, -1), set: when(-0.833, 1), dusk: when(-6, 1) };
 }
+/** Whether the sun is up at time t, by the same sunrise and sunset as the Sunset tile. */
+export function isDay(t, lat, lon) { const s = sunTimes(localMidnight(t) + 12 * 36e5, lat, lon); return t >= s.rise && t < s.set; }
