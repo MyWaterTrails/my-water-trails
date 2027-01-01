@@ -15,7 +15,7 @@ def one(c):
     out = []
     for L in ('SEAARE', 'RIVERS', 'CANALS', 'LAKARE'):
         d = W / f'{n}_{L}.json'; subprocess.run(['ogr2ogr', '-q', '-f', 'GeoJSON', '-skipfailures', str(d), str(W / f'{n}.000'), L], env=dict(os.environ, OGR_S57_OPTIONS='SPLIT_MULTIPOINT=ON,RETURN_PRIMITIVES=OFF,LNAM_REFS=ON'), capture_output=True)
-        if d.exists():
+        if d.exists() and d.stat().st_size > 2:  # a chart without this kind of area gives an empty file
             for f in json.load(open(d), parse_float=lambda x: round(float(x), 5)).get('features', []):
                 p, g = f['properties'], f.get('geometry')
                 if g and p.get('OBJNAM'): out.append([p['OBJNAM'], L, p.get('CATSEA'), n, c[1], g['type'], g['coordinates']])
