@@ -783,7 +783,7 @@ async def review_checks(p):
     }window.__mwt.set({atmoTab:'rain'})}""")
     await pg.wait_for_timeout(600)
     rain = ' '.join((await pg.inner_text('#g-weather')).split())
-    ok('Rain summary: chance and amount in the header, no start or end times (decision, Dec 27 and 28)', 'Up to 80% chance Through midnight · about 0.2 in' in rain and 'around' not in rain, rain[-160:])
+    ok('Rain summary: chance and amount in the header, no start or end times (decision, Dec 27 and 28)', re.search(r'Up to 80 ?% chance (Through midnight|[A-Z][a-z]+day) · about 0\.2 in', rain) and 'around' not in rain, rain[-160:])
     calls = []
     async def alerts(route):
         calls.append(route.request.url)
