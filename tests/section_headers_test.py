@@ -25,7 +25,7 @@ async def main():
                 ok(f'{k}: what follows starts within 12 px of the switch, and does not touch it', 0 <= x['next']['t'] - x['seg']['b'] <= 12, x)
             ok('every one-line title stands at the same height, with its ⓘ beside it', max(abs(x['h']['t'] - m['tidal']['h']['t']) for x in m.values() if x['h']['b'] - x['h']['t'] < x['line'] * 1.5) <= 1 and all(abs(x['i']['l'] - x['h']['r']) <= 4 for x in m.values()), m)
             ok('tap areas are at least 44 px', all(x['i']['b'] - x['i']['t'] >= 44 and x['i']['r'] - x['i']['l'] >= 44 and all(t >= 44 for t in x['taps']) for x in m.values()), m)
-            sub = m['swell']['sub']; ok('swell names the water, how far and which way, on one line', sub['lines'] == 1 and sub['text'].startswith('Today · Upper New York Bay, ') and sub['text'].endswith(' nmi SSW'), sub)
+            sub = m['swell']['sub']; ok('swell names the water, how far and which way, on one line', sub['lines'] == 1 and sub['text'].startswith('Today · Upper Bay, ') and sub['text'].endswith(' nmi SSW'), sub)
             ok('no forecast is asked for at the harbor entrance', not any('40.3690,-73.7030' in u for u in asked))
             for big in (1.3, 2):
                 await pg.evaluate("window.__mwt.set({day:1})"); await pg.wait_for_timeout(500); await pg.evaluate("window.__mwt.set({day:0})"); await pg.wait_for_timeout(700); await pg.evaluate(LARGER, big); await pg.wait_for_timeout(200); m = await pg.evaluate(MEASURE)

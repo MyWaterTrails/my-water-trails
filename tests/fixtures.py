@@ -126,6 +126,15 @@ SEEN = "try{localStorage.setItem('mwt14-intro','1')}catch(e){}"
 CHOSE = "window.__mwtPlace='pier-4-beach'"  # picked for the test: the app itself never opens with a place selected
 
 
+def coast_guard():
+    """The sample of Coast Guard notices, every time in it moved on by the whole days since it was saved, so that a notice is as far from its start and
+    its end as it was that day. Without it each notice ends on its own date, and the checks that look for it fail from then on."""
+    f = json.loads((pathlib.Path(__file__).parent / 'fixtures' / 'coast-guard-notices.json').read_text())
+    at = lambda v: dt.datetime.strptime(v, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc)
+    days = dt.timedelta(days=(NOW - at(f['generated'])).days)
+    move = lambda v: (at(v) + days).strftime('%Y-%m-%dT%H:%M:%SZ') if isinstance(v, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', v) else [move(x) for x in v] if isinstance(v, list) else {k: move(x) for k, x in v.items()} if isinstance(v, dict) else v
+    return move(f)
+
 async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, place=True):
     """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none.
     rain: a radar file to serve (see rain_now_fixture), else none. obs: NWS station rain reports, {station id: (minutes ago, mm in past hour)}.
@@ -211,7 +220,7 @@ async def install(pg, mode='up', nbm=None, rain=None, obs=None, intro=False, pla
         if 'notices-data' in route.request.url:
             # Coast Guard notices: 20 real ones from Dec 27, 2026, with made-up reporters, last checked 12 minutes ago
             if mode == 'all-down': return await route.abort()
-            f = json.loads((pathlib.Path(__file__).parent / 'fixtures' / 'coast-guard-notices.json').read_text())
+            f = coast_guard()
             f['generated'] = (NOW - dt.timedelta(minutes=12)).strftime('%Y-%m-%dT%H:%M:%SZ')
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps(f), headers={'Access-Control-Allow-Origin': '*'})
         if 'nbm-data' in route.request.url:

@@ -3,7 +3,8 @@ import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zone
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
-import { openAt, goTo, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, waterNames } from './ui/map.js';
+import { openAt, goTo, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, streetName } from './ui/map.js';
+import { nameAt, nearestByWater } from './water.js';
 import { inChart } from './ui/nodepth.js';
 import { spotName, refOfPlace, refNearYou, closestLaunch, AREA_NM, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
 import { findYou, followYou } from './you.js';
@@ -512,17 +513,14 @@ onMap('view', (pt) => {
   if (S.view && nm(pt, S.view) < 0.1) { if (S.unseen) set({ unseen: false }); return; } // the same water still: nothing to ask for again
   set({ unseen: false, view: { kind: 'view', id: 'v' + pt.lat.toFixed(4) + pt.lon.toFixed(4), ...nameWater(pt), lat: pt.lat, lon: pt.lon } });
 });
-const nearWater = (pt) => PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
+/** The launch or landing nearest to pt that its own water leads to, within a nautical mile: never one across land. */
+const nearWater = (pt) => { const r = nearestByWater(PLACES.filter((x) => x.type === 'launch' || x.type === 'landing'), pt, 1); return r && { x: r.s, d: r.d }; };
 /** No water in the middle of the map to read, or not yet. The sheet keeps its place, and says so once that place is not on the map you see:
  *  its readings must never pass for the water in front of you (Alpine, Dec 28). */
 onMap('noView', () => { if (S.focus || S.place || S.station || asking()) return; const unseen = !inSight(loc()); if (unseen !== S.unseen) set({ unseen }); });
-/** The water's own name, the same whether you moved the map there or tapped it, in this order: a small named cove or inlet within
- *  0.2 nmi; the waterway of a launch or landing within 0.6 nmi; a river whose middle runs within 0.4 nmi; a larger bay on the map within
- *  2.5 nmi; a cove or inlet within 1.5 nmi; a river within 1 nmi; else "Open water". */
-function waterName(pt, near) {
-  const wn = waterNames(pt);
-  return wn.small && wn.small.d <= 0.2 ? wn.small.name : near && near.d <= 0.6 ? near.x.waterway.split(',')[0] : wn.river && wn.river.d <= 0.4 ? wn.river.name : wn.large ? wn.large.name : wn.small && wn.small.d <= 1.5 ? wn.small.name : wn.river ? wn.river.name : 'Open water';
-}
+/** The water's own name, the same whether you moved the map there or tapped it: NOAA's, for the water at that very point (nameAt); where NOAA has none,
+ *  the street map's for the same water; then the waterway of a launch on it; else "Open water". Never a name from across land (Jan 1). */
+const waterName = (pt, near) => nameAt(pt) || streetName(pt) || (near && near.d <= 0.6 && near.x.waterway.split(',')[0]) || 'Open water';
 /** For the water in the middle of the map: its name, and the nearest launch or landing within 1 nmi, without the kind of dock or ramp it is. */
 function nameWater(pt) {
   const near = nearWater(pt), name = waterName(pt, near);
