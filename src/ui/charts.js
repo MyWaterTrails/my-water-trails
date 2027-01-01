@@ -4,19 +4,6 @@ import { timeLabel, hourLabel, clamp, HOUR, parts } from '../util.js';
 const NS = 'http://www.w3.org/2000/svg';
 const W = 344, PADR = 10;
 const BAND = 44; // band above the plot for the value bubble, so it never covers the curve (decision, Dec 17)
-/** Smooth path through the points that never overshoots them (monotone cubic), for wind and gusts. */
-function smoothD(P) {
-  const n = P.length; if (n < 3) return P.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
-  const d = [], m = [];
-  for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / ((P[i + 1][0] - P[i][0]) || 1));
-  m[0] = d[0]; m[n - 1] = d[n - 2];
-  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
-  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b; if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
-  let out = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) { const dx = (P[i + 1][0] - P[i][0]) / 3; out += ` C${(P[i][0] + dx).toFixed(1)} ${(P[i][1] + m[i] * dx).toFixed(1)} ${(P[i + 1][0] - dx).toFixed(1)} ${(P[i + 1][1] - m[i + 1] * dx).toFixed(1)} ${P[i + 1][0].toFixed(1)} ${P[i + 1][1].toFixed(1)}`; }
-  return out;
-}
-
 function el(tag, attrs, parent, text) {
   const n = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
@@ -81,7 +68,7 @@ export function timeChart(host, o) {
     } else drawSeg(pts, l.color, l);
     function drawSeg(seg, col, opt = l) {
       const P = seg.map((p) => [X(clamp(p.t, o.t0, o.t1)), Y(clamp(p.v, o.yMin, o.yMax))]);
-      const d = opt.smooth ? smoothD(P) : P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+      const d = P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
       if (opt.fill) el('path', { d: `${d} L${X(clamp(seg[seg.length - 1].t, o.t0, o.t1))} ${Y(Math.max(o.yMin, 0))} L${X(clamp(seg[0].t, o.t0, o.t1))} ${Y(Math.max(o.yMin, 0))}Z`, fill: col, opacity: 0.14 }, svg);
       el('path', { d, fill: 'none', stroke: col, 'stroke-width': opt.width || 2.3, 'stroke-dasharray': opt.dash || '', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
     }

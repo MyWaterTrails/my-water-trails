@@ -4,6 +4,7 @@ import { S, loc, pred, tidePred, stationFor, nearestTide, wxFor, wxGone, goneTod
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
+import { isDay } from './data/sun.js';
 import { nm, fmtDist, floorHour, HOUR } from './util.js';
 
 export function currentReading(T, p = loc()) {
@@ -43,7 +44,7 @@ export function wxReading(T, p = loc()) {
   return {
     t: h, label: `Forecast · Area · NWS grid ${g.cell}`,
     wind: valueAt(g.wind, h), gust: valueAt(g.gust, h), dir: valueAt(g.dir, h), temp: valueAt(g.temp, h), pop: valueAt(g.pop, h), qpf: valueAt(g.qpf, h),
-    vis: valueAt(g.vis, h), sky: valueAt(g.sky, h), text: text && text.t > h - 2 * HOUR ? text.text : null, day: text ? text.day : true, w,
+    vis: valueAt(g.vis, h), sky: valueAt(g.sky, h), text: text && text.t > h - 2 * HOUR ? text.text : null, day: isDay(T, p.lat, p.lon), w,
   };
 }
 

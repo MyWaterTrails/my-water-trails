@@ -1,0 +1,67 @@
+"""On the page: a measured hour of the Wind chart shows only what was measured, and the small Weather tile has a moon after sunset, as the full sheet
+has (Jan 1, 2027). Made-up answers at a fixed time, 5:40 PM on January 2, an hour after sunset, when NWS's own flag still says day.
+Usage: python3 tests/wind_measured_page_test.py"""
+import os
+os.environ['MWT_TEST_NOW'] = '2027-01-02T22:40:00Z'
+import asyncio, datetime as dt, json, re, sys
+import fixtures as F
+from playwright.async_api import async_playwright
+H = {'Access-Control-Allow-Origin': '*'}
+RIVER = {'kind': 'water', 'id': 'East River', 'name': 'East River', 'sub': '', 'lat': 40.745, 'lon': -73.965}
+MIDNIGHT = dt.datetime(2027, 1, 2, 5, tzinfo=dt.timezone.utc)
+# LaGuardia's reports by hour: knots, degrees, gust. Hour 6 has none. 1 is calm, 2 has no gust, 4 is variable
+REPORTS = {h: (8, 200, 18) for h in range(18)} | {1: (0, 0, None), 2: (8, 200, None), 4: (3, None, None)}; del REPORTS[6]
+bad = []
+def check(name, ok, got=''):
+    print('PASS' if ok else 'FAIL', name, '' if ok else f'[{got}]', flush=True); ok or bad.append(name)
+async def answers(pg):
+    async def obs(r):
+        if '/KLGA/' not in r.request.url: return await r.fulfill(status=404, headers=H, body='{}')
+        v = lambda x: {'value': None if x is None else x / 0.539957}
+        rows = [{'properties': {'timestamp': F.iso(MIDNIGHT + dt.timedelta(hours=h, minutes=31)), 'textDescription': 'Clear', 'temperature': {'value': 5}, 'windSpeed': v(k), 'windDirection': {'value': d}, 'windGust': v(g)}} for h, (k, d, g) in REPORTS.items()][::-1]
+        await r.fulfill(status=200, content_type='application/geo+json', headers=H, body=json.dumps({'features': rows}))
+    async def text(r):
+        b = F.hourly()
+        for p in b['properties']['periods']: p['shortForecast'] = 'Clear'
+        await r.fulfill(status=200, content_type='application/geo+json', headers=H, body=json.dumps(b))
+    await pg.route(re.compile(r'https://api\.weather\.gov/stations/K\w+/observations.*'), obs)
+    await pg.route(re.compile(r'https://api\.weather\.gov/gridpoints/.*/forecast/hourly.*'), text)
+HEAD = "()=>{const e=document.querySelector('#g-weather .readout.touch');return e?[...e.children].map(c=>c.textContent.replace(/\\s+/g,' ').trim()).join('|'):''}"
+LINES = """()=>{const s=document.querySelector('#ch-wind svg.chart'),box=(p)=>{const b=p.getBBox();return [b.x,b.x+b.width]},by=(c)=>[...s.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')===c&&p.getAttribute('fill')==='none');
+  return {wind:by('var(--line)').map(box),gusts:by('var(--gust)').map(box),arrows:by('var(--muted)').map(p=>+/translate\\(([\\d.]+)/.exec(p.getAttribute('transform'))[1])}}"""
+ICON = "(q)=>{const e=document.querySelector(q);return e?e.innerHTML:''}"
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await F.install(pg, obs={}); await answers(pg)
+        await pg.goto(F.BASE + '#explore'); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst", timeout=40000); await pg.wait_for_timeout(1500)
+        await pg.evaluate("w=>window.__mwt.set({focus:w,sheet:'partial',day:0,t:null})", RIVER)
+        TILE = '#readings [data-go=weather] .lb svg'
+        for _ in range(40):
+            await pg.wait_for_timeout(500)
+            if await pg.evaluate(ICON, TILE): break
+        night = await pg.evaluate(ICON, TILE)
+        await pg.evaluate("window.__mwt.set({t:Date.now()+19*3600e3})"); await pg.wait_for_timeout(500); day = await pg.evaluate(ICON, TILE)
+        check('Weather tile: an hour after sunset its icon is not the one of midday', night and day and night != day, [night[:80], day[:80]])
+        await pg.evaluate("window.__mwt.set({t:null,sheet:'expanded',atmoTab:'weather'})"); await pg.wait_for_timeout(1200)
+        sheet = await pg.evaluate(ICON, '#g-weather .readout .kv svg')
+        check('Weather tile: the same icon as the full sheet', bool(sheet) and sheet == night, [sheet[:80], night[:80]])
+        await pg.evaluate("window.__mwt.set({atmoTab:'wind'})")
+        for _ in range(40):
+            await pg.wait_for_timeout(500)
+            if 'Measured' in await pg.evaluate("()=>(document.querySelector('#g-weather .wline')||{}).innerText||''"): break
+        L = await pg.evaluate(LINES); x = lambda h: 28 + h / 24 * 306
+        check('one wind line, from midnight to midnight', len(L['wind']) == 1 and abs(L['wind'][0][0] - x(0)) < 1 and abs(L['wind'][0][1] - x(24)) < 1, L['wind'])
+        check('gusts in three pieces: a gap at the calm hour and the hour without a gust, and one at the variable hour', [[round((v - 28) / 306 * 24) for v in g] for g in L['gusts']] == [[0, 1], [3, 4], [5, 24]], L['gusts'])
+        check('no arrow at the calm hour or the variable one, and an arrow at every other third hour', [round((a - 28) / 306 * 24) for a in L['arrows']] == [7, 10, 13, 16, 19, 22], L['arrows'])
+        await pg.focus('#ch-wind svg.chart'); got = []
+        for k in ['Home'] + ['ArrowRight'] * 18: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD))
+        check('12 AM, measured with a gust', got[0] == '12 AM|8 kt SSW|Gusts 18 kt · Measured', got[0])
+        check('1 AM, calm: no direction and no gust', got[1] == '1 AM|0 kt|Calm · Measured', got[1])
+        check('2 AM, no gust reported', got[2] == '2 AM|8 kt SSW|No gusts reported · Measured', got[2])
+        check('4 AM, variable: no direction', got[4] == '4 AM|3 kt|No gusts reported · Measured', got[4])
+        check('6 AM, no reading: the forecast, and it says so', bool(re.fullmatch(r'6 AM\|\d+ kt [NSEW]{1,3}\|Gusts \d+ kt · Forecast', got[6])), got[6])
+        check('6 PM, after the last reading: Forecast', got[18].startswith('6 PM|') and got[18].endswith('Forecast'), got[18])
+        check('no errors on the page', not errs, errs); await b.close()
+    print(f'\n{len(bad)} failed'); sys.exit(1 if bad else 0)
+asyncio.run(main())

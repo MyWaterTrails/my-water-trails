@@ -180,7 +180,7 @@ export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);
 
 /** Observed wind at an NWS station (e.g. KLGA) since local midnight, as hourly rows in knots like NOAA's:
  *  {t, kt, gust, dir}. NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls, so gust
- *  is often null; the app fills those hours from the NWS forecast and marks them as estimates. */
+ *  is often null. Calm comes as 0 from 0 degrees, which is no direction, so it never gives the hour one. */
 /** Hourly measured air temperature (°F) at an NWS station since a time: fills the early hours of today that the grid
  *  forecast no longer carries, so the day's high and low cover the whole day (decision, Dec 19). */
 export async function stationTemps(id, since) {
@@ -217,7 +217,7 @@ export async function stationWind(id, since) {
       const kt = ws * KT, gv = p.windGust && p.windGust.value, gust = gv == null ? null : gv * KT, dir = p.windDirection && p.windDirection.value;
       if (!latest || t > latest.t) latest = { t, kt, gust, dir: dir ?? null };
       const h = Math.floor(t / HOUR) * HOUR, o = by.get(h) || { t: h, n: 0, kt: 0, gust: null, dir: null };
-      o.n++; o.kt += kt; if (gust != null) o.gust = Math.max(o.gust ?? 0, gust); if (dir != null) o.dir = dir; by.set(h, o);
+      o.n++; o.kt += kt; if (gust != null) o.gust = Math.max(o.gust ?? 0, gust); if (dir != null && kt > 0) o.dir = dir; by.set(h, o);
     }
     const rows = [...by.values()].map((o) => ({ t: o.t, kt: o.kt / o.n, gust: o.gust, dir: o.dir })).sort((a, b) => a.t - b.t);
     return rows.length ? { id, rows, latest, kind: 'nws' } : null;

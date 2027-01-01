@@ -437,7 +437,7 @@ async def checks(p, w, h, dpr):
     wt = await ev("(()=>{const t=document.querySelector('#g-weather .readout.touch');return t?[...t.children].map(c=>c.textContent.replace(/\\s+/g,' ').trim()).join('|'):''})()")
     ok(f'{tag} wind header while touching: hour, speed and compass point, gusts, measured or forecast, no "from"', bool(re.fullmatch(r'\d{1,2} (AM|PM)\|\d+ (kt|mph) [NSEW]{1,3}\|(Gusts \d+ (kt|mph)|No gusts) · (Measured|Forecast)', wt)), wt)
     await pg.mouse.up(); await pg.wait_for_timeout(200)
-    ok(f'{tag} wind header returns to the day when the finger lifts', not await ev("!!document.querySelector('#g-weather .readout.touch')") and bool(re.search(r'Gusts to \d+|No gusts|No wind', await ev("document.querySelector('#g-weather .readout').innerText"))))
+    ok(f'{tag} wind header returns to the day when the finger lifts', not await ev("!!document.querySelector('#g-weather .readout.touch')") and bool(re.search(r'Gusts up to \d+|No gusts|No wind', await ev("document.querySelector('#g-weather .readout').innerText"))))
     wl = await ev("""(()=>{const svg=document.querySelector('#ch-wind svg.chart'),ps=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--line)'&&p.getAttribute('fill')==='none');
       const g=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--gust)');
       const xs=[...svg.querySelectorAll('line')].map(l=>+l.getAttribute('x1')).filter(x=>x>0);return {n:ps.length,gn:g.length,b:ps.map(p=>{const b=p.getBBox();return [Math.round(b.x),Math.round(b.x+b.width)]}),w:svg.viewBox.baseVal.width}})()""")
