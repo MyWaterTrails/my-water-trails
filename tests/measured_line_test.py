@@ -34,8 +34,8 @@ async def case(b, c, bad):
     want = re.compile(r'^Measured ' + re.escape(label(minutes)) + r' · (under )?\d+\.\d (mi|nmi|km) away' + (', on land' if land else '') + '$')
     for _ in range(40):
         await pg.wait_for_timeout(700); lines = await pg.evaluate(LINE)
-        if lines and want.search(lines[-1]): break
-    last = lines[-1] if lines else ''; src = ' '.join(await pg.evaluate(SRC))
+        if any(want.search(s) for s in lines): break
+    last = next((s for s in lines if s.startswith('Measured')), ''); src = ' '.join(await pg.evaluate(SRC))
     good = bool(want.search(last)) and 'Airport' not in last and 'stronger' not in last and not last.endswith('.') and not errs
     named = 'last reading ' + label(minutes) in re.sub(r'[\u00a0\u202f]', ' ', src) and (station is None or station in src)
     print('PASS' if good else 'FAIL', 'wind line:', name, '' if good else f'[{lines}] wanted {want.pattern} {errs}', flush=True)

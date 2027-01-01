@@ -427,11 +427,11 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .legend .ln.g{border-top-color:var(--gust)}
 
 /* Swell: whole day, scrolling sideways with fixed scale and row labels (decision, Dec 17) */
-.swgrid{display:grid;grid-template-columns:63px minmax(0,1fr);align-items:start}
+.swgrid{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:start}
 .swfix .swaxis{display:block;width:63px;height:auto}
 .swscroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.swscroll::-webkit-scrollbar{display:none}
 .swscroll .swchart{display:block;height:auto}
-.swt.swth{width:63px;table-layout:fixed}.swt.swth th{width:auto}
+.swt.swth{width:68px;table-layout:fixed}.swt.swth th{width:auto}
 .swt.swtd{table-layout:fixed}.swt.swtd td{width:72px}
 .swt tr td,.swt tr th{height:32px;box-sizing:border-box;padding-top:0;padding-bottom:0;vertical-align:middle}
 .swt tr.two td,.swt tr.two th{height:46px}

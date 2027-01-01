@@ -50,26 +50,25 @@ def late(ms):  # the forecast comes after the page was opened
             await r.fallback()
         await pg.route('https://api.weather.gov/**', h)
     return add
-NONE, TIDE = r'No local wave forecast available ', r'No local tide prediction available '
 CASES = [  # what, how, where (a point, or a station's id), what is read, what must and must not be there
-    ('waves: too far away on the same water', flat(model(40.583, -74.0)), RIVER, '#g-swell', NONE + r'The nearest forecast is too far away to show\.', r'other water|Refresh|loaded'),
-    ('waves: near, but the cell is about other water', flat(model(40.670, -73.985)), UPPER, '#g-swell', NONE + r"The nearest forecast is for other water, so it isn't shown\.", r'too far|Refresh|loaded'),
-    ('waves: too far away, where the wave model has nothing either', flat(model(40.75, -73.97, False)), RIVER, '#g-swell', NONE + r'The nearest forecast is too far away to show\.', r'other water|Refresh|loaded'),
-    ("waves: NWS didn't answer, never as none", nws_off, RIVER, '#g-swell', r"Wave forecast could not be loaded NWS didn't answer\. There may be a forecast that we can't show\. Refresh", r'No local'),
-    ('tide: too far away on the same water', None, at('Throgs Neck', 40.80, -73.80), '#p-tide', TIDE + r'The nearest station is too far away to show\.', r'other water|Refresh|loaded'),
-    ('tide: too far away, off Shinnecock', None, FAR, '#p-tide', TIDE + r'The nearest station is too far away to show\.', r'other water|Refresh|loaded'),
-    ("tide: NOAA didn't answer, never as none", tide_off, None, '#p-tide', r"NOAA tides unavailable Refresh or check back soon\. Refresh", r'No local|No tide'),
-    ('measured wind: no station within 15 nautical miles', None, OPEN, '.wline', r'^Forecast .* No measured wind nearby$', r'unavailable'),
-    ('measured wind: stations near, and every one silent', None, RIVER, '.wline', r'^Forecast .* Measured wind unavailable$', r'nearby'),
-    ("a speed between NOAA's times says so", None, 'SUB0001', '#p-current', r"Now \d\.\d kt · modeled between NOAA's times", r'NOAA publishes only'),
-    ('a main station, with NOAA\'s own speeds, does not', None, 'NYH1920', '#p-current', r'Next slack', r'modeled'),
+    ('waves: too far away on the same water', flat(model(40.583, -74.0)), RIVER, '#g-swell', r'Nearest wave forecast too far', r'other water|Refresh|unavailable|No wave'),
+    ('waves: near, but the cell is about other water', flat(model(40.670, -73.985)), UPPER, '#g-swell', r'Nearest wave forecast is for other water', r'too far|Refresh|unavailable|No wave'),
+    ('waves: too far away, where the wave model has nothing either', flat(model(40.75, -73.97, False)), RIVER, '#g-swell', r'Nearest wave forecast too far', r'other water|Refresh|unavailable|No wave'),
+    ("waves: NWS didn't answer, never as none", nws_off, RIVER, '#g-swell', r'Wave forecast unavailable Refresh', r'No wave|too far|other water'),
+    ('tide: too far away on the same water', None, at('Throgs Neck', 40.80, -73.80), '#p-tide', r'Nearest tide station too far', r'other water|Refresh|unavailable|No tide'),
+    ('tide: too far away, off Shinnecock', None, FAR, '#p-tide', r'Nearest tide station too far', r'other water|Refresh|unavailable|No tide'),
+    ("tide: NOAA didn't answer, never as none", tide_off, None, '#p-tide', r'NOAA tides unavailable Refresh', r'No tide|No station|No predictions|too far|other water'),
+    ('measured wind: no station within 15 nautical miles', None, OPEN, '.wline', r'^No wind station near Forecast \d', r'unavailable'),
+    ('measured wind: stations near, and every one silent', None, RIVER, '.wline', r'^Measured wind unavailable Forecast \d', r'station near'),
+    ("a speed between NOAA's times says so", None, 'SUB0001', '#p-current', r'Now \d\.\d kt · Modeled', r'Slack and Max: NOAA'),
+    ('a main station, with NOAA\'s own speeds, does not', None, 'NYH1920', '#p-current', r'Next slack', r'[Mm]odeled'),
     ('marine forecast: the zone of the water itself', zone(SOUND), BAY, '#screen', r'Marine forecast · Long Island Sound East of the Mouth of the Connecticut River \(ANZ332\) Today N winds', r'New York Harbor \(ANZ338\)'),
     ('marine forecast: the nearest zone by water, up to 5 miles, with its distance', zone(None), at('Pier 84', 40.7638, -74.0004), '#screen', r"Marine forecast · New York Harbor \(ANZ338\) NWS has no marine zone for the water at Pier 84\. This is the nearest, 3\.9 miles away by water\.", r'No local'),
     ('marine forecast: farther than that, none', zone(None), at('Dyckman Street', 40.8697, -73.9322), '#screen', r'Marine forecast No local marine forecast available The nearest forecast is too far away to show\.', r'Marine forecast ·'),
     ('marine forecast: water that leads to no zone', zone(None), at('The Reservoir', 40.7857, -73.9625), '#screen', r'No local marine forecast available NWS has no marine forecast for this water\.', r'Marine forecast ·|too far'),
     ('marine forecast: could not be asked for, never as none', forecast_off, BAY, '#screen', r"Marine forecast could not be loaded NWS didn't answer\. There may be a forecast that we can't show\.", r'No local|Marine forecast ·'),
     ('marine forecast: shows on the open page when it comes late', late(9000), BAY, '#screen', r'Marine forecast · Long Island Sound East', r'No local|could not'),
-    ('waves on a river: never those of a marine zone it is not in', zone(None), at('Pier 84', 40.7638, -74.0004), '#g-swell', r'No local wave forecast available', r'NWS marine forecast'),
+    ('waves on a river: never those of a marine zone it is not in', zone(None), at('Pier 84', 40.7638, -74.0004), '#g-swell', r'No wave forecast for this water|Nearest wave forecast', r'NWS marine forecast'),
 ]
 async def case(b, c, bad):
     name, add, where, q, must, never = c; ctx = await b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='America/New_York'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -86,11 +85,11 @@ async def case(b, c, bad):
         await pg.click(q + ' [data-again]'); await pg.wait_for_timeout(80); busy = await pg.locator(q + ' [aria-busy=true]').count() == 1
         for _ in range(24):
             await pg.wait_for_timeout(700); t = await pg.evaluate(TXT, q)
-            if "Couldn't refresh" in t: break
-        good = busy and "Couldn't refresh" in t and not re.search(never, t)
+            if 'Not refreshed' in t: break
+        good = busy and 'Not refreshed' in t and not re.search(never, t)
     if good and 'says so' in name:
         await pg.click('#cur-tip-b'); await pg.wait_for_timeout(200); a = await pg.evaluate(TXT, q); await pg.click('#cur-tip-b'); await pg.wait_for_timeout(200); t = a + ' // ' + await pg.evaluate(TXT, q)
-        good = "Modeled speed NOAA publishes only Slack, Max Flood and Max Ebb here." in a and 'publishes only' not in t.split(' // ')[1]
+        good = 'Slack and Max: NOAA Between: modeled, can differ' in a and 'Between: modeled' not in t.split(' // ')[1]
     print('PASS' if good else 'FAIL', name, '' if good else f'[{t[:250]} ... {t[-500:]}] {errs}', flush=True); bad.extend([] if good else [name]); await ctx.close()
 async def main():
     bad = []
