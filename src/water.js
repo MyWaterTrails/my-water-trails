@@ -5,6 +5,7 @@
 import { nm } from './util.js';
 import { GRID, ROWS } from './data/waterGrid.js';
 import { ZONES, ZONE_ROWS } from './data/marineZones.js';
+import { NAMES, NAME_ROWS } from './data/waterNames.js';
 import { spotOf } from './data/arrowSpots.js';
 
 const { s, w, dy, dx, ny, nx } = GRID, CELL = dy * 60; // a cell's height in nautical miles; its width is the same here, to 2 percent
@@ -105,6 +106,17 @@ function zoneOf(id) {
     ZONE_ROWS.split('.').forEach((row, j) => { let at = j * nx; for (let i = 0; i < row.length; i += 3) for (let z = A.indexOf(row[i]), n = A.indexOf(row[i + 1]) * 64 + A.indexOf(row[i + 2]); n; at++) if (bits[at]) { zones[at] = z; n--; } });
   }
   return zones[id];
+}
+let called = null;
+/** The name of the water at p: of the nearest water cell, as NOAA's charts name the area it is in (data/waterNames.js). '' where NOAA has no name for it or
+ *  anything near it on the same water; null off the water picture, on a lake or well inland. The one rule for the name of any water (Jan 1). */
+export function nameAt(p) {
+  const own = inside(p) ? shore(p).sort((a, b) => a.d - b.d) : []; if (!own.length) return null;
+  if (!called) {
+    called = new Uint16Array(ny * nx); const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    NAME_ROWS.split('.').forEach((row, j) => { let at = j * nx; for (let i = 0; i < row.length;) { const k = A.indexOf(row[i]) * 64 + A.indexOf(row[i + 1]); let n = A.indexOf(row[i + 2]); i += 3; if (n > 47) { n = (n - 48) * 4096 + A.indexOf(row[i]) * 64 + A.indexOf(row[i + 1]); i += 2; } for (; n; at++) if (bits[at]) { called[at] = k; n--; } } });
+  }
+  return NAMES[called[own[0].r * nx + own[0].c]];
 }
 /** The NWS marine zone nearest to p over water, up to maxNm: {id, name, dist}, dist 0 for water in the zone itself; null where none is that near, or the way
  *  isn't known; undefined outside the water map. The one rule for the marine forecast everywhere (owner, Dec 30). */
