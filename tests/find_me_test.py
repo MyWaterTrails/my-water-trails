@@ -16,7 +16,7 @@ AT, BOSTON = [40.76903, -73.99054], [42.36, -71.06]  # Midtown, a street corner;
 PHONE = """(list)=>{let i=0;const next=()=>list[Math.min(i++,list.length-1)],say=(a,y,n)=>a[0]==='ok'?y({coords:{latitude:a[1],longitude:a[2],accuracy:a[3]},timestamp:Date.now()}):a[0]==='no'&&n({code:a[1],message:''});window.__asked=0;window.__phone=(l)=>{list=l;i=0};
   Object.defineProperty(navigator,'geolocation',{value:{watchPosition(y,n){window.__asked++;let k=0;const t=setInterval(()=>{if(k++>40)return clearInterval(t);say(next(),y,n)},300);return t},clearWatch(t){clearInterval(t)},getCurrentPosition(y,n){window.__asked++;setTimeout(()=>say(next(),y,n),100)}}})}"""
 LOOK = """()=>{const M=window.__mwt,S=M.S,m=M.getMap(),c=m.getCenter(),b=document.querySelector('#c-ret'),n=document.querySelector('#loc-note'),t=(s)=>(document.querySelector(s)||{textContent:null}).textContent;
-  return {job:b.dataset.job,label:b.getAttribute('aria-label'),title:b.title,busy:b.getAttribute('aria-busy'),arrow:!!b.querySelector('path[d="M27 5L5 14L14 18L18 27Z"]'),name:t('#loc-name'),sub:t('#loc-sub'),ref:S.ref.id,refAt:[S.ref.lat,S.ref.lon],focus:S.focus&&S.focus.id,home:S.home&&S.home.id,at:[c.lat,c.lng],zoom:m.getZoom(),sheet:S.sheet,you:S.you&&[S.you.lat,S.you.lon],dots:document.querySelectorAll('.mk.you').length,
+  return {job:b.dataset.job,label:b.getAttribute('aria-label'),title:b.title,busy:b.getAttribute('aria-busy'),arrow:!!b.querySelector('path[d="M27 5L5 14L14 18L18 27Z"]'),name:t('#loc-name'),sub:t('#loc-sub'),line:M.line(),ref:S.ref.id,refAt:[S.ref.lat,S.ref.lon],focus:S.focus&&S.focus.id,home:S.home&&S.home.id,at:[c.lat,c.lng],zoom:m.getZoom(),sheet:S.sheet,you:S.you&&[S.you.lat,S.you.lon],dots:document.querySelectorAll('.mk.you').length,
     note:n.hidden?null:[...n.querySelectorAll('.in-note b,.in-note p,.in-acts button')].map(e=>e.innerText.trim()),on:document.activeElement.id||document.activeElement.dataset.a||document.activeElement.className,said:t('#said'),rings:document.querySelectorAll('.mk.sel').length}}"""
 BOTH = "(()=>{const S=window.__mwt.S,m=window.__mwt.getMap(),t=document.querySelector('#sheet').getBoundingClientRect(),w=innerWidth>=900;return [S.you,S.ref].every(p=>{const q=m.project([p.lon,p.lat]);return q.x>(w?t.right:0)&&q.x<innerWidth&&q.y>0&&(w||q.y<t.top)})})()"
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z||m.getZoom(),duration:300,essential:true},{originalEvent:{}})})"
@@ -50,7 +50,7 @@ async def finds(b):
     ok('at the start nothing is picked: the target, and nothing is asked of the phone', s['job'] == 'find' and s['label'] == 'Use my location' and not s['arrow'] and await pg.evaluate('window.__asked') == 0 and s['ref'] == 'NYH1920', s['label'])
     await pg.click('#c-ret'); await pg.wait_for_timeout(120); s = await pg.look(); ok('while the phone looks the button says so, and a tap would stop it', s['job'] == 'busy' and s['busy'] == 'true' and s['label'] == 'Stop finding my location' and s['said'] == 'Finding you…', s['label'])
     s = await until(pg, lambda s: s['job'] == 'found'); await pg.wait_for_timeout(1500); s = await pg.look()
-    ok('found: the nearest station by water, with your distance', s['ref'] == 'SUB0003' and s['sub'].startswith('Nearest NOAA current station · ') and s['sub'].endswith(' mi from you'), [s['name'], s['sub']])
+    ok('found: the nearest station by water, with your distance', s['ref'] == 'SUB0003' and s['line'].startswith('Nearest NOAA current station · ') and s['line'].endswith(' mi from you'), [s['name'], s['line']])
     ok('one dot, marked You, and the target stays, in blue', s['dots'] == 1 and s['job'] == 'found' and s['label'] == 'Update my location' and await pg.evaluate("getComputedStyle(document.querySelector('#c-ret')).color") == 'rgb(35, 104, 216)', s['label'])
     ok('you and the station are both on the map, and the map is centred on the station', await pg.evaluate(BOTH) and abs(s['at'][0] - s['refAt'][0]) < 5e-4 and abs(s['at'][1] - s['refAt'][1]) < 5e-4, [s['at'], s['zoom']])
     VALS = "[...document.querySelectorAll('#readings .v')].map(e=>e.textContent)"
@@ -113,11 +113,12 @@ async def fits(b):
     for w, h in ((320, 568), (360, 640), (360, 780), (375, 667), (393, 670), (393, 852), (430, 932), (852, 393), (1280, 800)):
         pg = await visit(b, [['no', 1]], w, h); await pg.evaluate("window.__mwt.getMap()"); state = await pg.evaluate("window.__mwt.S.sheet")
         for k in ((state,) if w >= 900 else ('partial', 'map')):
+            if not await pg.evaluate("document.querySelector('#loc-note').hidden"): await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)  # a sheet that made room for the message comes back up
+            ok(f'{w} x {h}, {k}: the sheet is as it was before the message', await pg.evaluate("window.__mwt.S.sheet") == state, await pg.evaluate("window.__mwt.S.sheet"))
             await pg.evaluate("(k)=>window.__mwt.set({sheet:k})", k); await pg.wait_for_timeout(700)
-            if not await pg.evaluate("document.querySelector('#loc-note').hidden"): await pg.keyboard.press('Escape')
             t = await pg.evaluate("(()=>{const r=document.querySelector('#c-ret').getBoundingClientRect(),s=document.querySelector('#sheet').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [!!e&&!!e.closest('#c-ret'),r.top,r.bottom,s.top,innerHeight]})()"); ok(f'{w} x {h}, {k}: the button is in reach', t[0], t)
             if not t[0]: continue
-            await pg.click('#c-ret'); await until(pg, lambda s: s['note'], 3000); await pg.wait_for_timeout(300); f = await pg.evaluate(FIT)
+            await pg.click('#c-ret'); await until(pg, lambda s: s['note'], 3000); await pg.wait_for_timeout(700); f = await pg.evaluate(FIT)
             ok(f'{w} x {h}, {k}: the message is all on screen, over the map', f['n'][0] >= 0 and f['n'][1] >= 0 and f['n'][2] <= f['W'] and f['n'][3] <= f['H'] and (f['n'][0] >= f['s'][2] if w >= 900 else f['n'][3] <= f['s'][1]) and not f['over'], [f['n'], f['s'][1], f['over']])
             ok(f'{w} x {h}, {k}: it does not cover the button, and every button is 44 px or more', f['hit'] and not f['small'], [f['hit'], f['small']])
             ok(f'{w} x {h}, {k}: text sizes from the agreed set', set(f['sizes']) <= {'10px', '12px', '14px', '16px', '18px', '20px', '24px'}, f['sizes'])

@@ -291,9 +291,11 @@ async function findMe() {
 /** Why it did not work, over the map, which stays where it was. */
 function showNote(why) {
   const n = $('#loc-note'); $('#said').textContent = ''; closePlace(); toggleLayers(false);
-  n.innerHTML = noteHTML(why) + `<button class="x" data-a="close" aria-label="Close">${I.close}</button>`; n.hidden = false; $('#in-note', n).focus({ preventScroll: true });
+  n.innerHTML = noteHTML(why) + `<button class="x" data-a="close" aria-label="Close">${I.close}</button>`; n.hidden = false;
+  if (S.sheet === 'partial' && innerWidth < 900 && n.getBoundingClientRect().top < 12) lowerForCard(); // no room for it above the sheet: the sheet lowers, as for the cards
+  $('#in-note', n).focus({ preventScroll: true });
 }
-function closeNote(back = false) { const n = $('#loc-note'); if (n.hidden) return; n.hidden = true; n.innerHTML = ''; if (back) $('#c-ret').focus({ preventScroll: true }); }
+function closeNote(back = false) { const n = $('#loc-note'); if (n.hidden) return; n.hidden = true; n.innerHTML = ''; if (back) $('#c-ret').focus({ preventScroll: true }); if (sheetBefore) setTimeout(() => { if ($('#ov-place').hidden) closePlace(); }); } // a sheet lowered for it comes back up
 $('#loc-note').onclick = (e) => {
   const a = e.target.closest('button')?.dataset.a; if (!a) return;
   if (a === 'how') { howTo(); return; } // the message stays under the steps
