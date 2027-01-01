@@ -7,6 +7,7 @@ from playwright.async_api import async_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'standard'
 STOPS = [('Dyckman Street', -73.9400, 40.8700), ('Spuyten Duyvil', -73.9290, 40.8850), ('Riverdale', -73.9185, 40.9040), ('Yonkers', -73.9095, 40.9350), ('Alpine', -73.9070, 40.9500), ('north of Alpine', -73.9000, 40.9700), ('where the lake ends', -73.8970, 40.9850), ('Hastings', -73.8940, 40.9950), ('Tappan Zee', -73.8850, 41.0650)]
 TAPS = [('the Hudson at Alpine', -73.9123, 40.9452, 'Hudson River'), ('the Hudson off Midtown', -74.0085, 40.7660, 'Hudson River'), ('the East River off Midtown', -73.9640, 40.7480, 'East River'), ('the Harlem River', -73.9330, 40.8230, 'Harlem River')]
+NAMED = {'Tappan Zee': 'Tappan Zee'} # NOAA's charts give this wide part of the river its own name (tests/water_names.py)
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:400,essential:true},{originalEvent:{}})})"
 NOW = "()=>{const S=window.__mwt.S,p=S.focus||S.view||S.ref,t=(q)=>document.querySelector(q).textContent;return {name:t('#loc-name'),sub:t('#loc-sub'),kind:p.kind,at:[p.lat,p.lon],unseen:!!S.unseen,current:t('#readings [data-go=current]')}}"
 bad = []
@@ -30,7 +31,7 @@ async def main():
         for z in (13.6, 16):
             for name, lon, lat in STOPS if z < 14 else STOPS[2:6]:
                 await pg.evaluate(MOVE, [[lon, lat], z]); s = await until(pg, lambda n: about(n, lat, lon)); ok(f'{name}, zoom {z}: the sheet moves there', about(s, lat, lon) and not s['unseen'], f"{s['name']} · {s['sub']}")
-                ok(f'{name}, zoom {z}: it is called Hudson River', s['name'] == 'Hudson River', s['name'])
+                want = NAMED.get(name, 'Hudson River'); ok(f'{name}, zoom {z}: it is called {want}', s['name'] == want, s['name'])
                 if lat > 40.89: ok(f'{name}, zoom {z}: nothing is left of Dyckman Street', 'Dyckman' not in s['sub'] and 'N,' in s['sub'], s['sub'])
         await pg.evaluate(MOVE, [[-73.9170, 40.9452], 16.4]); s = await until(pg, lambda n: about(n, 40.9452, -73.917)); ok('close to the Alpine shore too, where the map has no line for the river', about(s, 40.9452, -73.917) and s['name'] == 'Hudson River', f"{s['name']} · {s['sub']}")
         # by hand, with quick drags from Dyckman Street
