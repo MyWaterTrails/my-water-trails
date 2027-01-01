@@ -12,12 +12,12 @@ import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen
 import { checkedAt, covered, OFFICIAL_URL, NEAR_MI } from './data/uscg.js';
 import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
-import { initDock, renderDock } from './ui/dock.js';
+import { initDock, renderDock, subOf } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection, glossaryHTML } from './ui/expanded.js';
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, lsGet, lsSet, card, HOUR, agoText, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, openPlace: (id) => openPlace(placeById[id]), pick: (id) => openRef(refOfPlace(placeById[id])), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
+window.__mwt = { S, set, dayStart, line: () => subOf(loc()), getMap, openPlace: (id) => openPlace(placeById[id]), pick: (id) => openRef(refOfPlace(placeById[id])), placeIds: () => Object.keys(placeById), chartStatus, waterCheck, arrowAudit, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {

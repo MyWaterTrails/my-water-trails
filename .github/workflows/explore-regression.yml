@@ -103,6 +103,9 @@ jobs:
       - name: The full map has no bottom navigation, and its name, time and slider fit every phone
         run: python tests/full_map_test.py
 
+      - name: Partial sheet, every label and value inside its tile
+        run: python tests/partial_sheet_test.py
+
       - name: Node-only alert and Coast Guard regressions if included in this branch
         run: |
           for f in tests/*_test.mjs; do

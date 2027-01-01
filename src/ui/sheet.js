@@ -20,10 +20,10 @@ function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getC
 export function visible(state) {
   const H = innerHeight, grab = 28;
   if (state === 'expanded') return H; // the full height of the screen (owner, Dec 27)
-  const time = h('#dock .timerow') + h('#dock .scrub') + 10;
+  const time = h('#dock .timerow') + h('#dock .scrub');
   if (state === 'map') return fullMap();
-  return Math.min(H * (asking() ? 0.75 : 0.62), // the question's buttons are nowhere else, so they always fit
-     grab + h('#dock .locrow') + time + h('#dock .readings:not([hidden])') + 16 + navH());
+  return Math.min(H * (asking() || $('#readings.two') ? 0.75 : 0.62), // the question's buttons are nowhere else, and tiles two by two need the room, so they fit
+     grab + h('#dock .locrow') + time + h('#dock .readings:not([hidden])') + 11 + navH());
 }
 const yFor = (state) => innerHeight - visible(state);
 
