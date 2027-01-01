@@ -12,11 +12,11 @@ def ok(name, good, seen=''):
     print(('PASS ' if good else 'FAIL ') + name + (f'  [{seen}]' if seen != '' else ''), flush=True)
     if not good: bad.append(name)
 SHEET = """()=>{const M=window.__mwt,S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),v=(g)=>{const e=document.querySelector('#readings [data-go='+g+']');return e?e.innerText.replace(/\\s+/g,' ').trim():''};
-  return {name:document.querySelector('#loc-name').textContent,sub:document.querySelector('#loc-sub').textContent,ret:document.querySelector('#c-ret').dataset.state,at:[p.lat,p.lon],kind:S.focus?S.focus.kind:S.view?'view':'start',wx:!!S.wx[k],current:v('current'),wind:v('wind'),tide:v('tide'),weather:v('weather'),t:S.t,day:S.day}}"""
+  return {name:document.querySelector('#loc-name').textContent,sub:window.__mwt.line(),ret:document.querySelector('#c-ret').dataset.state,at:[p.lat,p.lon],kind:S.focus?S.focus.kind:S.view?'view':'start',wx:!!S.wx[k],current:v('current'),wind:v('wind'),tide:v('tide'),weather:v('weather'),t:S.t,day:S.day}}"""
 # as a finger does it: the move says that it came from the person
 MOVE = "([c,z,ms])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:ms,essential:true},{originalEvent:{}})})"
 # every change of the sheet, with whether the new place's own forecast was in when it showed
-WATCH = """()=>{const M=window.__mwt,look=()=>{const S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),q=(s)=>(document.querySelector(s)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim(),o={name:q('#loc-name'),want:p.name,sub:q('#loc-sub'),wantSub:p.sub||'',wx:!!S.wx[k],wind:q('#readings [data-go=wind]')},s=JSON.stringify(o);if(s!==window.__last){window.__last=s;window.__seen.push(o)}requestAnimationFrame(look)};window.__seen=[];if(!window.__on){window.__on=1;look()}}"""
+WATCH = """()=>{const M=window.__mwt,look=()=>{const S=M.S,p=S.focus||S.view||S.ref,k=p.lat.toFixed(3)+','+p.lon.toFixed(3),q=(s)=>(document.querySelector(s)||{innerText:''}).innerText.replace(/\\s+/g,' ').trim(),o={name:q('#loc-name'),want:p.name,sub:M.line(),wantSub:p.sub||'',wx:!!S.wx[k],wind:q('#readings [data-go=wind]')},s=JSON.stringify(o);if(s!==window.__last){window.__last=s;window.__seen.push(o)}requestAnimationFrame(look)};window.__seen=[];if(!window.__on){window.__on=1;look()}}"""
 
 async def shot(pg, name):
     """A picture for the run's files, and a small copy in the log, as text, for a reviewer who can open only the log."""

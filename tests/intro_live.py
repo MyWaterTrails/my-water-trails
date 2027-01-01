@@ -9,7 +9,7 @@ bad = []
 def ok(name, good, seen=''):
     print(('PASS ' if good else 'FAIL ') + name + (f'  [{seen}]' if seen != '' else ''), flush=True)
     if not good: bad.append(name)
-STATE = "()=>{const M=window.__mwt,S=M.S,m=M.getMap(),c=m.getCenter(),t=(s)=>document.querySelector(s).textContent,v=[...document.querySelectorAll('#readings .reading')].map(e=>e.innerText.replace(/\\s+/g,' ').trim());return {open:document.querySelector('#intro').open,name:t('#loc-name'),sub:t('#loc-sub'),ret:document.querySelector('#c-ret').dataset.state,at:[c.lat,c.lng],ref:[S.ref.lat,S.ref.lon],zoom:m.getZoom(),dots:document.querySelectorAll('.mk.you').length,v,arrows:document.querySelectorAll('.mk.cur:not(.off):not(.wait):not(.still)').length}}"
+STATE = "()=>{const M=window.__mwt,S=M.S,m=M.getMap(),c=m.getCenter(),t=(s)=>document.querySelector(s).textContent,v=[...document.querySelectorAll('#readings .reading')].map(e=>e.innerText.replace(/\\s+/g,' ').trim());return {open:document.querySelector('#intro').open,name:t('#loc-name'),sub:window.__mwt.line(),ret:document.querySelector('#c-ret').dataset.state,at:[c.lat,c.lng],ref:[S.ref.lat,S.ref.lon],zoom:m.getZoom(),dots:document.querySelectorAll('.mk.you').length,v,arrows:document.querySelectorAll('.mk.cur:not(.off):not(.wait):not(.still)').length}}"
 MOVE = "([c,z])=>new Promise(r=>{const m=window.__mwt.getMap();m.once('moveend',()=>r());m.easeTo({center:c,zoom:z,duration:500,essential:true},{originalEvent:{}})})"
 
 async def shot(pg, name, show=False):
