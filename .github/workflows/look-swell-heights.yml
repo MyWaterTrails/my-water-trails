@@ -15,5 +15,5 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 -m pip install -q eccodes numpy 2>&1 | tail -2; python3 tools/look/beaches.py 2>&1 | tee /tmp/found.txt
+          python3 -m pip install -q playwright 2>&1 | tail -2; python3 -m playwright install --with-deps chromium 2>&1 | tail -2; git fetch -q --depth 1 origin eeeb0f803b9476105d4d541f9c4b6762cc08a45a; mkdir -p /tmp/app; git show eeeb0f803b9476105d4d541f9c4b6762cc08a45a:index.html > /tmp/app/index.html; python3 tools/look/wave_marks.py 2>&1 | tee /tmp/found.txt
           { echo "What it found:"; echo '```'; sed '/^DATA-BEGIN/,$d' /tmp/found.txt | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
