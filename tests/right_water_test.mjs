@@ -59,7 +59,7 @@ await ok('the ocean\'s waves in NWS\'s own cell are not shown at Bay Breeze Park
     return new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } }); };
   try {
     globalThis.fetch = answer(BAY[0], BAY[1]); assert.equal(await waveGrid(place('bay-breeze-park-beach-kayak-launch')), null);
-    globalThis.fetch = answer(40.581, -74.0112); const w = await waveGrid(place('kaiser-park')); assert.equal(w?.at.here, true, 'Kaiser Park keeps its own cell'); assert.ok(asked < 40);
+    globalThis.fetch = answer(40.581, -74.0112); const w = await waveGrid(place('kaiser-park')); assert.equal(w?.at.here, true, 'Kaiser Park keeps its own cell'); assert.equal(w.at.name, 'Lower Bay', 'its own cell is named for its water, not for the launch'); assert.ok(asked < 40);
   } finally { globalThis.fetch = old; }
 });
 await ok('an empty value from NOAA is missing, never zero', async () => {

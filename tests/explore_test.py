@@ -681,11 +681,12 @@ async def data_states(p):
     # Swell & Waves (decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
     pl = json.load(open('src/data/places.json')); r0 = await pg.evaluate("window.__mwt.S.ref"); swells = {}
-    for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock'):
+    for i in ('denyse-pier-fort-hamilton-beach', 'pier-84-kayak-dock', 'kaiser-park'):
         q = next(x for x in pl if x['id'] == i); await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
         await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
-        swells[i] = (await pg.evaluate("document.getElementById('g-swell').innerText"), await pg.evaluate("!!document.querySelector('#g-swell .swchart')"))
-    nar, hud = swells.values()
+        swells[i] = (await pg.evaluate("document.getElementById('g-swell').innerText"), await pg.evaluate("!!document.querySelector('#g-swell .swchart')"), await pg.evaluate("document.querySelector('#g-swell .swsub')?.textContent.replace(/\\u00a0/g,' ')"))
+    nar, hud, sea = swells.values()
+    ok('swell: the line by the date always names the water the waves are for, for the place\'s own cell and the wave model too, and is not there without a chart', nar[2] == 'Today · The Narrows' and hud[2] is None and sea[2].startswith('Today · Lower Bay · Open-Meteo wave model'), str((nar[2], hud[2], sea[2])))
     ok('swell: where the wave model has no values, the chart falls back to the NWS forecast for that water', 'Open-Meteo' not in nar[0] and nar[1], nar[0][:160])
     ok('swell: Pier 84 on the Hudson has no wave forecast near it, and says so in place of another water\'s', 'No local wave forecast available' in hud[0] and not hud[1], hud[0][:200])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)

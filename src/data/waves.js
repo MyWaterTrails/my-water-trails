@@ -33,11 +33,13 @@ export async function whyNoWaves(loc) {
   const raw = await modelAnswer(loc), has = (raw.hourly?.wave_height || []).some((x) => x != null), d = nmBetween(loc, { lat: +raw.latitude, lon: +raw.longitude });
   return has && d <= CELL_NM ? 'other' : onWater(loc) ? 'far' : has ? 'other' : 'none';
 }
+/** The water a cell's waves are for, as NOAA's charts name it: the one name its line by the date always gives, for the place's own cell too (owner, Jan 2, 2027). */
+const waterOf = (cell, size) => nameOfCell(cell, size) || 'Open water';
 const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != null) && !g.waveFlat;
 export async function waveGrid(loc) {
   let pt; try { pt = await point(loc.lat, loc.lon); } catch (e) { if (/^404/.test(e.message)) return null; throw e; } // 404: outside NWS's own area
   let mid = loc, lost = null;
-  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL, true)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) { lost = e; }
+  try { const g = await grid(pt); if (g.lat != null) mid = g; if (usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL, true)) return { g, at: { name: waterOf(g, NWS_CELL), lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) { lost = e; }
   const base = pt.grid.replace(/\/\d+,\d+$/, '');
   for (const r of [1, 2]) {
     const cells = [];
@@ -45,8 +47,7 @@ export async function waveGrid(loc) {
     const got = (await Promise.all(cells.map((c) => grid(c).catch((e) => { lost = e; return null; })))).filter((g) => usable(g) && g.lat != null && cellFor(loc, g, CELL_NM, NWS_CELL));
     if (got.length) {
       const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
-      const name = nameOfCell(g, NWS_CELL) || 'Open water'; // the water its waves are for
-      return { g, at: { name, lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
+      return { g, at: { name: waterOf(g, NWS_CELL), lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
     }
   }
   if (lost) throw lost;
@@ -82,5 +83,5 @@ export async function openMeteoWaves(loc) {
   if (![...g.waveH.values()].some((x) => x != null)) return null;
   const cell = { lat: +raw.latitude, lon: +raw.longitude }, dist = nmBetween(loc, cell);
   if (!cellFor(loc, cell, CELL_NM, MODEL_CELL)) return null;
-  return { g, src: 'om', at: { name: 'Open-Meteo wave model', lat: cell.lat, lon: cell.lon, here: dist < 0.3, dist, dir: bearing(loc, cell) } };
+  return { g, src: 'om', at: { name: waterOf(cell, MODEL_CELL), lat: cell.lat, lon: cell.lon, here: dist < 0.3, dist, dir: bearing(loc, cell) } };
 }
