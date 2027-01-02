@@ -97,6 +97,9 @@ jobs:
       - name: Chart labels never overlap, at any hour of the day
         run: python tests/chart_labels_test.py
 
+      - name: Waves go darker once their time has passed, with enough contrast
+        run: python tests/swell_past_test.py
+
       - name: New readings never close what someone is reading
         run: python tests/keep_open_test.py
 
