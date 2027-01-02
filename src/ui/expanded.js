@@ -604,9 +604,9 @@ function swellHTML(p, wv, mz) {
     svg += `<rect x="${bx}" y="0" width="68" height="${top - 6}" rx="5" fill="#E7F6F8"/><text x="${bx + 34}" y="13" text-anchor="middle" class="tt1">${hourLabel(r.h)}</text><text x="${bx + 34}" y="30" text-anchor="middle" class="tt2">${hv(r.H)} ft</text>`; }
   svg += '</svg>';
   const cols = (f, cls = '') => rows.map((x, k) => `<td class="${k === si ? 'sel' : ''} ${cls}">${f(x, k)}</td>`).join('');
-  // whose water it is, how far and which way: one line, and the distance and direction never part (owner, Dec 31)
+  // whose water it is, always, how far and which way: one line, and the distance and direction never part (owner, Dec 31 and Jan 2)
   const off = wv.at && !wv.at.here && wv.at.dist != null ? `, ${wv.src === 'om' ? 'sea cell ' : ''}${wv.at.dist.toFixed(1)}&nbsp;nmi&nbsp;${card(wv.at.dir)}` : '';
-  const where = wv.src === 'om' ? ` · Open-Meteo wave model${off}` : off ? ` · ${esc(wv.at.name)}${off}` : '';
+  const where = (wv.at?.name ? ` · ${esc(wv.at.name)}` : '') + (wv.src === 'om' ? ' · Open-Meteo wave model' : '') + off;
   return head + `<div class="swsub">${S.day === 0 ? 'Today' : esc(dateLabel(dayStart()))}${where}</div>
     <div class="swm"><div><span>Height</span><strong>${fH(r.H)}</strong></div><div><span>Period</span><strong>${fT(r.T)}</strong></div>
       ${hasDir ? `<div><span>From</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div>` : ''}<div><span>Energy</span><strong>${fE(r.E)}</strong></div></div>
