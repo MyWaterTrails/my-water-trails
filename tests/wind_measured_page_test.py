@@ -58,20 +58,27 @@ async def main():
             await pg.wait_for_timeout(500)
             if 'Measured' in await pg.evaluate("()=>(document.querySelector('#g-weather .wline')||{}).innerText||''"): break
         title = "()=>{const e=document.querySelector('#g-weather .wxhead');return [e.querySelector('.ks').textContent.replace(/\\s+/g,' ').trim(),e.offsetHeight]}"
-        rest = await pg.evaluate(title); check('the day title has its gusts line', bool(re.fullmatch(r'Gusts up to \d+ kt', rest[0])), rest)
+        rest = await pg.evaluate(title); check('the day title has its gusts line', bool(re.fullmatch(r'Gusts up to \d+ kt at \d+ [AP]M', rest[0])), rest)
         L = await pg.evaluate(LINES); x = lambda h: 28 + h / 24 * 306
         check('one wind line, from midnight to midnight', len(L['wind']) == 1 and abs(L['wind'][0][0] - x(0)) < 1 and abs(L['wind'][0][1] - x(24)) < 1, L['wind'])
         check('gusts in three pieces: a gap at the calm hour and the hour without a gust, and one at the variable hour', [[round((v - 28) / 306 * 24) for v in g] for g in L['gusts']] == [[0, 1], [3, 4], [5, 24]], L['gusts'])
         check('no arrow at the calm hour or the variable one, and an arrow at every other third hour', [round((a - 28) / 306 * 24) for a in L['arrows']] == [7, 10, 13, 16, 19, 22], L['arrows'])
         await pg.focus('#ch-wind svg.chart'); got = []; tall = []
-        for k in ['Home'] + ['ArrowRight'] * 18: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD)); tall.append((await pg.evaluate(title))[1])
+        for k in ['Home'] + ['ArrowRight'] * 23: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD)); tall.append((await pg.evaluate(title))[1])
         check('12 AM, measured with a gust', got[0] == '12 AM|8 kt SSW|Gusts 18 kt · Measured', got[0])
         check('1 AM, calm: no direction and no gust', got[1] == '1 AM|0 kt|Calm · Measured', got[1])
         check('2 AM, no gust reported: only Measured', got[2] == '2 AM|8 kt SSW|Measured', got[2])
         check('4 AM, variable: no direction', got[4] == '4 AM|3 kt|Measured', got[4])
         check('6 AM, no reading: the forecast, and it says so', bool(re.fullmatch(r'6 AM\|\d+ kt [NSEW]{1,3}\|Gusts \d+ kt · Forecast', got[6])), got[6])
         check('6 PM, after the last reading: Forecast', got[18].startswith('6 PM|') and got[18].endswith('Forecast'), got[18])
+        hour = [(re.search(r'Gusts (\d+) kt', x), x.split('|')[0]) for x in got]; top = max(int(m[1]) for m, _ in hour if m); first = next(h for m, h in hour if m and int(m[1]) == top)
+        check('the title gives the strongest gust of the 24 hours, and the first hour that has it', len(set(h for _, h in hour)) == 24 and rest[0] == f'Gusts up to {top} kt at {first}', [rest[0], top, first, got])
         check('the title is as high at every hour as at rest, so nothing jumps', set(tall) == {rest[1]}, [rest[1], tall])
+        ONE = "()=>{const e=document.querySelector('#g-weather .wxhead .ks'),lines=()=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(b=>Math.round(b.top))).size};const a=[e.textContent.replace(/\\s+/g,' ').trim(),lines()];e.textContent='Gusts up to 100 mph at 12 PM';return [...a,lines(),e.scrollWidth<=e.clientWidth]}"
+        for day in (0, 1, 4):
+            for w in (320, 360, 393):
+                await pg.set_viewport_size({'width': w, 'height': 852}); await pg.evaluate(f"window.__mwt.set({{day:{(day + 1) % 5}}})"); await pg.evaluate(f"window.__mwt.set({{day:{day}}})"); await pg.wait_for_timeout(500); one = await pg.evaluate(ONE)
+                check(f'{w} px wide, day {day}: the gusts line has its hour and stays on one line, the longest one too', bool(re.fullmatch(r'Gusts up to \d+ kt at \d+ [AP]M|No gusts forecast', one[0])) and one[1:] == [1, 1, True], one)
         check('no errors on the page', not errs, errs); await b.close()
     print(f'\n{len(bad)} failed'); sys.exit(1 if bad else 0)
 asyncio.run(main())

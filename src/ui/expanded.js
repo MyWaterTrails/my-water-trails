@@ -53,7 +53,7 @@ const measuredSig = (m) => (m && m.rows ? [m.id, m.rows.length, m.latest?.t, m.n
 /** Today's measured wind near this place, then the forecast; another day is forecast only (src/wind.js). */
 const windDay = (g, hrs, d0) => { const near = S.day === 0 && windFor(loc()); return windSplit(g, hrs, near && near.rows, d0); };
 /** The wind of the hour that t is in, in the unit on screen: one reading for the day's title, the chart, its arrows and the hour touched. */
-const shownHour = (sp, g, t) => { const x = windHour(sp, g, t); return x && { v: windV(x.w), gu: windV(x.gu), dir: x.dir, measured: x.measured }; };
+const shownHour = (sp, g, t) => { const x = windHour(sp, g, t); return x && { t: x.t, v: windV(x.w), gu: windV(x.gu), dir: x.dir, measured: x.measured }; };
 
 export function initExpanded(actions) {
   A = actions;

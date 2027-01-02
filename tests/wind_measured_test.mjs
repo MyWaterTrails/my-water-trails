@@ -35,14 +35,24 @@ const words = (sp, g, h) => { const x = windHour(sp, g, D0 + h * HOUR); return w
 { const w = windWords({ v: 0.2, gu: 0.4, dir: 90, measured: true }, 'kt'); check('a reading that rounds to 0 is calm too, with no gust of 0', w.sub === 'Calm · Measured' && w.dir === null, w); }
 { const g = grid(), sp = windSplit(g, hrs, null, D0, NOW); check('no station: every hour is the forecast', sp.obs.length === 0 && hrs.every((_, h) => words(sp, g, h).sub === 'Gusts 14 kt · Forecast'), sp); }
 
-{ // the day's title
-  const M = (v, gu = null) => ({ v, gu, measured: true }), A = (v, gu = null) => ({ v, gu, measured: false }), t = (...h) => dayGusts(h, 'kt');
-  const got = [t(M(4, 9), A(6, 12.4)), t(M(3), M(7), A(3, 3), A(3, 5)), t(M(3), M(7), A(3, 3)), t(M(0), M(7)), t(A(5, 5), A(7, 7.4)), t(A(5), A(7)), t(M(3), A(5))];
-  check('the day\'s gusts: the strongest one', got[0] === 'Gusts up to 12 kt', got[0]);
-  check('a later gust below the day\'s strongest wind is still given, as the dashed line shows it', got[1] === 'Gusts up to 5 kt', got[1]);
-  check('none in any hour: none reported, or on a forecast day none forecast', got[2] === 'No gusts reported' && got[3] === 'No gusts reported' && got[4] === 'No gusts forecast', got);
-  check('a forecast without gusts is unavailable, never none', got[5] === 'Gusts unavailable' && got[6] === 'Gusts unavailable', got);
-  let empty = 0; for (const a of [null, 0, 3, 8]) for (const b of [null, 0, 3, 8]) for (const m of [true, false]) for (const n of [true, false]) if (!dayGusts([{ v: 3, gu: a, measured: m }, { v: 7, gu: b, measured: n }], 'kt').trim()) empty++;
+{ // the day's title. Each hour is one after the other from the hour given
+  const M = (v, gu = null) => ({ v, gu, measured: true }), A = (v, gu = null) => ({ v, gu, measured: false });
+  const title = (from, unit, ...xs) => dayGusts(xs.map((x, i) => ({ ...x, t: D0 + (from + i) * HOUR })), unit).replace(/\s/g, ' ');
+  const is = (name, got, want) => check(name, got === want, got);
+  is('the strongest gust, and its hour', title(13, 'kt', M(4, 9), A(6, 12.4), A(6, 11)), 'Gusts up to 12 kt at 2 PM');
+  is('a gust measured earlier today counts as well', title(3, 'kt', M(8, 20), M(5), A(6, 12)), 'Gusts up to 20 kt at 3 AM');
+  is('a later gust below the day\'s strongest wind, as the dashed line shows it', title(20, 'kt', M(3), M(7), A(3, 3), A(3, 5)), 'Gusts up to 5 kt at 11 PM');
+  is('several hours with the same gust: the first', title(9, 'kt', A(6, 11), A(6, 15), A(6, 12), A(6, 15)), 'Gusts up to 15 kt at 10 AM');
+  const near = [A(6, 10.5), A(6, 10.7)], mph = near.map((x) => ({ ...x, v: x.v * K, gu: x.gu * K })), kt = [A(6, 9.6), A(6, 10.3)], up = kt.map((x) => ({ ...x, v: x.v * K, gu: x.gu * K }));
+  is('two gusts that read the same in mph: the first', title(15, 'mph', ...mph), 'Gusts up to 12 mph at 3 PM');
+  is('two gusts that read the same in kt: the first', title(15, 'kt', ...kt), 'Gusts up to 10 kt at 3 PM');
+  is('the same two read apart in mph: the stronger', title(15, 'mph', ...up), 'Gusts up to 12 mph at 4 PM');
+  is('a later date', title(5 * 24 + 12, 'kt', A(9, 14), A(9, 13)), 'Gusts up to 14 kt at 12 PM');
+  is('midnight is 12 AM', title(0, 'kt', A(9, 14), A(9, 13)), 'Gusts up to 14 kt at 12 AM');
+  is('none in any hour: none reported', title(5, 'kt', M(3), M(7), A(3, 3)), 'No gusts reported'); is('calm and none', title(5, 'kt', M(0), M(7)), 'No gusts reported');
+  is('a forecast day with none: none forecast', title(5, 'kt', A(5, 5), A(7, 7.4)), 'No gusts forecast');
+  is('a forecast without gusts is unavailable, never none', title(5, 'kt', M(3), A(5)), 'Gusts unavailable');
+  let empty = 0; for (const a of [null, 0, 3, 8]) for (const b of [null, 0, 3, 8]) for (const m of [true, false]) for (const n of [true, false]) if (!title(5, 'kt', { v: 3, gu: a, measured: m }, { v: 7, gu: b, measured: n }).trim()) empty++;
   check('the gusts line is never empty', !empty, empty);
 }
 { // the evening of Jan 1: 6 kt G7 at 6 PM, then a flat 3 kt with gusts of 3 that rise to 5. The smoothed wind crossed above the gusts

@@ -4,7 +4,7 @@
 //   variable: NWS gives a light wind that swings 60 degrees or more a speed and no direction. No arrow either.
 //   no gust: an airport reports one only when there is one (10 knots or more between peaks and lulls), so the gust line has a gap there.
 // (NWS: ASOS User's Guide, 3.2.2.) Speeds are in mph here; the screens convert them.
-import { HOUR, card } from './util.js';
+import { HOUR, card, hourLabel } from './util.js';
 import { valueAt } from './data/nws.js';
 const KTM = 1.150779;
 const num = (v) => (Number.isFinite(v) ? v : null);
@@ -32,11 +32,12 @@ export function windHour(sp, g, t) { const h = Math.floor(t / HOUR) * HOUR; retu
 /** Whether an hour has a gust to show: one above that hour's wind, as both read on screen. x: {v, gu, dir, measured}, in the unit on screen. */
 const gusty = (x) => x.gu != null && Math.round(x.gu) > Math.round(x.v);
 /** The gusts line of the day's title. It is never empty (owner, Jan 1, 2027), and it agrees with the dashed line: the strongest gust of any hour that has
- *  one, also when a windier hour had none. Without one: none reported on a day with measured hours, else none forecast. A forecast that leaves gusts
- *  out is unavailable, so missing never reads as none. */
+ *  one, also when a windier hour had none, and its hour, so that "3 to 7 kt, gusts up to 5 kt at 11 PM" doesn't read as a mistake. The strongest is the
+ *  one that reads highest on screen, and the first of them where several read the same. Without a gust: none reported on a day with measured hours, else
+ *  none forecast. A forecast that leaves gusts out is unavailable, so missing never reads as none. hours: in order, each with its time t. */
 export function dayGusts(hours, unit) {
-  const top = hours.filter(gusty).map((x) => Math.round(x.gu));
-  if (top.length) return `Gusts up to ${Math.max(...top)} ${unit}`;
+  const top = hours.filter(gusty).reduce((a, x) => (a && Math.round(a.gu) >= Math.round(x.gu) ? a : x), null);
+  if (top) return `Gusts up to ${Math.round(top.gu)} ${unit} at ${hourLabel(top.t)}`;
   return hours.some((x) => !x.measured && x.gu == null) ? 'Gusts unavailable' : hours.some((x) => x.measured) ? 'No gusts reported' : 'No gusts forecast';
 }
 /** The words for one hour. big and sub: the title while the chart is touched; say: for a screen reader. NWS's station pages write it the same way: a gust
