@@ -76,6 +76,10 @@ jobs:
         run: python tests/missing_values_test.py
       - name: Nothing local to show, and why
         run: python tests/nothing_local_test.py
+      - name: The line under the Wind chart says when the wind was measured
+        run: python tests/measured_line_test.py
+      - name: A measured hour of wind shows only what was measured, and a moon after sunset
+        run: python tests/wind_measured_page_test.py
       - name: When NOAA's tides or currents don't come, it says so
         run: python tests/noaa_answers_test.py
 
