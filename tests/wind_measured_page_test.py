@@ -43,25 +43,35 @@ async def main():
         night = await pg.evaluate(ICON, TILE)
         await pg.evaluate("window.__mwt.set({t:Date.now()+19*3600e3})"); await pg.wait_for_timeout(500); day = await pg.evaluate(ICON, TILE)
         check('Weather tile: an hour after sunset its icon is not the one of midday', night and day and night != day, [night[:80], day[:80]])
+        late = []
+        for at in ('2027-01-03T21:30:00Z', '2027-01-03T21:45:00Z'): await pg.evaluate("t=>window.__mwt.set({t:Date.parse(t)})", at); await pg.wait_for_timeout(500); late.append(await pg.evaluate(ICON, TILE))
+        check('Weather tile follows the slider: sun at 4:30 PM tomorrow, moon at 4:45, with sunset at 4:41', late == [day, night], [x[:80] for x in late])
         await pg.evaluate("window.__mwt.set({t:null,sheet:'expanded',atmoTab:'weather'})"); await pg.wait_for_timeout(1200)
         sheet = await pg.evaluate(ICON, '#g-weather .readout .kv svg')
         check('Weather tile: the same icon as the full sheet', bool(sheet) and sheet == night, [sheet[:80], night[:80]])
-        await pg.evaluate("window.__mwt.set({atmoTab:'wind'})")
+        want = [7 <= h <= 16 for h in range(25)]; kind = lambda xs: [True if x == day else False if x == night else None for x in xs]
+        for name, how, q in (('hourly strip', "{day:1,weatherView:'charts'}", '#g-weather .hstrip > div > svg'), ('List', "{day:1,weatherView:'list'}", '#g-weather .across tbody tr:first-child td svg')):
+            await pg.evaluate(f'window.__mwt.set({how})'); await pg.wait_for_timeout(900); got = kind(await pg.evaluate("q=>[...document.querySelectorAll(q)].map(e=>e.innerHTML)", q))
+            check(f'{name}, tomorrow: sun from 7 AM to 4 PM, moon at every other hour', got == want, got)
+        await pg.evaluate("window.__mwt.set({day:0,weatherView:'charts',atmoTab:'wind'})")
         for _ in range(40):
             await pg.wait_for_timeout(500)
             if 'Measured' in await pg.evaluate("()=>(document.querySelector('#g-weather .wline')||{}).innerText||''"): break
+        title = "()=>{const e=document.querySelector('#g-weather .wxhead');return [e.querySelector('.ks').textContent.replace(/\\s+/g,' ').trim(),e.offsetHeight]}"
+        rest = await pg.evaluate(title); check('the day title has its gusts line', bool(re.fullmatch(r'Gusts up to \d+ kt', rest[0])), rest)
         L = await pg.evaluate(LINES); x = lambda h: 28 + h / 24 * 306
         check('one wind line, from midnight to midnight', len(L['wind']) == 1 and abs(L['wind'][0][0] - x(0)) < 1 and abs(L['wind'][0][1] - x(24)) < 1, L['wind'])
         check('gusts in three pieces: a gap at the calm hour and the hour without a gust, and one at the variable hour', [[round((v - 28) / 306 * 24) for v in g] for g in L['gusts']] == [[0, 1], [3, 4], [5, 24]], L['gusts'])
         check('no arrow at the calm hour or the variable one, and an arrow at every other third hour', [round((a - 28) / 306 * 24) for a in L['arrows']] == [7, 10, 13, 16, 19, 22], L['arrows'])
-        await pg.focus('#ch-wind svg.chart'); got = []
-        for k in ['Home'] + ['ArrowRight'] * 18: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD))
+        await pg.focus('#ch-wind svg.chart'); got = []; tall = []
+        for k in ['Home'] + ['ArrowRight'] * 18: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD)); tall.append((await pg.evaluate(title))[1])
         check('12 AM, measured with a gust', got[0] == '12 AM|8 kt SSW|Gusts 18 kt · Measured', got[0])
         check('1 AM, calm: no direction and no gust', got[1] == '1 AM|0 kt|Calm · Measured', got[1])
-        check('2 AM, no gust reported', got[2] == '2 AM|8 kt SSW|No gusts reported · Measured', got[2])
-        check('4 AM, variable: no direction', got[4] == '4 AM|3 kt|No gusts reported · Measured', got[4])
+        check('2 AM, no gust reported: only Measured', got[2] == '2 AM|8 kt SSW|Measured', got[2])
+        check('4 AM, variable: no direction', got[4] == '4 AM|3 kt|Measured', got[4])
         check('6 AM, no reading: the forecast, and it says so', bool(re.fullmatch(r'6 AM\|\d+ kt [NSEW]{1,3}\|Gusts \d+ kt · Forecast', got[6])), got[6])
         check('6 PM, after the last reading: Forecast', got[18].startswith('6 PM|') and got[18].endswith('Forecast'), got[18])
+        check('the title is as high at every hour as at rest, so nothing jumps', set(tall) == {rest[1]}, [rest[1], tall])
         check('no errors on the page', not errs, errs); await b.close()
     print(f'\n{len(bad)} failed'); sys.exit(1 if bad else 0)
 asyncio.run(main())

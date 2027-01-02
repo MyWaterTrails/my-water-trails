@@ -29,15 +29,22 @@ function forecastHour(g, t) {
 /** The wind of the hour that t is in, or null where there is none. */
 export function windHour(sp, g, t) { const h = Math.floor(t / HOUR) * HOUR; return h < sp.cut ? sp.obs.find((o) => o.t === h) || null : forecastHour(g, h); }
 
-/** The day's strongest gust for the header, or null where it is not above the day's strongest wind: with no gust reported in the windy hours,
- *  "Gusts up to 5" under a wind of 3 to 7 would read as if the wind had no gusts over 5. */
-export const topGust = (gs, hi) => { const top = Math.round(Math.max(...gs)); return top > hi ? top : null; };
-
-/** The words for one hour. x: {v, gu, dir, measured}, in the unit on screen. big and sub: the header while the chart is touched; say: for a screen reader. */
+/** Whether an hour has a gust to show: one above that hour's wind, as both read on screen. x: {v, gu, dir, measured}, in the unit on screen. */
+const gusty = (x) => x.gu != null && Math.round(x.gu) > Math.round(x.v);
+/** The gusts line of the day's title. It is never empty (owner, Jan 1, 2027), and it agrees with the dashed line: the strongest gust of any hour that has
+ *  one, also when a windier hour had none. Without one: none reported on a day with measured hours, else none forecast. A forecast that leaves gusts
+ *  out is unavailable, so missing never reads as none. */
+export function dayGusts(hours, unit) {
+  const top = hours.filter(gusty).map((x) => Math.round(x.gu));
+  if (top.length) return `Gusts up to ${Math.max(...top)} ${unit}`;
+  return hours.some((x) => !x.measured && x.gu == null) ? 'Gusts unavailable' : hours.some((x) => x.measured) ? 'No gusts reported' : 'No gusts forecast';
+}
+/** The words for one hour. big and sub: the title while the chart is touched; say: for a screen reader. NWS's station pages write it the same way: a gust
+ *  only when there is one, and Calm. */
 export function windWords(x, unit) {
-  const v = Math.round(x.v), calm = v === 0, gust = x.gu != null && Math.round(x.gu) > v ? Math.round(x.gu) : null, dir = calm ? null : x.dir;
-  const gusts = gust != null ? `Gusts ${gust} ${unit}` : calm ? 'Calm' : x.gu != null ? 'No gusts' : x.measured ? 'No gusts reported' : 'Gusts unavailable';
-  return { big: v, unit: `${unit}${dir != null ? ' ' + card(dir) : ''}`, dir, sub: `${gusts} · ${x.measured ? 'Measured' : 'Forecast'}`,
+  const v = Math.round(x.v), calm = v === 0, gust = gusty(x) ? Math.round(x.gu) : null, dir = calm ? null : x.dir;
+  const first = gust != null ? `Gusts ${gust} ${unit}` : calm ? 'Calm' : x.gu == null && !x.measured ? 'Gusts unavailable' : '';
+  return { big: v, unit: `${unit}${dir != null ? ' ' + card(dir) : ''}`, dir, sub: [first, x.measured ? 'Measured' : 'Forecast'].filter(Boolean).join(' · '),
     say: `${calm ? 'Calm' : `${v} ${unit}`}${dir != null ? ` ${card(dir)} ${String(Math.round(dir)).padStart(3, '0')}°` : ''}${gust != null ? ` G${gust} ${unit}` : ''}` };
 }
 
