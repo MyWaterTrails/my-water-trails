@@ -177,7 +177,7 @@ const secHead = (title, note, old) => `<div class="nhead${old ? ' old' : ''}${ti
 const SPIN = '<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>';
 /** Refresh: a tap answers in the button at once, then in words (owner, Dec 29). It keeps focus while it is busy, so it is never disabled. */
 const refreshBtn = (attrs, about, busy) => `<button class="retry" ${attrs} aria-label="Refresh ${about}"${busy ? ' aria-disabled="true" aria-busy="true"' : ''}>${busy ? SPIN : ''}Refresh</button>`;
-const refreshFailed = (which) => `<p class="res ${which}">Couldn't refresh. Check your connection.</p>`;
+const refreshFailed = (which) => `<p class="res ${which}">Not refreshed · Check connection</p>`;
 /** Tells a screen reader what a tap on Refresh brought. */
 async function sayRefresh(done, where) {
   $('#said').textContent = 'Refreshing'; await done; await new Promise((r) => { setTimeout(r, 100); }); // once the screen shows it
@@ -478,7 +478,7 @@ onMap('water', (pt) => {
   // Named by place, not by station (decision, Dec 18): a launch or landing within 0.3 nmi ("Off Valentino Pier"), else the water's own
   // name. The coordinates always sit on the second line.
   const near = nearWater(pt), name = near && near.d <= 0.3 ? 'Off ' + near.x.name : waterName(pt, near);
-  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon, model: pt.model || null }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
+  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: coordLabel(pt.lat, pt.lon), lat: pt.lat, lon: pt.lon, model: pt.model || null }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
 });
 onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transform', `rotate(${-b} 16 16)`); });
 
@@ -537,7 +537,7 @@ on(() => {
   const ret = $('#c-ret'), away = isAway();
   ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
-  ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
+  ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
   const al = alertsNow().length + cgNear(bellPlace()).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();

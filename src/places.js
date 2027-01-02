@@ -60,7 +60,7 @@ export const nearestStation = (stations, at, has = () => true) => (stations || [
 export function refNearYou(station, you, launch) {
   if (!station) return { kind: 'area', id: 'area', name: launch.waterway.split(',')[0], sub: 'Near you', lat: launch.lat, lon: launch.lon };
   const fits = Math.log2((130 * 78271.5 * Math.cos((you.lat * Math.PI) / 180)) / Math.max(1, nm(you, station) * 1852));
-  return { ...refOfStation(station), sub: 'Nearest NOAA current station', zoom: Math.max(10.5, Math.min(13.6, fits)) };
+  return { ...refOfStation(station), sub: 'Nearest current station', zoom: Math.max(10.5, Math.min(13.6, fits)) };
 }
 /** Whether this launch or landing is the one the user picked. The launch a whole waterway takes its readings from is not: it is never
  *  marked on the map (owner, Dec 28: "Do not mark a land based marker unless selected by the user"). */

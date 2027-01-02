@@ -1,5 +1,5 @@
-"""NWS reliability (Dec 24): with NWS answering 503, the forecast card and the alerts screen say could not be loaded and
-show Try again; once NWS answers again, Try again loads both. Also: one Back tap on the alerts screen goes back one step.
+"""NWS reliability (Dec 24): with NWS answering 503, the forecast card says unavailable and the alerts screen could not be
+loaded, each with a Refresh; once NWS answers again, Refresh loads both. Also: one Back tap on the alerts screen goes back one step.
 Fixture data only. Usage: python3 tests/nws_retry_test.py"""
 import asyncio, sys
 sys.path.insert(0, 'tests')
@@ -22,11 +22,11 @@ async def main():
         await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(4000)
         await pg.evaluate("sessionStorage.clear()")
         await pg.evaluate("window.__mwt.set({sheet:'expanded'})")
-        await pg.wait_for_function("() => /could not be loaded/.test(document.querySelector('#g-weather')?.textContent || '')", timeout=20000)
+        await pg.wait_for_function("() => /NWS forecast unavailable/.test(document.querySelector('#g-weather')?.textContent || '')", timeout=20000)
         txt = ' '.join((await pg.inner_text('#g-weather')).split())
         print('forecast down:', txt[-80:], '| requests answered 503:', down['n'])
         btn = pg.locator('#g-weather [data-retry=nws]')
-        print('Try again button visible:', await btn.is_visible(), '| height px:', (await btn.bounding_box())['height'])
+        print('Refresh button visible:', await btn.is_visible(), '| height px:', (await btn.bounding_box())['height'])
         await pg.goto(F.BASE + '#notifications'); await pg.wait_for_timeout(500)
         await pg.wait_for_function("() => /alerts could not be loaded/.test(document.querySelector('#screen').textContent)", timeout=20000)
         print('alerts down shows Try again:', await pg.locator('#screen [data-retry=nws]').is_visible())
@@ -36,7 +36,7 @@ async def main():
         await pg.wait_for_function("() => !/could not be loaded|Loading NWS alerts/.test(document.querySelector('#screen').textContent)", timeout=15000)
         print('after Try again, alerts screen:', ' '.join((await pg.inner_text('#screen')).split())[:120])
         await pg.goto(F.BASE + '#explore'); await pg.wait_for_timeout(800); await pg.evaluate("window.__mwt.set({sheet:'expanded'})")
-        await pg.wait_for_function("() => !/could not be loaded|Loading the NWS/.test(document.querySelector('#g-weather')?.textContent || '')", timeout=15000)
+        await pg.wait_for_function("() => !/NWS forecast unavailable|Loading/.test(document.querySelector('#g-weather')?.textContent || '')", timeout=15000)
         print('forecast after retry:', ' '.join((await pg.inner_text('#g-weather')).split())[:100])
         print('page errors:', errs); await b.close()
 

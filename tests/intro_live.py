@@ -38,7 +38,7 @@ async def main():
         ctx, pg = await visit(AT); await pg.wait_for_timeout(1500); await shot(pg, 'intro-1-first-visit')
         await pg.click('[data-a=locate]'); s = await ready(pg); await shot(pg, 'intro-2-your-location', True)
         home, near = s['name'], await pg.evaluate("(()=>{const S=window.__mwt.S;return S.cst.filter(s=>s.type!=='W'&&(S.cev[s.id]||!S.cfail[s.id])).map(s=>[Math.hypot(s.lat-S.you.lat,(s.lon-S.you.lon)*.758),s.id]).sort((a,b)=>a[0]-b[0])[0][1]})()")
-        ok('your location opens at the nearest station, with your distance', not s['open'] and await pg.evaluate('window.__mwt.S.ref.id') == near and s['sub'].startswith('Nearest NOAA current station · ') and s['sub'].endswith(' mi from you') and s['ret'] == 'at', s['name'] + ' · ' + s['sub'])
+        ok('your location opens at the nearest station, with your distance', not s['open'] and await pg.evaluate('window.__mwt.S.ref.id') == near and s['sub'].startswith('Nearest current station · ') and s['sub'].endswith(' mi from you') and s['ret'] == 'at', s['name'] + ' · ' + s['sub'])
         ok('and marks you, and selects no launch or station', await pg.evaluate(MARKED) == [] and await pg.evaluate("document.querySelectorAll('.mk.sel').length") == 0, await pg.evaluate(MARKED)); ok('its four readings came', all(any(c.isdigit() for c in x) for x in s['v']), s['v']); ok('one dot, and arrows on the river', s['dots'] == 1 and s['arrows'] > 0, s['arrows'])
         ok('the map is centred on the station', abs(s['at'][0] - s['ref'][0]) < .0005 and abs(s['at'][1] - s['ref'][1]) < .0005)
         await pg.evaluate(MOVE, [[-73.955, 40.825], 13]); s = await ready(pg, 8000); await shot(pg, 'intro-3-moved', True)

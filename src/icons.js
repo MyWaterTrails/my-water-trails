@@ -50,10 +50,10 @@ export const I = {
 };
 /** Weather icon from NWS short forecast text, with day/night. */
 /** Weather icon from the NWS short forecast, with its words as the accessible label. Missing words never become sun:
- *  a neutral dash, labelled "Weather description not available" (review finding, Dec 19). */
+ *  a neutral dash, labelled "No description" (review finding, Dec 19). */
 export function wxIcon(text, day = true) {
   const raw = String(text || '').trim(), t = raw.toLowerCase();
-  const lab = (svg) => svg.replace(' aria-hidden="true"', ` role="img" aria-label="${(raw || 'Weather description not available').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}"`);
+  const lab = (svg) => svg.replace(' aria-hidden="true"', ` role="img" aria-label="${(raw || 'No description').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}"`);
   if (!raw) return lab(I.na);
   if (/tornado|funnel/.test(t)) return lab(WX.tornado);
   if (/hurricane/.test(t)) return lab(WX.hurricane);

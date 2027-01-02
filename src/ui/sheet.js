@@ -34,11 +34,11 @@ export function place(state, animate = true) {
   // desktop: the panel keeps its place at the top left and changes size (full, summary, slim bar); no sliding
   requestAnimationFrame(() => { if (!desk) { el.style.setProperty('--y', yFor(state) + 'px'); document.documentElement.style.setProperty('--sheet-min', visible('map') + 'px'); } onChange(state, desk ? 0 : visible(state)); });
   const grab = $('#grab');
-  grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' && !asking() ? 'Show detailed conditions' : 'Show the map');
+  grab.setAttribute('aria-label', state === 'map' ? 'Show summary' : state === 'partial' && !asking() ? 'Show details' : 'Show map');
   // Less on the left, More on the right, one step each (decision, Dec 18); dragging still works
   const less = $('#s-less'), more = $('#s-more');
   less.hidden = state === 'map'; more.hidden = state === order().at(-1);
-  less.setAttribute('aria-label', state === 'expanded' ? 'Show less: back to the summary' : 'Show less: map only');
+  less.setAttribute('aria-label', state === 'expanded' ? 'Less: summary' : 'Show less: map only');
   more.setAttribute('aria-label', state === 'map' ? 'Show more: conditions summary' : 'Show more: detailed conditions');
 }
 

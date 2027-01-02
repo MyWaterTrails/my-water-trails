@@ -20,9 +20,9 @@ async def run(b, w, h, bad):
         return await pg.evaluate("!document.querySelector('#g-tidal').dataset.old")  # it was really drawn again
     await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('#srcacc').open=true"); await pg.evaluate("document.querySelector('#srcacc').scrollIntoView({block:'start'})"); await pg.wait_for_timeout(300)
     a = await look(); drawn = await arrives(51); c = await look()
-    ok('View details and Data, Sources & Glossary stay open, the new reading is in', drawn and a['types'] == c['types'] == 'trueHide detailstrue' and c['src'] and '51°F' in c['wt'], c); ok('the page has not moved', abs(a['top'] - c['top']) <= 1 and c['top'] > 500, (a['top'], c['top'])); ok('the keyboard is still on View details', c['focus'] == 'm-toggle', c['focus'])
+    ok('Vessel types and Data, Sources & Glossary stay open, the new reading is in', drawn and a['types'] == c['types'] == 'trueVessel typestrue' and c['src'] and '51°F' in c['wt'], c); ok('the page has not moved', abs(a['top'] - c['top']) <= 1 and c['top'] > 500, (a['top'], c['top'])); ok('the keyboard is still on Vessel types', c['focus'] == 'm-toggle', c['focus'])
     await pg.focus('#srcacc summary'); await arrives(52); ok('and on the glossary, when it was there', (await look())['focus'] == 'summary', (await look())['focus'])
-    await pg.keyboard.press('Enter'); await pg.click('#m-toggle'); await arrives(53); c = await look(); ok('closed by the reader, they stay closed', c['types'] == 'falseView detailsfalse' and not c['src'], c)
+    await pg.keyboard.press('Enter'); await pg.click('#m-toggle'); await arrives(53); c = await look(); ok('closed by the reader, they stay closed', c['types'] == 'falseVessel typesfalse' and not c['src'], c)
     await pg.click('[data-tab=weather]'); await pg.click('[data-swi="6"]'); await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(400); css = await pg.add_style_tag(content='.hstrip{max-width:90px}'); left = await pg.evaluate("(e=>{e.scrollLeft=170;return Math.round(e.scrollLeft)})(document.querySelector('.hstrip'))"); await pg.focus('[data-tab=weather]'); await arrives(54); c = await look()
     ok('the chosen tab, swell time and List stay, and the keyboard with them', (c['tab'], c['swell'], c['tide'], c['focus']) == ('weather', '6', 'list', 'weather'), c); ok('the hourly strip stays where it was scrolled', left >= 8 and c['strip'] == left, (left, c['strip'])); await css.evaluate('e=>e.remove()')  # only the hours left today are in it, so late in the day it can't go to 170
     await pg.click('[data-group=tidal][data-mode=charts]'); await pg.wait_for_timeout(400); await pg.focus('#p-current svg.chart'); await pg.keyboard.press('Home'); [await pg.keyboard.press('ArrowRight') for _ in range(5)]; a = await look(); await arrives(55); c = await look()
@@ -34,8 +34,8 @@ async def run(b, w, h, bad):
     await pg.evaluate("window.__mwt.set({day:0})"); await pg.wait_for_timeout(500)
     # another place starts fresh, and so does the way back
     await pg.evaluate("document.querySelector('#srcacc').open=true;document.querySelector('.hstrip').scrollLeft=120;window.__mwt.set({focus:{kind:'water',id:'w1',name:'Upper Bay',sub:'',lat:40.67,lon:-74.04}})"); await pg.wait_for_timeout(900); c = await look()
-    ok('another place starts fresh: closed, from the start, no control picked for you', c['types'] == 'falseView detailsfalse' and not c['src'] and not c['strip'], c)
-    await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('#x-ret').click()"); await pg.wait_for_timeout(900); c = await look(); ok('and so does the way back', c['types'] == 'falseView detailsfalse' and not c['src'], c)
+    ok('another place starts fresh: closed, from the start, no control picked for you', c['types'] == 'falseVessel typesfalse' and not c['src'] and not c['strip'], c)
+    await pg.click('#m-toggle'); await pg.evaluate("document.querySelector('#x-ret').click()"); await pg.wait_for_timeout(900); c = await look(); ok('and so does the way back', c['types'] == 'falseVessel typesfalse' and not c['src'], c)
     ok('no page errors', not errs, errs); await ctx.close()
 async def main():
     bad = []
