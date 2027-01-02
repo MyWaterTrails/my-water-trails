@@ -6,6 +6,7 @@ import { nm } from './util.js';
 import { GRID, ROWS } from './data/waterGrid.js';
 import { ZONES, ZONE_ROWS } from './data/marineZones.js';
 import { NAMES, NAME_ROWS } from './data/waterNames.js';
+import { OCEAN, OPEN_TO_OCEAN } from './data/oceanWaters.js';
 import { spotOf } from './data/arrowSpots.js';
 
 const { s, w, dy, dx, ny, nx } = GRID, CELL = dy * 60; // a cell's height in nautical miles; its width is the same here, to 2 percent
@@ -119,6 +120,15 @@ function calls() {
 /** The name of the water at p: of the nearest water cell, as NOAA's charts name the area it is in (data/waterNames.js). '' where NOAA has no name for it or
  *  anything near it on the same water; null off the water picture, on a lake or well inland. The one rule for the name of any water (Jan 1). */
 export function nameAt(p) { const own = inside(p) ? shore(p).sort((a, b) => a.d - b.d)[0] : null; return own ? NAMES[calls()[own.r * nx + own.c]] : null; }
+/** Whether p's own water is the ocean or opens straight onto it, as NOAA's charts name the waters (data/oceanWaters.js). A few small coves off the Sound have
+ *  the ocean's name on the picture too: the ocean is more than BIG cells, about 2 square nautical miles. A station stands where its arrow does. */
+const BIG = 1000;
+export function oceanside(p) {
+  const [lon, lat] = spotOf(p), at = { lat, lon }, own = nameAt(at); if (own !== OCEAN) return OPEN_TO_OCEAN.includes(own);
+  const c = shore(at).sort((a, b) => a.d - b.d)[0], first = c.r * nx + c.c, all = calls(), seen = new Set([first]);
+  for (const id of seen) { if (seen.size > BIG) return true; for (const [r, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (wet(Math.floor(id / nx) + r, (id % nx) + k) && all[id + r * nx + k] === all[first]) seen.add(id + r * nx + k); }
+  return false;
+}
 /** The name of the water in a forecast cell, which is one number for all the water in it: the one that most of that water has. */
 export function nameOfCell(cell, [high, wide]) {
   const [r, c] = rc(cell), h = Math.round(high / 2 / CELL), v = Math.round(wide / 2 / (dx * 60 * Math.cos(cell.lat * RAD))), n = new Map(), all = calls();

@@ -16,6 +16,7 @@ import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
 import { moonPhase, nextFullOrNew, moonIcon } from '../data/moon.js';
 import { TIDE } from '../glyphs.js';
+import { oceanside } from '../water.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, dateLong, weekday, card, deg3, nm, miles, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName, ft1 } from '../util.js';
 
 let sig = '', A = null;
@@ -503,7 +504,7 @@ function secondaryHTML(p, w) {
 // ---------------- Swell & Waves ----------------
 // Decisions (Dec 16, Dec 19): Swell & Wave Energy follows the Figma frame (dark · Expanded · Weather), with real
 // data only (no demo values): the NWS wave forecast for the place's own water cell, every 3 hours, and the latest
-// measured ocean swell at the harbor entrance (NDBC buoy 44065) as context, never as the conditions at the place.
+// waves measured at the harbor entrance (NDBC buoy 44065) as context, on the ocean side only, never as the conditions at the place.
 let swellSel = null;
 const ARR = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 const travel = (from) => ARR[Math.round((((from + 180) % 360) / 45)) % 8];
@@ -520,29 +521,13 @@ function swellRows(wv) {
   }
   return { rows: rows.some((r) => r.H != null) ? rows : [], unit: 'kJ' };
 }
-/** Latest measured ocean swell at the harbor entrance (today only): "2.3 ft, 9 s from SE 139° · buoy 44065, 9:50 AM". */
+/** The latest waves measured at the harbor entrance (today only): "Waves at the harbor entrance · 9:50 AM" over "2.3 ft, 9 s, SE 139°". Only where the place's
+ *  own water is the ocean or opens straight onto it (owner, Jan 1, 2027: not at Brooklyn Bridge). "Waves", since NDBC's height is that of all waves, not
+ *  only swell, and no kJ, since its period is another kind than the forecast's, so the two don't compare. */
 function buoyLine() {
-  const b = S.buoy; if (S.day !== 0 || !b || !nyWater(loc()) || Date.now() - b.t > 3 * HOUR) return '';
-  const dir = b.from != null ? ` from ${card(b.from)} ${deg3(b.from)}` : '';
-  const ek = waveEnergyKJ(b.hFt, b.dpd);
-  return `<div class="swbuoy"><span class="sub">Ocean swell at the harbor entrance</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir}${ek != null ? ', ' + Math.round(ek) + ' kJ' : ''} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
-}
-
-function swellSummary(rows) {
-  const whole = rows.every((x) => x.H == null || Math.abs(x.H - Math.round(x.H)) < 0.02), ft = (v) => (whole ? (v < 0.5 ? 'under 1' : String(Math.round(v))) : v < 0.05 ? 'under 0.1' : v.toFixed(1)), now = Date.now(), out = [];
-  const cur = S.day === 0 ? rows.filter((r) => r.h <= now).pop() : null;
-  if (cur && cur.H != null) out.push(`${ft(cur.H)} ft${cur.T ? ', ' + Math.round(cur.T) + ' s' : ''}`);
-  const later = rows.filter((r) => (S.day === 0 ? r.h > now : true) && r.H != null);
-  if (later.length) {
-    const hs = later.map((r) => r.H), lo = Math.min(...hs), hi = Math.max(...hs), ts = later.map((r) => r.T).filter(Boolean);
-    const per = ts.length ? ', ' + spanText(Math.round(Math.min(...ts)), Math.round(Math.max(...ts))) + ' s' : '';
-    const low = ft(lo), high = ft(hi);
-    const range = low.startsWith('under') && low !== high ? low + ' to ' + high : spanText(low,high);
-    const height = cur?.H == null ? null : Math.round(cur.H*10);
-    const phrase = forecastLead(height, Math.round(lo*10), Math.round(hi*10), 'subsiding', 'building') + range + ' ft' + per;
-    if (out[0] !== range + ' ft' + per) out.push(phrase);
-  }
-  return out.length ? `<p class="wline">${out.join('<span class="wsep"> · </span>')}</p>` : '';
+  const b = S.buoy, p = loc(); if (S.day !== 0 || !b || !nyWater(p) || Date.now() - b.t > 3 * HOUR || !oceanside(p)) return '';
+  const facts = [b.hFt.toFixed(1) + ' ft', b.dpd != null ? Math.round(b.dpd) + ' s' : '', b.from != null ? `${card(b.from)} ${deg3(b.from)}` : ''].filter(Boolean);
+  return `<div class="swbuoy"><span class="sub">Waves at the harbor entrance · ${timeLabel(b.t)}</span><span>${facts.join(', ')}</span></div>`;
 }
 const FULLDAY = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const periodLabel = (n) => { const x = String(n).trim(), k = x.slice(0, 3).toLowerCase(); if (/^rest of today$/i.test(x)) return 'Rest of today';
@@ -634,7 +619,7 @@ function swellHTML(p, wv, mz) {
       ${hasDir ? `<tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>` : ''}
       <tr>${cols((x) => fT(x.T))}</tr>
       <tr>${cols((x) => `${fE(x.E)}<i class="eb" style="background:${x.E == null ? 'transparent' : blue(x)}"></i>`)}</tr>
-    </tbody></table></div></div></div>${swellSummary(rows)}${splitLine(wv, r)}${tail()}`;
+    </tbody></table></div></div></div>${splitLine(wv, r)}${tail()}`;
 }
 /** Scroll cue (decision, Dec 19): a soft fade on the right edge while more columns sit off screen; none at the end. */
 export function placeScrollCues() {
@@ -699,7 +684,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   else if (mz && !mz.zone) li.push(`Waves here: no NWS marine zone covers the water at ${esc(p.name)}.`);
   const wh = wavesFor(p);
   if (wh && wh.src === 'om') li.push(`Waves here (chart): Open-Meteo Marine API, best-match wave models (NOAA GFS-Wave, DWD, ECMWF and others), the nearest sea cell (${wh.at.lat.toFixed(3)}, ${wh.at.lon.toFixed(3)}), ${wh.at.dist.toFixed(1)} nmi ${card(wh.at.dir)}. Model values on a grid of several kilometres, so narrow waterways and sheltered shore are not resolved. Swell and wind waves are shown separately. Weather data by Open-Meteo.com (CC BY 4.0), free for non-commercial use.`);
-  if (S.buoy && ny) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point)${hasPlace() ? `, ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(spotName(S.ref))}` : ''}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way. Wave Energy (kJ) is 1.962 × height² (m) × period² (s), height being the significant wave height; it is a deep-water figure.`);
+  if (S.buoy && ny) li.push(`Waves at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point)${hasPlace() ? `, ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(spotName(S.ref))}` : ''}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way. Wave Energy (kJ) is 1.962 × height² (m) × period² (s), height being the significant wave height; it is a deep-water figure.`);
   if (wt && wt.f != null) li.push(`Water temperature: NOAA ${esc(wt.name)} (${wt.id}), measured ${timeLabel(wt.t)}.`);
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
   li.push("Between stations, arrows show the NOAA harbor model. At stations where NOAA publishes only Slack and Max, the speed in between is modeled by the method in NOAA's Tidal Current Tables.");
