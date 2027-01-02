@@ -65,11 +65,11 @@ async def main():
         check('no arrow at the calm hour or the variable one, and an arrow at every other third hour', [round((a - 28) / 306 * 24) for a in L['arrows']] == [7, 10, 13, 16, 19, 22], L['arrows'])
         await pg.focus('#ch-wind svg.chart'); got = []; tall = []
         for k in ['Home'] + ['ArrowRight'] * 23: await pg.keyboard.press(k); await pg.wait_for_timeout(60); got.append(await pg.evaluate(HEAD)); tall.append((await pg.evaluate(title))[1])
-        check('12 AM, measured with a gust', got[0] == '12 AM|8 kt SSW|Gusts 18 kt · Measured', got[0])
+        check('12 AM, measured with a gust', got[0] == '12 AM|8 kt SSW 200°|Gusts 18 kt · Measured', got[0])
         check('1 AM, calm: no direction and no gust', got[1] == '1 AM|0 kt|Calm · Measured', got[1])
-        check('2 AM, no gust reported: only Measured', got[2] == '2 AM|8 kt SSW|Measured', got[2])
+        check('2 AM, no gust reported: only Measured', got[2] == '2 AM|8 kt SSW 200°|Measured', got[2])
         check('4 AM, variable: no direction', got[4] == '4 AM|3 kt|Measured', got[4])
-        check('6 AM, no reading: the forecast, and it says so', bool(re.fullmatch(r'6 AM\|\d+ kt [NSEW]{1,3}\|Gusts \d+ kt · Forecast', got[6])), got[6])
+        check('6 AM, no reading: the forecast, and it says so', bool(re.fullmatch(r'6 AM\|\d+ kt [NSEW]{1,3} \d{3}°\|Gusts \d+ kt · Forecast', got[6])), got[6])
         check('6 PM, after the last reading: Forecast', got[18].startswith('6 PM|') and got[18].endswith('Forecast'), got[18])
         hour = [(re.search(r'Gusts (\d+) kt', x), x.split('|')[0]) for x in got]; top = max(int(m[1]) for m, _ in hour if m); first = next(h for m, h in hour if m and int(m[1]) == top)
         check('the title gives the strongest gust of the 24 hours, and the first hour that has it', len(set(h for _, h in hour)) == 24 and rest[0] == f'Gusts up to {top} kt at {first}', [rest[0], top, first, got])
@@ -79,6 +79,21 @@ async def main():
             for w in (320, 360, 393):
                 await pg.set_viewport_size({'width': w, 'height': 852}); await pg.evaluate(f"window.__mwt.set({{day:{(day + 1) % 5}}})"); await pg.evaluate(f"window.__mwt.set({{day:{day}}})"); await pg.wait_for_timeout(500); one = await pg.evaluate(ONE)
                 check(f'{w} px wide, day {day}: the gusts line has its hour and stays on one line, the longest one too', bool(re.fullmatch(r'Gusts up to \d+ kt at \d+ [AP]M|No gusts forecast', one[0])) and one[1:] == [1, 1, True], one)
+        # every direction has its degrees, and the title of an hour stays on one line with a two-digit wind, on a narrow phone, in both units
+        HOUR = "()=>{const e=document.querySelector('#g-weather .readout.touch .kv'),s=document.querySelector('#ch-wind svg.chart');return e?[e.textContent.replace(/\\s+/g,' ').trim(),e.offsetHeight,e.scrollWidth<=e.clientWidth&&e.querySelector('small').getClientRects().length===1,s.getAttribute('aria-valuetext')||'']:['',0,false,'']}"
+        BARE = re.compile(r'\b[NESW]{1,3}\b(?! \d{3}°)'); await pg.set_viewport_size({'width': 360, 'height': 780})
+        for unit in ('kt', 'mph'):
+            await pg.evaluate("u=>localStorage.setItem('mwt14-u-wind',u)", unit); await pg.reload(); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst", timeout=40000); await pg.wait_for_timeout(1500)
+            await pg.evaluate("w=>window.__mwt.set({focus:w,sheet:'expanded',atmoTab:'wind',weatherView:'charts',day:0,t:null})", RIVER); seen = []
+            for _ in range(40):
+                await pg.wait_for_timeout(500)
+                if 'Measured' in await pg.evaluate("()=>(document.querySelector('#g-weather .wline')||{}).innerText||''"): break
+            for day in (0, 1, 2):
+                await pg.evaluate(f'window.__mwt.set({{day:{day}}})'); await pg.wait_for_timeout(700); await pg.focus('#ch-wind svg.chart')
+                for k in ['Home'] + ['ArrowRight'] * 23: await pg.keyboard.press(k); await pg.wait_for_timeout(40); seen.append(await pg.evaluate(HOUR))
+            bare = [x for x in seen if BARE.search(x[0]) or BARE.search(x[3])]; two = [x for x in seen if re.fullmatch(rf'\d\d {unit} [NSEW]{{2,3}} \d{{3}}°', x[0])]
+            check(f'{unit}: no direction without its degrees, in the title or for a screen reader, in the 72 hours of three days', len(seen) == 72 and not bare and sum(bool(re.search(r'[NSEW]{1,3} \d{3}°$', x[0])) for x in seen) >= 60 and any('°' in x[3] for x in seen), bare[:3] or seen[:3])
+            check(f'{unit}, 360 px wide: a two-digit wind with its direction and degrees stays on one line', bool(two) and all(x[2] for x in seen) and len({x[1] for x in seen}) == 1, [two[:2], sorted({x[1] for x in seen}), [x for x in seen if not x[2]][:2]])
         check('no errors on the page', not errs, errs); await b.close()
     print(f'\n{len(bad)} failed'); sys.exit(1 if bad else 0)
 asyncio.run(main())

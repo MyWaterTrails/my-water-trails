@@ -435,7 +435,7 @@ async def checks(p, w, h, dpr):
     # touching the chart shows the hour in the header above it; lifting the finger brings the day back (decision, Dec 27)
     await pg.mouse.move(wb[0], wb[1]); await pg.mouse.down(); await pg.wait_for_timeout(200)
     wt = await ev("(()=>{const t=document.querySelector('#g-weather .readout.touch');return t?[...t.children].map(c=>c.textContent.replace(/\\s+/g,' ').trim()).join('|'):''})()")
-    ok(f'{tag} wind header while touching: hour, speed and compass point, gusts, measured or forecast, no "from"', bool(re.fullmatch(r'\d{1,2} (AM|PM)\|\d+ (kt|mph) [NSEW]{1,3}\|(Gusts \d+ (kt|mph)|No gusts) · (Measured|Forecast)', wt)), wt)
+    ok(f'{tag} wind header while touching: hour, speed, compass point and degrees, gusts, measured or forecast, no "from"', bool(re.fullmatch(r'\d{1,2} (AM|PM)\|\d+ (kt|mph) [NSEW]{1,3} \d{3}°\|(Gusts \d+ (kt|mph)|No gusts) · (Measured|Forecast)', wt)), wt)
     await pg.mouse.up(); await pg.wait_for_timeout(200)
     ok(f'{tag} wind header returns to the day when the finger lifts', not await ev("!!document.querySelector('#g-weather .readout.touch')") and bool(re.search(r'Gusts up to \d+|No gusts|No wind', await ev("document.querySelector('#g-weather .readout').innerText"))))
     wl = await ev("""(()=>{const svg=document.querySelector('#ch-wind svg.chart'),ps=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--line)'&&p.getAttribute('fill')==='none');

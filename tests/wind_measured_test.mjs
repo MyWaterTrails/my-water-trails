@@ -19,11 +19,11 @@ const words = (sp, g, h) => { const x = windHour(sp, g, D0 + h * HOUR); return w
 
 { // one hour of each kind, with a forecast for the same hours that says something else
   const g = grid(), rows = [row(0, 6, 9, 200), row(1, 0, null, null), row(2, 8, null, 200), row(3, 3, null, null), row(5, 7, 8, 180)], sp = windSplit(g, hrs, rows, D0, NOW), at = (h) => words(sp, g, h);
-  check('measured with a gust: as measured', at(0).sub === 'Gusts 9 kt · Measured' && at(0).unit === 'kt SSW' && at(0).big === 6, at(0));
+  check('measured with a gust: as measured', at(0).sub === 'Gusts 9 kt · Measured' && at(0).unit === 'kt SSW 200°' && at(0).big === 6, at(0));
   check('calm: 0 kt, Calm, no direction, and not the forecast\'s gust', at(1).big === 0 && at(1).unit === 'kt' && at(1).dir === null && at(1).sub === 'Calm · Measured' && at(1).say === 'Calm', at(1));
-  check('no gust reported: only Measured, and not the forecast\'s gust', at(2).sub === 'Measured' && at(2).unit === 'kt SSW' && !/G\d/.test(at(2).say), at(2));
+  check('no gust reported: only Measured, and not the forecast\'s gust', at(2).sub === 'Measured' && at(2).unit === 'kt SSW 200°' && !/G\d/.test(at(2).say), at(2));
   check('variable: its speed, and not the forecast\'s direction', at(3).big === 3 && at(3).unit === 'kt' && at(3).dir === null && at(3).say === '3 kt', at(3));
-  check('an hour with no reading is the forecast, and says Forecast', at(4).big === 9 && at(4).unit === 'kt NW' && at(4).sub === 'Gusts 14 kt · Forecast', at(4));
+  check('an hour with no reading is the forecast, and says Forecast', at(4).big === 9 && at(4).unit === 'kt NW 315°' && at(4).sub === 'Gusts 14 kt · Forecast', at(4));
   check('after the last reading: the forecast', at(9).sub === 'Gusts 14 kt · Forecast' && sp.cut === D0 + 6 * HOUR, [at(9), sp.cut - D0]);
   check('"Measured" only on hours with a reading', hrs.every((t, h) => at(h).sub.endsWith('Measured') === rows.some((r) => r.t === t)), hrs.map((_, h) => at(h).sub));
   const L = windLines(sp, g, hrs, D0, D1), on = (h) => L.gusts.some((l) => l[0].t <= D0 + (h + 0.5) * HOUR && l[l.length - 1].t >= D0 + (h + 0.5) * HOUR);
@@ -35,6 +35,13 @@ const words = (sp, g, h) => { const x = windHour(sp, g, D0 + h * HOUR); return w
 { const w = windWords({ v: 0.2, gu: 0.4, dir: 90, measured: true }, 'kt'); check('a reading that rounds to 0 is calm too, with no gust of 0', w.sub === 'Calm · Measured' && w.dir === null, w); }
 { const g = grid(), sp = windSplit(g, hrs, null, D0, NOW); check('no station: every hour is the forecast', sp.obs.length === 0 && hrs.every((_, h) => words(sp, g, h).sub === 'Gusts 14 kt · Forecast'), sp); }
 
+{ // a known direction always has its degrees, in the title and for a screen reader (owner, Dec 30, 2026 and Jan 1, 2027)
+  const w = (v, dir, unit = 'kt') => windWords({ v, gu: null, dir, measured: true }, unit), BARE = /(^| )[NESW]{1,3}(?! \d{3}°)( |$)/;
+  check('letters, then three digits', w(3, 45).unit === 'kt NE 045°' && w(3, 45).say === '3 kt NE 045°' && w(12, 5, 'mph').unit === 'mph N 005°', [w(3, 45), w(12, 5, 'mph')]);
+  const all = []; for (let d = 0; d <= 360; d++) for (const u of ['kt', 'mph']) for (const v of [0, 4, 25]) all.push(w(v, d, u), w(v, null, u));
+  check('never letters alone, from 0 to 360', !all.some((x) => BARE.test(x.unit) || BARE.test(x.say)), all.find((x) => BARE.test(x.unit) || BARE.test(x.say)));
+  check('calm and variable: neither letters nor degrees', all.every((x) => x.dir != null || (/^(kt|mph)$/.test(x.unit) && !/°/.test(x.say))), all.find((x) => x.dir == null && /°/.test(x.unit + x.say)));
+}
 { // the day's title. Each hour is one after the other from the hour given
   const M = (v, gu = null) => ({ v, gu, measured: true }), A = (v, gu = null) => ({ v, gu, measured: false });
   const title = (from, unit, ...xs) => dayGusts(xs.map((x, i) => ({ ...x, t: D0 + (from + i) * HOUR })), unit).replace(/\s/g, ' ');

@@ -4,7 +4,7 @@
 //   variable: NWS gives a light wind that swings 60 degrees or more a speed and no direction. No arrow either.
 //   no gust: an airport reports one only when there is one (10 knots or more between peaks and lulls), so the gust line has a gap there.
 // (NWS: ASOS User's Guide, 3.2.2.) Speeds are in mph here; the screens convert them.
-import { HOUR, card, hourLabel } from './util.js';
+import { HOUR, card, deg3, hourLabel } from './util.js';
 import { valueAt } from './data/nws.js';
 const KTM = 1.150779;
 const num = (v) => (Number.isFinite(v) ? v : null);
@@ -45,8 +45,9 @@ export function dayGusts(hours, unit) {
 export function windWords(x, unit) {
   const v = Math.round(x.v), calm = v === 0, gust = gusty(x) ? Math.round(x.gu) : null, dir = calm ? null : x.dir;
   const first = gust != null ? `Gusts ${gust} ${unit}` : calm ? 'Calm' : x.gu == null && !x.measured ? 'Gusts unavailable' : '';
-  return { big: v, unit: `${unit}${dir != null ? ' ' + card(dir) : ''}`, dir, sub: [first, x.measured ? 'Measured' : 'Forecast'].filter(Boolean).join(' · '),
-    say: `${calm ? 'Calm' : `${v} ${unit}`}${dir != null ? ` ${card(dir)} ${String(Math.round(dir)).padStart(3, '0')}°` : ''}${gust != null ? ` G${gust} ${unit}` : ''}` };
+  const from = dir != null ? ` ${card(dir)} ${deg3(dir)}` : ''; // a known direction always has its degrees (owner, Dec 30 and Jan 1)
+  return { big: v, unit: `${unit}${from}`, dir, sub: [first, x.measured ? 'Measured' : 'Forecast'].filter(Boolean).join(' · '),
+    say: `${calm ? 'Calm' : `${v} ${unit}`}${from}${gust != null ? ` G${gust} ${unit}` : ''}` };
 }
 
 /** A curve through the points that never overshoots them (monotone cubic), as a function of time. */
