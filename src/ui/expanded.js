@@ -567,7 +567,7 @@ function swellHTML(p, wv, mz) {
   const whole = rows.every((x) => x.H == null || Math.abs(x.H - Math.round(x.H)) < 0.02), hv = (v) => (whole ? (v < 0.5 ? '<1' : String(Math.round(v))) : v < 0.05 ? '<0.1' : v.toFixed(1));
   const hasDir = rows.some((x) => x.D != null); // NWS gives no wave direction for many harbor cells: hide the row rather than show dashes
   const r = rows[si], fH = (v) => (v == null ? '–' : hv(v) + ' ft'), fT = (v) => (v == null ? '–' : Math.round(v) + ' s');
-  const e1 = (v) => (v < 0.05 ? '<0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))), fE = (v) => (v == null ? '–' : e1(v));
+  const e1 = (v) => (v < 0.05 ? '<0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))), fE = (v) => (v == null ? '–' : e1(v) + ' kJ');
   const Es = rows.map((x) => x.E).filter((v) => v != null), lo = Es.length ? Math.min(...Es) : 0, hi = Es.length ? Math.max(...Es) : 0;
   const shade = (v) => { if (v == null) return 'transparent'; const k = hi > lo ? (v - lo) / (hi - lo) : 1; return ['#24576f', '#337f9c', '#52b4d0', '#79d1ff'][Math.min(3, Math.round(k * 3))]; };
   // Whole day in 3-hour intervals, scrolling sideways; the height scale and row labels stay put (decision, Dec 17)
@@ -601,8 +601,8 @@ function swellHTML(p, wv, mz) {
   const where = wv.src === 'om' ? 'Modeled' + off : off ? esc(wv.at.name) + off : '';
   return head + `${where ? `<div class="swsub">${where}</div>` : ''}
     <div class="swm"><div><span>Height</span><strong>${fH(r.H)}</strong></div><div><span>Period</span><strong>${fT(r.T)}</strong></div>
-      ${hasDir ? `<div><span>Direction</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div>` : ''}<div><span>Energy (kJ)</span><strong>${fE(r.E)}</strong></div></div>
-    <div class="swgrid"><div class="swfix">${axis}<table class="swt swth"><tbody><tr><th scope="row">Time</th></tr><tr><th scope="row">Height</th></tr>${hasDir ? '<tr class="two"><th scope="row">Direction</th></tr>' : ''}<tr><th scope="row">Period</th></tr><tr><th scope="row">Energy (kJ)</th></tr></tbody></table></div>
+      ${hasDir ? `<div><span>Direction</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div>` : ''}<div><span>Energy</span><strong>${fE(r.E)}</strong></div></div>
+    <div class="swgrid"><div class="swfix">${axis}<table class="swt swth"><tbody><tr><th scope="row">Time</th></tr><tr><th scope="row">Height</th></tr>${hasDir ? '<tr class="two"><th scope="row">Direction</th></tr>' : ''}<tr><th scope="row">Period</th></tr><tr><th scope="row">Energy</th></tr></tbody></table></div>
     <div class="swscroll" tabindex="0" aria-label="Waves every 3 hours, scroll sideways"><div style="width:${W}px">
     <div class="swwrap">${svg}<div class="swhit">${rows.map((x, k) => `<button data-swi="${k}" aria-pressed="${k === si}" aria-label="${hourLabel(x.h)}: ${fH(x.H)}, ${fT(x.T)}"></button>`).join('')}</div></div>
     <table class="swt swtd" style="width:${W}px"><tbody>
@@ -610,7 +610,7 @@ function swellHTML(p, wv, mz) {
       <tr>${cols((x) => fH(x.H))}</tr>
       ${hasDir ? `<tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>` : ''}
       <tr>${cols((x) => fT(x.T))}</tr>
-      <tr>${cols((x) => `${x.E != null ? e1(x.E) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
+      <tr>${cols((x) => `${fE(x.E)}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
     </tbody></table></div></div></div>${swellSummary(rows)}${splitLine(wv, r)}${tail()}`;
 }
 /** Scroll cue (decision, Dec 19): a soft fade on the right edge while more columns sit off screen; none at the end. */
