@@ -19,7 +19,7 @@ async function one(p) {
   const o = { ...p, water: nameAt(p), ocean: oceanside(p) }, t0 = Math.floor(Date.now() / HOUR) * HOUR, hours = Array.from({ length: 73 }, (_, i) => t0 + i * HOUR);
   try { const pt = await point(p.lat, p.lon); o.office = pt.office; o.own = await raw(pt); } catch (e) { o.ownError = String(e); }
   try { const w = await waveGrid(p); o.app = w && { cell: w.g.cell, here: w.at.here, name: w.at.name, dist: w.at.dist, h: hours.map((t) => near(w.g.waveH, t)), t: hours.map((t) => near(w.g.waveP, t)) }; } catch (e) { o.appError = String(e); }
-  try { const w = await openMeteoWaves(p); o.modelTaken = !!w; } catch (e) { o.modelError = String(e); }
+  try { const w = await openMeteoWaves(p); o.modelTaken = !!w; o.modelName = w && w.at.name; } catch (e) { o.modelError = String(e); }
   const om = await get(`https://marine-api.open-meteo.com/v1/marine?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&hourly=wave_height,wave_period,swell_wave_height,swell_wave_period,wind_wave_height&timeformat=unixtime&timezone=GMT&forecast_days=4&cell_selection=sea`);
   if (om.hourly) { const at = new Map(om.hourly.time.map((t, i) => [t * 1000, i])), f = (a) => hours.map((t) => { const v = a?.[at.get(t)]; return v == null ? null : +v.toFixed(2); }); o.model = { lat: om.latitude, lon: om.longitude, h: f(om.hourly.wave_height), t: f(om.hourly.wave_period), sh: f(om.hourly.swell_wave_height), wh: f(om.hourly.wind_wave_height) }; } else o.model = om;
   try { const by = marineZoneOf(p, 5 / 1.150779); const z = by === undefined ? await coastalZoneAt(p.lat, p.lon) : by; if (z) { const fc = await zoneText(z.id); o.zone = { id: z.id, name: z.name, dist: z.dist, updated: fc.updated, periods: (fc.periods || []).slice(0, 7).map((x) => ({ name: x.name, text: x.text, ...parseMarinePeriod(x.text), ...periodDay(x.name, Date.parse(fc.updated)) })) }; } } catch (e) { o.zoneError = String(e); }
@@ -29,4 +29,5 @@ globalThis.sessionStorage ??= { getItem: () => null, setItem() {} };
 const out = []; for (let i = 0; i < spots.length; i += 6) out.push(...await Promise.all(spots.slice(i, i + 6).map(one)));
 const buoy = await buoy44065().catch((e) => String(e));
 writeFileSync('found.json', JSON.stringify({ at: new Date().toISOString(), buoy, out }));
+for (const o of out) console.log('LINE', o.id, '|', o.modelTaken ? `${o.modelName} (wave model)` : o.app ? `${o.app.name}${o.app.here ? '' : `, ${o.app.dist.toFixed(1)} nmi`}` : o.appError ? 'error ' + o.appError : 'no wave chart');
 console.log(out.length, 'places;', 'buoy', JSON.stringify(buoy));
