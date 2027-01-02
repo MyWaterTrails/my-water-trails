@@ -83,7 +83,7 @@ async def main():
         HOUR = "()=>{const e=document.querySelector('#g-weather .readout.touch .kv'),s=document.querySelector('#ch-wind svg.chart');return e?[e.textContent.replace(/\\s+/g,' ').trim(),e.offsetHeight,e.scrollWidth<=e.clientWidth&&e.querySelector('small').getClientRects().length===1,s.getAttribute('aria-valuetext')||'']:['',0,false,'']}"
         BARE = re.compile(r'\b[NESW]{1,3}\b(?! \d{3}°)'); await pg.set_viewport_size({'width': 360, 'height': 780})
         for unit in ('kt', 'mph'):
-            await pg.evaluate("u=>localStorage.setItem('mwt14-u-wind',u)", unit); await pg.reload(); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst", timeout=40000); await pg.wait_for_timeout(1500)
+            await pg.evaluate("u=>localStorage.setItem('mwt14-u-wind',JSON.stringify(u))", unit); await pg.reload(); await pg.wait_for_function("window.__mwt&&window.__mwt.S.cst&&window.__mwt.S.tst", timeout=40000); await pg.wait_for_timeout(1500)
             await pg.evaluate("w=>window.__mwt.set({focus:w,sheet:'expanded',atmoTab:'wind',weatherView:'charts',day:0,t:null})", RIVER); seen = []
             for _ in range(40):
                 await pg.wait_for_timeout(500)
@@ -92,7 +92,7 @@ async def main():
                 await pg.evaluate(f'window.__mwt.set({{day:{day}}})'); await pg.wait_for_timeout(700); await pg.focus('#ch-wind svg.chart')
                 for k in ['Home'] + ['ArrowRight'] * 23: await pg.keyboard.press(k); await pg.wait_for_timeout(40); seen.append(await pg.evaluate(HOUR))
             bare = [x for x in seen if BARE.search(x[0]) or BARE.search(x[3])]; two = [x for x in seen if re.fullmatch(rf'\d\d {unit} [NSEW]{{2,3}} \d{{3}}°', x[0])]
-            check(f'{unit}: no direction without its degrees, in the title or for a screen reader, in the 72 hours of three days', len(seen) == 72 and not bare and sum(bool(re.search(r'[NSEW]{1,3} \d{3}°$', x[0])) for x in seen) >= 60 and any('°' in x[3] for x in seen), bare[:3] or seen[:3])
+            check(f'{unit}: no direction without its degrees, in the title or for a screen reader, in the 72 hours of three days', len(seen) == 72 and not bare and sum(bool(re.fullmatch(rf'\d+ {unit} [NSEW]{{1,3}} \d{{3}}°', x[0])) for x in seen) >= 60 and any('°' in x[3] for x in seen), bare[:3] or seen[:3])
             check(f'{unit}, 360 px wide: a two-digit wind with its direction and degrees stays on one line', bool(two) and all(x[2] for x in seen) and len({x[1] for x in seen}) == 1, [two[:2], sorted({x[1] for x in seen}), [x for x in seen if not x[2]][:2]])
         check('no errors on the page', not errs, errs); await b.close()
     print(f'\n{len(bad)} failed'); sys.exit(1 if bad else 0)
