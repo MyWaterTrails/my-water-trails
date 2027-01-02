@@ -574,8 +574,9 @@ function swellHTML(p, wv, mz) {
   const hasDir = rows.some((x) => x.D != null); // NWS gives no wave direction for many harbor cells: hide the row rather than show dashes
   const r = rows[si], fH = (v) => (v == null ? '–' : hv(v) + ' ft'), fT = (v) => (v == null ? '–' : Math.round(v) + ' s');
   const e1 = (v) => (v < 0.05 ? '<0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))), fE = (v) => (v == null ? '–' : e1(v) + ' ' + unit);
-  const Es = rows.map((x) => x.E).filter((v) => v != null), lo = Es.length ? Math.min(...Es) : 0, hi = Es.length ? Math.max(...Es) : 0;
-  const shade = (v) => { if (v == null) return 'transparent'; const k = hi > lo ? (v - lo) / (hi - lo) : 1; return ['#24576f', '#337f9c', '#52b4d0', '#79d1ff'][Math.min(3, Math.round(k * 3))]; };
+  // Darker once the 3 hours have passed, lighter for now and later (owner, Jan 1, 2027): by the real time, never the time chosen, so only today has a
+  // past. One blue for every past wave and line: 4.4 to 1 on the card and 3.3 to 1 on the green of a chosen column (WCAG 1.4.11 asks 3 to 1).
+  const past = (x) => x.h + 3 * HOUR <= Date.now(), blue = (x) => (past(x) ? '#429bbd' : '#79d1ff');
   // Whole day in 3-hour intervals, scrolling sideways; the height scale and row labels stay put (decision, Dec 17)
   const cw = 72, W = rows.length * cw, Hh = 200, base = 168, top = 44, AX = 63;
   // Fixed 0-10 ft scale so the same height always looks the same; extends in 5 ft steps for bigger swells (decision, Dec 17)
@@ -585,14 +586,14 @@ function swellHTML(p, wv, mz) {
   let axis = `<svg class="swaxis" viewBox="0 0 ${AX} ${Hh}" aria-hidden="true">`;
   for (let v = 0; v <= ymax; v += ystep) axis += `<text x="27" y="${yv(v) + 4}" class="ax">${v}</text>`;
   axis += `<text x="27" y="${top - 18}" class="ax">ft</text></svg>`;
-  let svg = `<svg class="swchart" viewBox="0 0 ${W} ${Hh}" style="width:${W}px" role="img" aria-label="Wave height every 3 hours"><defs><linearGradient id="swg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79D1FF" stop-opacity=".55"/><stop offset="1" stop-color="#79D1FF" stop-opacity=".08"/></linearGradient></defs>`;
+  let svg = `<svg class="swchart" viewBox="0 0 ${W} ${Hh}" style="width:${W}px" role="img" aria-label="Wave height every 3 hours"><defs><linearGradient id="swg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79D1FF" stop-opacity=".55"/><stop offset="1" stop-color="#79D1FF" stop-opacity=".08"/></linearGradient><linearGradient id="swp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#429BBD" stop-opacity=".4"/><stop offset="1" stop-color="#429BBD" stop-opacity=".06"/></linearGradient></defs>`;
   svg += `<rect x="${si * cw + 2}" y="${top - 30}" width="${cw - 4}" height="${base - top + 30}" rx="6" fill="#244739"/>`;
   for (let v = 0; v <= ymax; v += ystep) svg += `<line x1="0" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#365364" stroke-dasharray="3 4"/>`;
   rows.forEach((x, k) => {
     const cx = k * cw + cw / 2, hw = cw / 2 - 3;
     if (x.H != null) {
       const yt = yv(x.H);
-      svg += `<path d="M${cx - hw},${base} C${cx - hw * 0.45},${base} ${cx - hw * 0.55},${yt} ${cx},${yt} C${cx + hw * 0.55},${yt} ${cx + hw * 0.45},${base} ${cx + hw},${base} Z" fill="url(#swg)" stroke="#79D1FF" stroke-width="2"/>`;
+      svg += `<path d="M${cx - hw},${base} C${cx - hw * 0.45},${base} ${cx - hw * 0.55},${yt} ${cx},${yt} C${cx + hw * 0.55},${yt} ${cx + hw * 0.45},${base} ${cx + hw},${base} Z" fill="url(#${past(x) ? 'swp' : 'swg'})" stroke="${blue(x)}" stroke-width="2"/>`;
       if (k !== si) svg += `<text x="${cx}" y="${yt - 8}" text-anchor="middle" class="sv">${hv(x.H)}</text>`;
     }
     svg += `<text x="${cx}" y="${base + 20}" text-anchor="middle" class="ax">${hourLabel(x.h)}</text>`;
@@ -616,7 +617,7 @@ function swellHTML(p, wv, mz) {
       <tr>${cols((x) => fH(x.H))}</tr>
       ${hasDir ? `<tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>` : ''}
       <tr>${cols((x) => fT(x.T))}</tr>
-      <tr>${cols((x) => `${x.E != null ? e1(x.E) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
+      <tr>${cols((x) => `${fE(x.E)}<i class="eb" style="background:${x.E == null ? 'transparent' : blue(x)}"></i>`)}</tr>
     </tbody></table></div></div></div>${swellSummary(rows)}${splitLine(wv, r)}${tail()}`;
 }
 /** Scroll cue (decision, Dec 19): a soft fade on the right edge while more columns sit off screen; none at the end. */
