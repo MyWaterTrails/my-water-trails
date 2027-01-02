@@ -30,7 +30,7 @@ async def nobody_chose(b):
     """The intro screen not answered, after a link to another screen: nothing is read for one, alerts are NWS's own for all the zones, and the sheet follows only once zoomed in."""
     ctx = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, timezone_id='America/New_York', has_touch=True, is_mobile=True); pg = await ctx.new_page(); pg.on('pageerror', lambda e: ok(f'no page error: {e}', False))
     asked = []; pg.on('request', lambda r: asked.append(r.url)); await open_app(pg, 6000, url=APP.replace('#explore', '#settings'), place=False, seen=False); await pg.evaluate("location.hash='#explore'"); await pg.wait_for_timeout(12000); s = await pg.evaluate(ASKS); print(s); OUT.mkdir(parents=True, exist_ok=True); await pg.screenshot(path=OUT / 'start-harbor.png')
-    ok('the intro screen not answered: the harbor, with current arrows, and the sheet asks', s['asks'] and s['ref'] == 'harbor' and s['zoom'] == 10 and not s['ret'] and s['arrows'] >= 15, f"{s['arrows']} arrows")
+    ok('the intro screen not answered: the harbor, with current arrows, and the sheet asks', s['asks'] and s['ref'] == 'harbor' and s['zoom'] == 10 and s['ret'] and s['arrows'] >= 15, f"{s['arrows']} arrows")
     pts = {u.split('/points/')[1] for u in asked if '/points/' in u}; ok('NWS is asked for no launch', not any('40.7' in x for x in pts) and not [u for u in asked if 'point=' in u and '/alerts/' in u], sorted(pts))
     # the one request for every zone, against NWS asked zone by zone
     one = next(u for u in asked if '/alerts/active' in u); zones = one.split('zone=')[1].split('&')[0].replace('%2C', ',').split(',')
@@ -46,7 +46,7 @@ async def nobody_chose(b):
     ok(f'the alerts for {len(zones)} zones in one request are those of each zone asked by itself', every == each and s['whole'] and app is not None, f'{len(every)} now, {app} in the app: {s["alerts"]}')
     await pg.evaluate(MOVE, [[-73.99, 40.73], 11.2, 400]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('a look around the whole harbor picks nothing', s['asks'] and s['ref'] == 'harbor', s['zoom'])
     await pg.evaluate(MOVE, [HUDSON, 13.1, 600]); await pg.wait_for_timeout(9000); await loaded(pg); s = await pg.evaluate(SHEET); a = await pg.evaluate(ASKS); print(s); await pg.screenshot(path=OUT / 'start-zoomed-in.png')
-    ok('zoomed in, the sheet reads the water there', not a['asks'] and s['name'] == 'Hudson River' and s['wx'] and 'kt' in s['current'] and 'ft' in s['tide'] and not a['ret'], s['name'] + ' · ' + s['sub'])
+    ok('zoomed in, the sheet reads the water there', not a['asks'] and s['name'] == 'Hudson River' and s['wx'] and 'kt' in s['current'] and 'ft' in s['tide'] and s['ret'] == 'at', s['name'] + ' · ' + s['sub'])
     await pg.evaluate(MOVE, [HUDSON, 10.6, 600]); await pg.wait_for_timeout(6000); s = await pg.evaluate(ASKS); ok('zoomed out, it asks again', s['asks'], s); await ctx.close()
 
 async def loaded(pg):

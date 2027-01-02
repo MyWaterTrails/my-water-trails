@@ -132,3 +132,27 @@ export function marineZoneOf(p, maxNm) {
   let k = Infinity, z = 0; for (const [id, n] of overWater(p, maxNm).from) if (n < k && zoneOf(id)) { k = n; z = zoneOf(id); }
   const dist = (k / 5) * CELL; return dist <= maxNm ? { ...ZONES[z - 1], dist } : null;
 }
+/** The harbor's water nearest to a position anywhere, such as a paddler's own on the street: the middle of the closest water cell, or null when there
+ *  is none within about 20 miles. Only this first step, to the shore, is a straight line. not: tells which cells to leave out. */
+const WALK = 400; // cells
+export function shoreNearest(p, not = () => false) {
+  const [r, c] = rc(p); let best = null, d = Infinity;
+  for (let k = 0, end = WALK; k <= end; k++) for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j += Math.abs(i) === k ? 1 : 2 * k || 1) {
+    if (!wet(r + i, c + j) || not((r + i) * nx + c + j)) continue; const m = mid(r + i, c + j), n = nm(p, m); if (n < d) { if (!best) end = Math.min(WALK, Math.ceil(k * 1.45) + 1); best = m; d = n; }
+  }
+  return best;
+}
+/** The station nearest to a paddler: from the water closest to them, over the water, never across land (owner, Dec 30: "Waterways are not straight
+ *  lines"). From the ocean beach at Riis Park that is Rockaway Point, not the bridge behind it in the inlet. Water that leads to no station within
+ *  PADDLER_NM, such as a creek far up in New Jersey, is passed over for the next nearest. A station that speaks for the water there (sameWater, as
+ *  the sheet has it) goes first. null: no water with a station is near. */
+const PADDLER_NM = 12, TRIES = 8;
+export function stationByWater(stations, p) {
+  const at = (stations || []).map((s) => { const [lon, lat] = spotOf(s); return { id: s.id, lat, lon, s }; }), seen = [];
+  for (let k = 0; k < TRIES; k++) {
+    const from = shoreNearest(p, (id) => seen.some((w) => w.has(id))); if (!from) return null;
+    const best = sameWater(stations, from)[0]?.s || nearestByWater(at, from, PADDLER_NM)?.s.s; if (best) return best;
+    seen.push(overWater(from, PADDLER_NM).from);
+  }
+  return null;
+}

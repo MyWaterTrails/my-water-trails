@@ -2,7 +2,7 @@
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Waves, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, windFor, airTempFor, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
+import { S, noticesNearby, placeCat, placeTypeName, set, loc, myPlace, leftMyPlace, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, windFor, airTempFor, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
 import { currentReading } from '../reading.js';
@@ -85,7 +85,7 @@ export function initExpanded(actions) {
     else if (d.event) actions.inspectEvent(+d.event);
     else if (d.place) actions.openPlace(d.place);
     else if (b.id === 'x-cal') actions.openDate();
-    else if (b.id === 'x-ret') { if (isAway()) actions.returnToRef(); }
+    else if (b.id === 'x-ret') { if (leftMyPlace()) actions.goBack(); }
     else if (b.id === 'm-info') actions.marineInfo();
     else if (d.info) actions.sectionInfo(d.info);
     else if (b.id === 'g-open') actions.openGlossary();
@@ -135,7 +135,7 @@ export function renderExpanded(force) {
   if (mz === undefined) ensureMarine(p);
   const cs = noaaState('c', st), ts = noaaState('t', nt && nt.s);
   for (const [k, back] of [['current', cs !== 'failed'], ['tide', ts !== 'failed'], ['both', cs !== 'failed' || ts !== 'failed'], ['waves', !!wv]]) if (back && again[k] === 'done') again[k] = null; // it came after all
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.day === 0 ? measuredSig(airTempFor(p)) + measuredSig(windFor(p)) : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, cs, ts, S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, leftMyPlace(), myPlace()?.name, st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, JSON.stringify(waterTempFor(p)), S.day === 0 ? measuredSig(airTempFor(p)) + measuredSig(windFor(p)) : 0, S.ref.id, String(noticesNearby(p)), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, S.net.nws, !!S.zone, S.net.offline, cs, ts, S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.day === 0 && S.atmoTab === 'precip' ? rainNowKey(p, w) : null].join('|');
   if (!force && s2 === sig) { patchRainNow(p, w); patchTidalNow(); const e = $('#x-sub'); if (e && e.textContent !== subOf(p)) e.textContent = subOf(p); return; } sig = s2; lastLive = Date.now();
   const panel = innerWidth >= 900 ? $('#sheet') : $('#exp');
   const scroll = panel.scrollTop;
@@ -146,7 +146,7 @@ export function renderExpanded(force) {
   const placeKey = `${p.kind}|${p.id || `${p.lat},${p.lon}`}`, was = drawnPlace === placeKey ? readerState() : null; drawnPlace = placeKey;
   $('#exp').innerHTML = `
     <div class="exp-head">
-      <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p id="x-sub">${esc(subOf(p))}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
+      <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p id="x-sub">${esc(subOf(p))}</p></div>${myPlace() ? `<button class="retbtn" id="x-ret" data-state="${leftMyPlace() ? 'away' : 'at'}" aria-disabled="${!leftMyPlace()}" aria-label="${leftMyPlace() ? 'Return to' : 'Your place:'} ${esc(myPlace().name)}">${I.ret}</button>` : ''}</div>
       ${daysHTML()}
     </div>
     <div class="datectx"><strong>${today ? 'Today' : dateLabel(d0)}</strong> · ${tidalOnly() ? 'Tidal predictions only. Weather forecasts reach 7 days.' : 'Local time'}</div>

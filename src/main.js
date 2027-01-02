@@ -1,12 +1,14 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zonesInView, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadMeasured, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, ensureMarine, marineFor, zoneAway, whyNoMarine, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
+import { S, asking, hasPlace, bellPlace, alertsNow, alertsGap, waterAlerts, zonesInView, cgNear, refreshCoastGuard, refreshAlerts, forgetRefresh, placeCat, placeTypeName, set, on, emit, loc, isAway, myPlace, leftMyPlace, stationNear, placeById, PLACES, loadStations, loadOnce, loadMeasured, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, ensureMarine, marineFor, zoneAway, whyNoMarine, setRef, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs, goneToday, viewT, tidalOnly, wxOldSince, wxGone, dayOf, alertsOut } from './store.js';
 import { currentReading, tideReading, wxReading } from './reading.js';
 import { closer, missingText } from './ui/notice.js';
 import { TYPE_PICTURES } from './ui/thumbs.js';
-import { openAt, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, streetName } from './ui/map.js';
+import { openAt, goTo, initMap, renderMap, applyBase, failedInView, chartStatus, chartMissing, onMap, flyTo, viewSoon, inSight, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, arrowAudit, streetName } from './ui/map.js';
 import { nameAt, nearestByWater } from './water.js';
 import { inChart } from './ui/nodepth.js';
-import { spotName, refOfPlace, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
+import { spotName, refOfPlace, refNearYou, closestLaunch, AREA_NM, HARBOR, SKIPPED, FOLLOW_ZOOM } from './places.js';
+import { findYou, followYou } from './you.js';
+import { noteHTML, howTo } from './ui/located.js';
 import { initIntro, openIntro, openSearch, locateHere } from './ui/intro.js';
 import { stationTypes } from './data/noaa.js';
 import { nwsLevel, NWS_LEVELS, alertPart, alertParagraphs, alertPlace, alertWhen } from './data/nws.js';
@@ -22,7 +24,7 @@ window.__mwt = { S, set, dayStart, line: () => subOf(loc()), getMap, openPlace: 
 
 // ---------- actions ----------
 const actions = {
-  returnToRef() { set({ focus: null, view: null, unseen: false, place: null }); flyTo(S.ref, mapPad()); },
+  goBack: () => goBack(),
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
     let ev = false; for (const a of Object.values(S.cev)) { const e = a.find((x) => x.t === t); if (e) { ev = e.ty; break; } }
@@ -91,7 +93,7 @@ function openCard(c, on) { c.classList.toggle('open', on); $('[data-open]', c).s
 let noticesFrom = null, routed = false;
 function noticesFocus(h) {
   const open = /^notifications(-marine)?$/.test(h), from = noticesFrom;
-  ['#map', '.ctrls', '#ov-place', '#ov-layers', '#sheet'].forEach((s) => { $(s).inert = open; });
+  ['#map', '.ctrls', '#loc-note', '#ov-place', '#ov-layers', '#sheet'].forEach((s) => { $(s).inert = open; });
   noticesFrom = open ? from || h : null;
   if (routed && open) $('#screen h1').focus({ preventScroll: true });
   if (routed && !open && from && h === 'explore') { const e = from === 'notifications-marine' && $('#m-notices'); (e && e.offsetParent ? e : $('#c-bell')).focus({ preventScroll: true }); }
@@ -258,11 +260,63 @@ function marineForecastHTML(p) {
 
 // ---------- map controls ----------
 $('#c-compass').innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><g id="needle"><text x="16" y="8" text-anchor="middle" font-size="9" font-weight="650" fill="currentColor">N</text><path d="M16 10 22 22 16 19 10 22Z" fill="#153D38"/><path d="M10 22 16 19 22 22 16 29Z" fill="#A6BAB7"/></g></svg>';
-$('#c-bell').innerHTML = I.bell; $('#c-layers').innerHTML = I.layers; $('#c-ret').innerHTML = I.ret;
+$('#c-bell').innerHTML = I.bell; $('#c-layers').innerHTML = I.layers;
 $('#c-compass').onclick = resetNorth;
 $('#c-bell').onclick = () => go('notifications');
 $('#c-layers').onclick = () => toggleLayers();
-$('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
+$('#c-ret').onclick = () => (finding ? stopFinding() : leftMyPlace() ? goBack() : findMe());
+
+// One button, two jobs, and its icon says which (owner, Dec 31): the arrow goes back to the place you picked, once the map has left it. With nothing
+// picked, or already there, the target finds you: the map shows you and the nearest water, with that water's readings.
+/** Back to the user's own place. Something tapped is opened as it was, over the start it was tapped from. */
+function goBack() {
+  const to = myPlace(); if (!to) return; closeNote(); closePlace();
+  if (S.home) { if (S.ref === S.home) set({ focus: null, view: null, unseen: false, place: null }); else setRef(S.home); flyTo(S.home, mapPad()); return; }
+  if (!S.focus) { if (S.ref !== S.last.ref) setRef(S.last.ref, true); set({ focus: to, last: null }); }
+  flyTo(to, mapPad());
+}
+let finding = null;
+function stopFinding() { const f = finding; finding = null; f?.stop(); emit(); }
+/** Finds the paddler. The map goes to the nearest station by water and never to them, so nothing that is asked for holds their position (src/you.js).
+ *  Only a tap starts it. A place picked while the phone is still looking, or another screen, ends it: the map is never pulled away. */
+async function findMe() {
+  closeNote(); const mine = finding = findYou(), was = [S.ref, S.focus]; $('#said').textContent = 'Finding you…'; emit();
+  const r = await mine.done, station = r.you && (await stationNear(r.you)); if (finding !== mine) return; finding = null; emit();
+  if (S.ref !== was[0] || S.focus !== was[1] || (location.hash && location.hash !== '#explore') || $('#intro').open) { $('#said').textContent = ''; return; }
+  const near = r.you && closestLaunch(PLACES, r.you); if (!near || near.d > AREA_NM) { showNote(near ? 'far' : r.error); return; }
+  closePlace(); toggleLayers(false); followYou(r.you);
+  const ref = refNearYou(station, r.you, near.p); if (!S.home && S.focus) S.last = { ref: S.ref, focus: S.focus };
+  setRef(ref, true); if (S.sheet === 'map') set({ sheet: 'partial' }); goTo(ref, mapPad());
+  $('#said').textContent = `${ref.name}. ${ref.sub}`;
+}
+/** Why it did not work, over the map, which stays where it was. */
+function showNote(why) {
+  const n = $('#loc-note'); $('#said').textContent = ''; closePlace(); toggleLayers(false);
+  n.innerHTML = noteHTML(why) + `<button class="x" data-a="close" aria-label="Close">${I.close}</button>`; n.hidden = false;
+  if (S.sheet === 'partial' && innerWidth < 900 && n.getBoundingClientRect().top < 12) lowerForCard(); // no room for it above the sheet: the sheet lowers, as for the cards
+  $('#in-note', n).focus({ preventScroll: true });
+}
+function closeNote(back = false) { const n = $('#loc-note'); if (n.hidden) return; n.hidden = true; n.innerHTML = ''; if (back) $('#c-ret').focus({ preventScroll: true }); if (sheetBefore) setTimeout(() => { if ($('#ov-place').hidden) closePlace(); }); } // a sheet lowered for it comes back up
+$('#loc-note').onclick = (e) => {
+  const a = e.target.closest('button')?.dataset.a; if (!a) return;
+  if (a === 'how') { howTo(); return; } // the message stays under the steps
+  closeNote(a !== 'enter'); if (a === 'locate') findMe(); else if (a === 'enter') openSearch();
+};
+/** Whether the map has been moved off what was tapped: past where the sheet starts to follow it (0.3 nmi), or so that it is no longer in view. A tap
+ *  leaves the map where it is, so that is measured from where the map was at the tap. */
+let tappedAt = null, tapped = null;
+function checkOff() {
+  const m = getMap(); if (S.focus !== tapped) { tapped = S.focus; const c = tapped && m && m.getCenter(); tappedAt = c ? { lat: c.lat, lon: c.lng } : null; }
+  if (!S.focus || !m) { S.off = false; return; } if (m.isMoving() || (S.sheet === 'expanded' && innerWidth < 900)) return;
+  const c = m.getCenter(), at = { lat: c.lat, lon: c.lng }; S.off = !inSight(S.focus) || (nm(at, S.focus) > 0.3 && !(tappedAt && nm(at, tappedAt) <= 0.3));
+}
+let retShown = '';
+function renderRet() {
+  const b = $('#c-ret'), back = !finding && leftMyPlace(), found = !back && !finding && S.you && S.ref.near && !isAway() && !S.unseen, key = finding ? 'busy' : back ? 'back' : found ? 'found' : 'find';
+  if (key !== retShown) { retShown = key; b.innerHTML = (back ? I.ret : I.target) + (finding ? SPIN : ''); }
+  b.dataset.state = back ? 'away' : 'at'; b.dataset.job = key; b.toggleAttribute('aria-busy', !!finding); if (finding) b.setAttribute('aria-busy', 'true');
+  b.setAttribute('aria-label', finding ? 'Stop finding my location' : back ? `Return to ${myPlace().name}` : found ? 'Update my location' : 'Use my location'); b.title = b.getAttribute('aria-label');
+}
 
 // ---------- layers ----------
 const LAYERS = [
@@ -473,6 +527,7 @@ function nameWater(pt) {
   return { name, sub: near && near.d <= 1 ? 'Near ' + near.x.name.replace(/ (public access|rowing|kayak|canoe)?\s*(dock|launch|boat ramp|boat launch|boat landing)$/i, '') : coordLabel(pt.lat, pt.lon) };
 }
 onMap('water', (pt) => {
+  if (!$('#loc-note').hidden) { closeNote(); return; } // a tap beside it puts it away, as for the cards
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
   if (!pt) return; // well inland: nothing is selected, and the sheet stays as it was
   // Named by place, not by station (decision, Dec 18): a launch or landing within 0.3 nmi ("Off Valentino Pier"), else the water's own
@@ -519,25 +574,23 @@ function closeTop(e, done) { const b = e.target.closest('.tx'); if (!b) return; 
 $('#net').onclick = (e) => closeTop(e, () => net.close());
 $('#depth .tx').innerHTML = I.close; $('#depth').onclick = (e) => closeTop(e, () => lsSet(depthLine()[1], true)); // each of the two lines closes on its own
 const topLines = () => [$('#net').hidden, $('#depth').hidden, $('#depth span').textContent].join('|');
-onMap('moved', () => { const was = topLines(); renderNet(); if (topLines() !== was) emit(); });
+onMap('moved', () => { const was = topLines(), off = S.off; checkOff(); renderNet(); if (topLines() !== was || S.off !== off) emit(); });
 
 // ---------- render loop ----------
-let lastSheet = null, lastAsk = null, lastSeen = '';
+let lastSheet = null, lastAsk = null, lastSeen = '', notedAt = S.ref;
 on(() => {
   document.body.dataset.sheet = S.sheet;
   const ask = asking(); if (ask) document.body.dataset.ask = ''; else delete document.body.dataset.ask;
   // on a phone a raised sheet would sit under an open place or station card, so the card closes (decision, Dec 28)
   if (lastSheet === 'map' && S.sheet !== 'map' && innerWidth < 900 && !$('#ov-place').hidden) { sheetBefore = null; setTimeout(closePlace); }
   if (S.sheet !== lastSheet || ask !== lastAsk) { place(S.sheet); lastSheet = S.sheet; lastAsk = ask; }
+  if (S.focus !== tapped || S.ref !== notedAt) closeNote(); notedAt = S.ref; checkOff(); // another place is picked: the message is no longer about what is on screen
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
   // a new date, or a forecast that failed, changes the full sheet even when the place and its data are the same
   const seen = dayStart(0) + '|' + wxGone(loc()), anew = seen !== lastSeen; lastSeen = seen;
   renderDock(); renderNet(); renderExpanded(anew); renderMap(); applyBase();
-  const ret = $('#c-ret'), away = isAway();
-  ret.hidden = !hasPlace(); // nothing to return to until a place is chosen
-  ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
-  ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
+  renderRet();
   const al = alertsNow().length + cgNear(bellPlace()).near.length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}${S.alerts === false || alertsGap() || S.cg === false || S.cg?.missing ? ', some could not be loaded' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
@@ -551,7 +604,7 @@ setInterval(() => { if (document.visibilityState === 'visible') emit(); }, 30e3)
 
 // ---------- boot ----------
 initDock(actions); initExpanded(actions);
-initSheet((state, vis) => { setPadding(vis); setTimeout(() => getMap() && getMap().resize(), 340); if (state === 'expanded') renderExpanded(true); });
+initSheet((state, vis) => { setPadding(vis); document.documentElement.style.setProperty('--sheet-now', (state === 'expanded' ? 0 : vis) + 'px'); setTimeout(() => getMap() && getMap().resize(), 340); if (state === 'expanded') renderExpanded(true); });
 initMap((msg) => { const s = $('#map-status'); s.hidden = !msg; if (msg) s.innerHTML = `<strong>Map unavailable</strong>${esc(msg)}`; });
 route();
 place(S.sheet, false);
@@ -570,6 +623,7 @@ emit();
 // Escape closes the open panel: Layers, or a place or station card (audit, Dec 18)
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (!$('#loc-note').hidden) { if (!$('#dlg').open) closeNote(true); return; } // with the steps open over it, only those close
   if (!$('#ov-layers').hidden) { toggleLayers(false); $('#c-layers').focus(); return; }
   if (!$('#ov-place').hidden) closePlace();
 });

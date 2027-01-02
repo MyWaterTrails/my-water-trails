@@ -66,6 +66,9 @@ jobs:
       - name: Intro screen, place search and your location
         run: python tests/intro_test.py
 
+      - name: The map button takes you back to your place, or finds you and the nearest water
+        run: python tests/find_me_test.py
+
       - name: Offline, NOAA or NWS down, the notice at the top, far dates and renewed forecasts
         run: python tests/explore_test.py data review refresh
 

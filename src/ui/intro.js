@@ -6,6 +6,7 @@
 import { S, PLACES, placeCat, placeTypeName, asking, introDone, stationNear } from '../store.js';
 import { searchPlaces, refOfPlace, refNearYou, refOfWaterway, closestLaunch, AREA_NM, refKey, isChosen } from '../places.js';
 import { findYou, followYou } from '../you.js';
+import { noteHTML, howTo } from './located.js';
 import { ART, LAND, artXY } from '../data/harborArt.js';
 import { I } from '../icons.js';
 import { $, esc, lsSet } from '../util.js';
@@ -13,12 +14,6 @@ import { $, esc, lsSet } from '../util.js';
 const SEEN = 'mwt14-intro';
 let dlg = null, act = null, step = 'ask', first = false, note = null, finding = null, typed = '';
 
-// "for this site in your browser settings" is right while the app is a web page; a phone app needs its own words
-const NOTES = {
-  off: ['Location is off', 'To use it, allow location for this site in your browser settings.', 'targetOff'],
-  lost: ['We couldn’t find you', 'Your phone didn’t give a clear location. You can also enter a place.', 'targetOff', true],
-  far: ['You’re outside our area', 'My Water Trails covers New York City waters for now. Enter a place there to plan a trip.', 'target'],
-};
 const WAVES = '<svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5c4-5 8-4 11-1s7 4 11-1M3 12.5c4-5 8-4 11-1s7 4 11-1M3 19.5c4-5 8-4 11-1s7 4 11-1"/></svg>';
 const WATER = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.5c3.4-4 6.4-3.2 9.5-.8s6.1 3.2 9.5-.8M2.5 16.5c3.4-4 6.4-3.2 9.5-.8s6.1 3.2 9.5-.8"/></svg>';
 const art = () => `<svg class="art" viewBox="0 0 ${ART.w} ${ART.h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="${LAND}"/>${PLACES.map(artXY).filter(([x, y]) => x > 0 && y > 0 && x < ART.w && y < ART.h).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6"/>`).join('')}</svg>`;
@@ -30,6 +25,7 @@ export function initIntro(actions) {
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a === 'locate') locate();
+    else if (b.dataset.a === 'how') howTo();
     else if (b.dataset.a === 'enter') show('search');
     else if (b.dataset.a === 'back') back();
     else if (b.dataset.a === 'skip') skip();
@@ -80,9 +76,8 @@ function arrived(r) {
   return false;
 }
 
-const noteHTML = () => { const [t, text, icon, again] = NOTES[note]; return `<div class="in-note" id="in-note" tabindex="-1">${I[icon]}<div><b>${t}</b><p>${text}</p>${again ? '<button class="in-again" data-a="locate">Try again</button>' : ''}</div></div>`; };
 /** The green button, or in its place the message about why it did not work. */
-const locateHTML = (cls) => (note ? noteHTML() : `<button class="${cls}" data-a="locate" ${finding ? 'aria-disabled="true"' : ''}>${I.target}<span>${finding ? 'Finding you…' : 'Use my location'}</span></button>`);
+const locateHTML = (cls) => (note ? noteHTML(note, ['enter']) : `<button class="${cls}" data-a="locate" ${finding ? 'aria-disabled="true"' : ''}>${I.target}<span>${finding ? 'Finding you…' : 'Use my location'}</span></button>`);
 function draw() {
   $('#in-live').textContent = finding ? 'Finding you…' : '';
   if (step === 'ask') { $('#in-loc').innerHTML = locateHTML('in-btn'); dlg.classList.toggle('noted', !!note); }

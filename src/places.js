@@ -53,14 +53,12 @@ export const SKIPPED = refOfStation({ id: 'NYH1920', name: 'Brooklyn Bridge', la
 export const isChosen = (r) => r.kind === 'place' || r.kind === 'waterway';
 /** Zoomed in this far without a place chosen, the sheet follows the water in the middle of the map. */
 export const FOLLOW_ZOOM = 12;
-/** The station nearest a position, of those that have predictions; null while NOAA's list is not in. */
-export const nearestStation = (stations, at, has = () => true) => (stations || []).filter(has).map((s) => ({ s, d: nm(at, s) })).sort((a, b) => a.d - b.d)[0]?.s || null;
 /** Where "Use my location" opens: the nearest station, zoomed so that it and the paddler are both on the map. The map opens on the station,
  *  never on the paddler, so nothing that is asked for holds their position. Without NOAA's list: the water of the closest launch. */
 export function refNearYou(station, you, launch) {
-  if (!station) return { kind: 'area', id: 'area', name: launch.waterway.split(',')[0], sub: 'Near you', lat: launch.lat, lon: launch.lon };
+  if (!station) return { kind: 'area', id: 'area', name: launch.waterway.split(',')[0], sub: 'Near you', near: true, lat: launch.lat, lon: launch.lon };
   const fits = Math.log2((130 * 78271.5 * Math.cos((you.lat * Math.PI) / 180)) / Math.max(1, nm(you, station) * 1852));
-  return { ...refOfStation(station), sub: 'Nearest NOAA current station', zoom: Math.max(10.5, Math.min(13.6, fits)) };
+  return { ...refOfStation(station), sub: 'Nearest NOAA current station', near: true, zoom: Math.max(10.5, Math.min(13.6, fits)) };
 }
 /** Whether this launch or landing is the one the user picked. The launch a whole waterway takes its readings from is not: it is never
  *  marked on the map (owner, Dec 28: "Do not mark a land based marker unless selected by the user"). */
