@@ -15,5 +15,5 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 -m pip install -q eccodes numpy 2>&1 | tail -2; python3 tools/look/nwps_check.py 2>&1 | tee /tmp/found.txt
+          python3 tools/look/depths.py 2>&1 | tee /tmp/found.txt
           { echo "What it found:"; echo '```'; sed '/^DATA-BEGIN/,$d' /tmp/found.txt | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
