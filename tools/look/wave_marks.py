@@ -31,19 +31,19 @@ async def main():
                 if await pg.evaluate("window.__mwt.getMap().areTilesLoaded()"): break
                 await pg.wait_for_timeout(3000)
             await pg.wait_for_timeout(5000)
-        async def shot(n): await pg.screenshot(path=f'/tmp/{n}.jpg',type='jpeg',quality=84,clip=dict(x=0,y=73,width=393,height=852))
+        async def shot(n): await pg.screenshot(path=f'/tmp/{n}.jpg',type='jpeg',quality=84,clip=dict(x=0,y=0 if n[0]=='s' else 73,width=393,height=852))
         for n,lo,la,z in [('a',-73.868,40.592,11.05),('b',-73.885,40.585,10.0)]:
             await go(lo,la,z);r=await pg.evaluate(DRAW,MK);print('PIC',n,z,json.dumps(r));await shot(n)
         await go(-73.868,40.592,11.05);await pg.evaluate(DRAW,MK)
         ROW="""(on)=>{const ov=document.querySelector('#ov-layers'),r=ov.querySelector('[data-layer=spatial]');ov.querySelector('#wvrow')?.remove();const n=r.cloneNode(true);n.id='wvrow';n.setAttribute('aria-checked',String(on));n.querySelector('b').textContent='Swell & Waves';n.querySelector('small').textContent='Wave markers at ocean beaches, and Swell & Waves in the sheet.';
           n.querySelector('.lic2').innerHTML='<span style="width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#0B2230;color:#79D1FF;box-shadow:0 0 0 2px #fff"><svg viewBox="0 0 24 24" style="width:18px;height:18px;overflow:visible" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18.5c4 0 6-3.5 7.5-7.5S13.5 5 17 5.5c2.5.4 4 2.3 4 4.3-2-1.5-5-1-5.8 1.4-.9 2.7 1.3 7.3 6.8 7.3"/></svg></span>';
-          r.after(n);n.scrollIntoView({block:'center'});return [ov.scrollTop,ov.scrollHeight,ov.clientHeight,n.getBoundingClientRect().height]}"""
+          r.after(n);ov.scrollTop=0;return [ov.scrollTop,ov.scrollHeight,ov.clientHeight,n.getBoundingClientRect().height]}"""
         await pg.click('#c-layers');await pg.wait_for_timeout(1200);print('LAY',await pg.evaluate(ROW,True));await shot('l1')
         print('LAY',await pg.evaluate(ROW,False));await shot('l0')
         await pg.evaluate("document.querySelector('#ov-layers .x').click()");await pg.wait_for_timeout(600)
         for n,hide in (('s1',False),('s0',True)):
             await pg.evaluate("window.__mwt.set({sheet:'expanded'})");await pg.wait_for_timeout(5000)
-            print('SHEET',n,await pg.evaluate("""(h)=>{const e=document.querySelector('#g-swell');let s=e.parentElement;while(s&&!(s.scrollHeight>s.clientHeight+50&&/auto|scroll/.test(getComputedStyle(s).overflowY)))s=s.parentElement;const nx=e.nextElementSibling,pv=e.previousElementSibling;if(h)e.style.display='none';const t=(h?nx:e).getBoundingClientRect().top;s.scrollTop+=t-620;return [pv&&pv.id+pv.className,nx&&nx.id+nx.className,[...s.querySelectorAll('h2,h3')].map(x=>x.textContent.trim()).slice(0,14)]}""",hide));await pg.wait_for_timeout(1500);await shot(n)
+            print('SHEET',n,await pg.evaluate("""(h)=>{const e=document.querySelector('#g-swell');let s=e.parentElement;while(s&&!(s.scrollHeight>s.clientHeight+50&&/auto|scroll/.test(getComputedStyle(s).overflowY)))s=s.parentElement;const nx=e.nextElementSibling,pv=e.previousElementSibling;if(h)e.style.display='none';const t=(h?nx:e).getBoundingClientRect().top;s.scrollTop+=t-560;return [pv&&pv.id+pv.className,nx&&nx.id+nx.className,[...s.querySelectorAll('h2,h3')].map(x=>x.textContent.trim()).slice(0,14)]}""",hide));await pg.wait_for_timeout(1500);await shot(n)
         print('ERRS',errs[:3]);await b.close()
 asyncio.run(main())
 import tarfile,os
