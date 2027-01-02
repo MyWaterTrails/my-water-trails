@@ -20,7 +20,8 @@ jobs:
           set +e
           npm ci > /dev/null 2>&1
           npx esbuild tools/look/swell.js --bundle --platform=node --format=esm --outfile=/tmp/look.mjs --log-level=error && node /tmp/look.mjs 2>&1 | tail -20 | tee /tmp/found.txt; ok=${PIPESTATUS[0]}
-          { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; cat /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 0
+          { [ "$ok" = 0 ] && echo "What it found:" || echo "Could not finish looking (no check of the app failed):"; echo '```'; cat /tmp/found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo DATA-BEGIN; gzip -9c found.json | base64 -w 4000; echo DATA-END; exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: swell-heights
