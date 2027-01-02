@@ -2,7 +2,7 @@
 // charts or one event list), Weather (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Waves, Marine activity, nearby places, and sources.
 import { changeLine } from '../wxchange.js';
-import { windSplit, windHour, windWords, windLines, topGust } from '../wind.js';
+import { windSplit, windHour, windWords, windLines, dayGusts } from '../wind.js';
 import { S, noticesNearby, placeCat, placeTypeName, set, loc, isAway, dayStart, primaryStation, stationFor, pred, tidePred, nearestTide, nyWater, windFor, airTempFor, waterTempFor, wxFor, wxGone, wavesFor, whyNoWaves, whyNoTide, retryWaves, ensureWaves, retryTide, retryCurrent, noaaState, marineHere, ensureMarine, PLACES, tidalOnly, viewT, rainNowFor, asking, hasPlace } from '../store.js';
 import { spotName } from '../places.js';
 import { subOf } from './dock.js';
@@ -51,6 +51,8 @@ const svgSm = (icon, px = 18) => icon.replace(/class="i( [^"]*)?"/, (m) => `${m}
 const measuredSig = (m) => (m && m.rows ? [m.id, m.rows.length, m.latest?.t, m.notReporting.length, m.dist.toFixed(1)].join() : String(m));
 /** Today's measured wind near this place, then the forecast; another day is forecast only (src/wind.js). */
 const windDay = (g, hrs, d0) => { const near = S.day === 0 && windFor(loc()); return windSplit(g, hrs, near && near.rows, d0); };
+/** The wind of the hour that t is in, in the unit on screen: one reading for the day's title, the chart, its arrows and the hour touched. */
+const shownHour = (sp, g, t) => { const x = windHour(sp, g, t); return x && { v: windV(x.w), gu: windV(x.gu), dir: x.dir, measured: x.measured }; };
 
 export function initExpanded(actions) {
   A = actions;
@@ -246,11 +248,9 @@ function weatherHTML(p, w) {
   const hrs = dayHrs(), g = w.g;
   if (S.atmoTab === 'wind') {
     // the summary covers everything the chart shows: today's observed hours before the forecast, then the forecast
-    const { cut: ff, obs: ob } = windDay(g, hrs, dayStart());
-    const ws = [...ob.map((o) => windV(o.w)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.wind, t)))].filter((v) => v != null);
-    const gs = [...ob.map((o) => windV(o.gu)), ...hrs.filter((t) => t >= ff).map((t) => windV(valueAt(g.gust, t)))].filter((v) => v != null);
-    const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws)), top = topGust(gs, hi);
-    const key = ws.length ? keyHTML(lo === hi ? lo : `${lo}–${hi}`, windU(), top != null ? `Gusts up to ${top} ${windU()}` : gs.length ? '' : 'Gusts unavailable') : keyHTML('—', '', 'No wind forecast');
+    const sp = windDay(g, hrs, dayStart()), day = hrs.map((t) => shownHour(sp, g, t)).filter(Boolean), ws = day.map((x) => x.v);
+    const lo = Math.round(Math.min(...ws)), hi = Math.round(Math.max(...ws));
+    const key = ws.length ? keyHTML(lo === hi ? lo : `${lo}–${hi}`, windU(), dayGusts(day, windU())) : keyHTML('—', '', 'No wind forecast');
     panel = `<div class="readout wxhead"${keyAttr(key)}>${key}</div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows point downwind</span></div><p class="wline" hidden></p>`;
   } else if (S.atmoTab === 'weather') {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;
@@ -820,13 +820,13 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
     const g = w.g, hrs = dayHrs();
     // Earlier hours of today: NWS does not forecast the past, so the wind measured at the nearest station fills them (src/wind.js)
     const sp = windDay(g, hrs, d0), firstF = Math.min(sp.cut, d1), sh = (pts) => pts.map((x) => ({ t: x.t, v: windV(x.v) }));
-    const windAt = (t) => { const x = windHour(sp, g, t); return x && { v: windV(x.w), gu: windV(x.gu), dir: x.dir, measured: x.measured }; };
+    const windAt = (t) => shownHour(sp, g, t);
     const ln = windLines(sp, g, hrs, d0, d1), ws = sh(ln.wind), gs = ln.gusts.map(sh);
     const mx = Math.max(10, Math.ceil(Math.max(0, ...[ws, ...gs].flat().map((x) => x.v)) / 5) * 5);
     const w0 = d0; liveChart(wc, { t0: w0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR, aria: 'Wind through the day',
       lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4 }, ...gs.map((pts) => ({ pts, color: 'var(--gust)', dash: '4 3', width: 1.7 }))],
       summary: () => wc.previousElementSibling.dataset.key || '',
-      // header while touching: hour, speed and direction, gusts, and whether it was measured or forecast
+      // header while touching: hour, speed and direction, gusts when there are any, and whether it was measured or forecast
       head: (t) => { const x = windAt(t); if (!x) return hourHTML(hourLabel(t), '—', '', 'No value');
         const k = windWords(x, windU()); return hourHTML(hourLabel(t), k.big, k.unit, k.sub); },
       // for a screen reader: the value and its gust in the G form, e.g. "5 kt SSW 210° G9 kt" (decisions, Dec 17 and 19)
